@@ -9,7 +9,6 @@ import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { ProfileSettingsModal } from '@/components/layout/ProfileSettingsModal';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { formatCenterFullName } from '@/utils/formatters';
-import { isTrainingEnv } from '@/utils/env';
 
 export default function DashboardLayout({
   children,
@@ -61,7 +60,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className={`flex min-h-dvh bg-slate-50 text-slate-900 lg:overflow-hidden ${isTrainingEnv() ? 'lg:h-[calc(100dvh-33px)]' : 'lg:h-dvh'}`}>
+    <div className="flex min-h-dvh flex-1 bg-slate-50 text-slate-900 lg:min-h-0 lg:overflow-hidden">
       <DesktopSidebar
         profile={profile}
         onOpenProfile={() => setProfileModalOpen(true)}

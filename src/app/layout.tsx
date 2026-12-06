@@ -36,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th">
-      <body className={`${kanit.className} min-h-dvh antialiased`}>
+      <body className={`${kanit.className} flex min-h-dvh flex-col antialiased lg:h-dvh lg:overflow-hidden`}>
         <TrainingModeBanner />
         <AuthProvider>
           <FeedbackProvider>{children}</FeedbackProvider>
