@@ -52,13 +52,15 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
     if (!profile) return;
     setLoading(true);
     try {
-      const selectJoin = filters.province
+      const effectiveProvince =
+        profile.role === 'subadmin' && profile.province ? profile.province : filters.province;
+      const selectJoin = effectiveProvince
         ? '*, app_user_profiles!inner(name, province)'
         : '*, app_user_profiles(name, province)';
       let query = supabase.from(config.table).select(selectJoin, { count: 'exact' }).eq('status', 'Active');
 
       if (profile.role === 'user') query = query.eq('user_id', profile.id);
-      if (filters.province) query = query.eq('app_user_profiles.province', filters.province);
+      if (effectiveProvince) query = query.eq('app_user_profiles.province', effectiveProvince);
       if (filters.caseFinal && config.slug === 'ems-reports') query = query.eq('case_final', filters.caseFinal);
       if (filters.dateFrom) query = query.gte(config.dateColumn, filters.dateFrom);
       if (filters.dateTo) query = query.lte(config.dateColumn, filters.dateTo);

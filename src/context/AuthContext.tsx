@@ -5,19 +5,37 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
 import { isTrainingEnv } from '@/utils/env';
+import { useTrainingViewSim, type TrainingViewSimController } from '@/hooks/useTrainingViewSim';
 
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  realProfile: UserProfile | null;
+  trainingSim: TrainingViewSimController;
   profileError: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
+const DEFAULT_SIM: TrainingViewSimController = {
+  enabled: false,
+  mode: 'admin',
+  centers: [],
+  provinces: [],
+  selectedCenterId: '',
+  selectedProvince: '',
+  setMode: () => {},
+  setSelectedCenterId: () => {},
+  setSelectedProvince: () => {},
+  resetToAdmin: () => {},
+};
+
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   profile: null,
+  realProfile: null,
+  trainingSim: DEFAULT_SIM,
   profileError: null,
   loading: true,
   refreshProfile: async () => {},
@@ -114,14 +132,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadProfile]);
 
   const signOut = useCallback(async () => {
+    try {
+      sessionStorage.removeItem('umd_training_view_sim_v1');
+    } catch {
+      // ignore
+    }
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
     setProfileError(null);
   }, []);
 
+  const { effectiveProfile, trainingSim } = useTrainingViewSim(profile);
+
   return (
-    <AuthContext.Provider value={{ user, profile, profileError, loading, refreshProfile, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profile: effectiveProfile,
+        realProfile: profile,
+        trainingSim,
+        profileError,
+        loading,
+        refreshProfile,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

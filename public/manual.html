@@ -1,0 +1,3495 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คู่มือการใช้งานระบบรายงานผลการดำเนินงาน — ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dde3ec;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --navy: #16324f;
+      --navy-dark: #0e2238;
+      --navy-soft: #eaf1f8;
+      --gold: #b45309;
+      --gold-bg: #fef3c7;
+      --gold-border: #fcd34d;
+      --callout: #dc2626;
+      --callout-ring: rgba(220, 38, 38, 0.24);
+      --umd-blue: #2563eb;
+      --umd-blue-dark: #1d4ed8;
+      --umd-blue-soft: #eff6ff;
+      --umd-green: #059669;
+      --umd-green-soft: #ecfdf5;
+      --umd-amber: #d97706;
+      --umd-amber-soft: #fffbeb;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-device: 0 14px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+      --font: 'Noto Sans Thai', 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--umd-blue-dark);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* ส่วนหัวคู่มือ */
+    .hero {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1e4976 100%);
+      color: #ffffff;
+      padding: 32px 20px 28px;
+      border-bottom: 4px solid #d97706;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fde68a;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 700;
+      line-height: 1.32;
+    }
+
+    .hero-sub {
+      margin: 0;
+      color: #dbeafe;
+      font-size: 15px;
+      max-width: 800px;
+    }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .hero-link-btn {
+      font: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hero-link-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      text-decoration: none;
+    }
+    .hero-link-btn.gold-btn {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #fbbf24;
+      font-weight: 700;
+    }
+    .hero-link-btn.gold-btn:hover {
+      background: #fbbf24;
+    }
+
+    /* แถบเตรียมความพร้อม */
+    .prep-strip {
+      margin-top: 22px;
+      background: rgba(15, 23, 42, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .prep-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: #f1f5f9;
+    }
+
+    .prep-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* พื้นที่เนื้อหาหลัก */
+    .main-wrap {
+      padding: 24px 20px 56px;
+    }
+
+    /* แผงแท็บเลือกหมวดหมู่ */
+    .nav-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--navy-soft);
+      color: var(--navy);
+      border-color: #cbd5e1;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+      box-shadow: 0 2px 6px rgba(22, 50, 79, 0.22);
+    }
+
+    .tab-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      font-weight: 600;
+    }
+    .tab-btn:not(.active) .tab-tag {
+      background: #e2e8f0;
+      color: var(--ink-secondary);
+    }
+
+    .nav-bottom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .sample-notice {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--gold);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .guide-section {
+      display: none;
+    }
+    .guide-section.active {
+      display: block;
+    }
+
+    .section-banner {
+      display: none;
+      margin: 22px 0 14px;
+      padding: 10px 16px;
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    /* กล่องคำแนะนำสำคัญ */
+    .critical-tip {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 14px;
+      color: #78350f;
+    }
+    .critical-tip strong {
+      color: #92400e;
+    }
+
+    /* แถบข้ามขั้นตอนย่อย */
+    .step-jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .step-chip {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .step-chip:hover,
+    .step-chip.highlighted {
+      border-color: var(--callout);
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    /* การ์ดขั้นตอน */
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .step-card.focused-step {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14), var(--shadow-md);
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 920px) {
+      .step-grid {
+        grid-template-columns: 430px 1fr;
+      }
+    }
+
+    .step-info {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .step-number-pill {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .step-screen-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .step-title {
+      margin: 0 0 12px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+
+    .instruction-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .instruction-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* จุดตัวเลขสีแดง */
+    .callout-dot {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--callout);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 4px var(--callout-ring);
+      margin-top: 2px;
+    }
+
+    .ui-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--umd-blue-soft);
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 1px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .ui-chip-green {
+      background: var(--umd-green-soft);
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .ui-chip-red {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .step-note {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .step-note strong {
+      color: var(--navy);
+    }
+
+    .step-note.warn {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+    .step-note.warn strong {
+      color: #881337;
+    }
+
+    /* เวทีแสดงหน้าจอจำลอง */
+    .screen-stage {
+      background: linear-gradient(180deg, #e8eef5 0%, #dde5f0 100%);
+      border-top: 1px solid var(--border);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    @media (min-width: 920px) {
+      .screen-stage {
+        border-top: none;
+        border-left: 1px solid var(--border);
+      }
+    }
+
+    .stage-caption {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* จุดชี้เป้าสีแดงบนหน้าจอจริง */
+    .screen-hotspot {
+      position: relative;
+    }
+    .screen-hotspot[data-goto] {
+      cursor: pointer;
+    }
+
+    .hotspot-badge {
+      position: absolute;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: var(--callout);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(220, 38, 38, 0.28);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hotspot-outline {
+      outline: 2.5px solid var(--callout) !important;
+      outline-offset: 2px;
+      border-radius: 10px;
+      background-color: rgba(254, 226, 226, 0.18);
+    }
+
+    /* กรอบเบราว์เซอร์จำลอง */
+    .browser-frame {
+      width: 100%;
+      max-width: 680px;
+      background: #ffffff;
+      border-radius: 13px;
+      border: 1px solid #94a3b8;
+      box-shadow: var(--shadow-device);
+      overflow: hidden;
+    }
+
+    .browser-bar {
+      background: #dee1e6;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .browser-dots {
+      display: flex;
+      gap: 5px;
+    }
+    .browser-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .browser-dots span:nth-child(1) { background: #ef4444; }
+    .browser-dots span:nth-child(2) { background: #f59e0b; }
+    .browser-dots span:nth-child(3) { background: #22c55e; }
+
+    .browser-url {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 11.5px;
+      color: #3c4043;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .sample-inline-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* =====================================================
+       องค์ประกอบหน้าจอจำลองเหมือนระบบจริง (UMD Authentic UI)
+       ===================================================== */
+    .umd-center-stage {
+      background: #f8fafc;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 310px;
+      position: relative;
+    }
+
+    .umd-auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .umd-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .umd-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: #0f172a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .umd-input.muted {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .umd-btn-primary {
+      width: 100%;
+      background: var(--umd-blue);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .umd-btn-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: var(--umd-blue);
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .umd-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .umd-toast {
+      background: #065f46;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    }
+
+    /* โครงสร้างหน้าจอแดชบอร์ด UMD (Sidebar + Topbar + Content) */
+    .umd-app {
+      display: grid;
+      grid-template-columns: 158px 1fr;
+      min-height: 320px;
+      background: #f8fafc;
+    }
+
+    @media (max-width: 580px) {
+      .umd-app {
+        grid-template-columns: 1fr;
+      }
+      .umd-sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid #e2e8f0;
+      }
+    }
+
+    .umd-sidebar {
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+    }
+
+    .umd-brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 4px;
+    }
+
+    .umd-brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      border: 1px solid #bfdbfe;
+      flex-shrink: 0;
+    }
+
+    .umd-nav-sec {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      padding: 5px 6px 2px;
+    }
+
+    .umd-nav-link {
+      padding: 5px 8px;
+      border-radius: 7px;
+      color: #334155;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .umd-nav-link.active {
+      background: var(--umd-blue);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .umd-user-panel {
+      margin-top: 8px;
+      padding: 8px 6px 4px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 10.5px;
+    }
+
+    .umd-role-pill {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 9.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .umd-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .umd-topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .umd-topbar-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .umd-topbar-sub {
+      font-size: 10.5px;
+      color: #64748b;
+    }
+
+    .umd-content {
+      padding: 12px;
+      flex: 1;
+      position: relative;
+    }
+
+    /* หน้าต่างป๊อปอัปจำลอง (Modal Overlay) */
+    .umd-modal-backdrop {
+      background: rgba(15, 23, 42, 0.48);
+      padding: 16px;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .umd-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .umd-modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .umd-modal-body {
+      padding: 14px 16px;
+    }
+
+    .umd-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .umd-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .umd-table td {
+      padding: 8px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+    }
+
+    .badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .badge-warn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #fffbeb;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .footer-note {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* รองรับการพิมพ์เป็น PDF ครบทุกหมวดหมู่ */
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .hero {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 20px;
+      }
+      .hero-links,
+      .nav-panel,
+      .step-jump-bar {
+        display: none !important;
+      }
+      .guide-section {
+        display: block !important;
+        margin-bottom: 28px;
+      }
+      .section-banner {
+        display: block !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .step-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 16px;
+      }
+      .screen-stage,
+      .hotspot-badge,
+      .callout-dot {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ส่วนหัวคู่มือ -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <div class="hero-badge">คู่มือปฏิบัติงานสำหรับเจ้าหน้าที่และคณะทำงานบริหารประจำศูนย์ฯ</div>
+          <h1>คู่มือการใช้งานระบบรายงานผลการดำเนินงาน (ฉบับจำลองหน้าจอจริงครบทุกขั้นตอน)</h1>
+          <p class="hero-sub">
+            สำหรับ <strong>ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</strong> อธิบายตั้งแต่การเข้าสู่ระบบด้วยอีเมลกลางจากระบบเดิม การสร้างลิงก์ยืนยันข้อมูลเพื่อเปิดบัญชีส่วนตัว การตั้งรหัสผ่านใหม่ ไปจนถึงวิธีบันทึกและผลลัพธ์หลังกดบันทึกในทุกเมนูของระบบ
+          </p>
+        </div>
+      </div>
+
+      <!-- สิ่งที่ต้องเตรียม -->
+      <div class="prep-strip" aria-label="สิ่งที่ต้องเตรียมก่อนเริ่มใช้งาน">
+        <div class="prep-item">
+          <span class="prep-num">1</span>
+          <div><strong>อีเมลและรหัสผ่านเดิมของศูนย์:</strong> อีเมลกลางที่ได้รับจากระบบเดิม (เช่น ลงท้ายด้วย <code>@skc.com</code> หรือ <code>@pol.com</code>) สำหรับเข้าใช้งานครั้งแรกเพื่อสร้างลิงก์ให้คณะทำงาน</div>
+        </div>
+        <div class="prep-item">
+          <span class="prep-num">2</span>
+          <div><strong>เลขประจำตัวประชาชน 13 หลัก &amp; เบอร์มือถือ 10 หลัก:</strong> ของคณะทำงานแต่ละท่าน สำหรับกรอกยืนยันตัวตนเพื่อรับรหัสผ่านเข้าใช้งานบัญชีส่วนตัว</div>
+        </div>
+        <div class="prep-item">
+          <span class="prep-num">3</span>
+          <div><strong>หลักฐานประกอบการรายงานผล:</strong> ภาพถ่ายกิจกรรม ไฟล์เอกสาร PDF (ขนาดไม่เกิน 5 MB) หรือลิงก์โฟลเดอร์ Google Drive ที่เปิดสิทธิ์ให้ดูได้</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="main-wrap">
+    <div class="container">
+
+      <!-- แผงเลือกหมวดหมู่คู่มือ -->
+      <nav class="nav-panel" aria-label="เลือกหมวดหมู่คู่มือการใช้งาน">
+        <div class="tab-list" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-target="sec-onboard">
+            1. เริ่มต้นใช้งาน &amp; ยืนยันตัวตน
+            <span class="tab-tag">7 ขั้นตอน</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-target="sec-account">
+            2. ลืมรหัสผ่าน &amp; โปรไฟล์
+            <span class="tab-tag">5 ขั้นตอน</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-target="sec-dashboard">
+            3. หน้าหลักภาพรวม &amp; แจ้งไม่มีผลงาน
+            <span class="tab-tag">3 ขั้นตอน</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-target="sec-mediation">
+            4. รายงานผลการไกล่เกลี่ย
+            <span class="tab-tag">5 ขั้นตอน</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-target="sec-activities">
+            5. งานบริหารศูนย์และกิจกรรม
+            <span class="tab-tag">5 ขั้นตอน</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-target="sec-budget">
+            6. กองทุนยุติธรรม, งบอื่น &amp; องค์กรต้นแบบ
+            <span class="tab-tag">5 ขั้นตอน</span>
+          </button>
+        </div>
+
+        <div class="nav-bottom-bar">
+          <div class="legend-pill">
+            <span class="callout-dot" style="width:20px; height:20px; font-size:11px; margin:0;">1</span>
+            <span>ดูตัวเลขวงกลมสีแดงเพื่อกดตามจุดบนหน้าจอจริง (คลิกที่จุดสีแดงบนภาพเพื่อข้ามไปขั้นตอนถัดไปได้)</span>
+          </div>
+          <div class="sample-notice">
+            ข้อมูลชื่อ รหัสศูนย์ (ศกช.กท 000000) อีเมล เลขบัตร และเบอร์โทรในภาพเป็นข้อมูลสมมติสำหรับสาธิตเท่านั้น
+          </div>
+        </div>
+      </nav>
+
+      <!-- ===============================================================
+           หมวดที่ 1: เริ่มต้นใช้งาน & ยืนยันตัวตนคณะทำงาน (7 ขั้นตอน)
+           =============================================================== -->
+      <section id="sec-onboard" class="guide-section active" aria-label="การเริ่มต้นใช้งานและยืนยันตัวตน">
+        <div class="section-banner">หมวดที่ 1 : การเริ่มต้นใช้งานและยืนยันตัวตนคณะทำงาน</div>
+
+        <div class="critical-tip">
+          <div>📌</div>
+          <div>
+            <strong>ทำไมต้องสร้างลิงก์ยืนยันตัวตน?</strong> ในระยะเริ่มต้น ศูนย์ฯ จะเข้าสู่ระบบด้วย <strong>อีเมลกลางจากระบบเดิม</strong> (เช่น <code>@skc.com</code> หรือ <code>@pol.com</code>) เพื่อให้ประธานศูนย์ฯ เข้าไปกดสร้างลิงก์ส่งให้คณะทำงานแต่ละท่านกรอกเลขบัตรประชาชนและเบอร์โทรศัพท์ เมื่อยืนยันแล้วคณะทำงานแต่ละท่านจะมีบัญชีส่วนตัว เข้าสู่ระบบด้วยเบอร์โทรหรือเลขบัตรของตนเองได้ทันที และระบบจะดึงชื่อผู้รายงานให้อัตโนมัติทุกครั้ง
+          </div>
+        </div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="onb-1">ขั้นที่ 1: เข้าระบบด้วยอีเมลเดิม</button>
+          <button type="button" class="step-chip" data-jump="onb-2">ขั้นที่ 2: กดสร้างลิงก์ในทำเนียบ</button>
+          <button type="button" class="step-chip" data-jump="onb-3">ขั้นที่ 3: หน้าต่างคัดลอกลิงก์</button>
+          <button type="button" class="step-chip" data-jump="onb-4">ขั้นที่ 4: กรอกเลขบัตร &amp; เบอร์โทร</button>
+          <button type="button" class="step-chip" data-jump="onb-5">ขั้นที่ 5: ยืนยันความถูกต้อง</button>
+          <button type="button" class="step-chip" data-jump="onb-6">ขั้นที่ 6: รับรหัสผ่านชั่วคราว</button>
+          <button type="button" class="step-chip" data-jump="onb-7">ขั้นที่ 7: เข้าระบบด้วยบัญชีส่วนตัว</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- ONB 1 -->
+          <article id="onb-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 7</span>
+                    <span class="step-screen-label">หน้าเข้าสู่ระบบครั้งแรกด้วยบัญชีกลางเดิม</span>
+                  </div>
+                  <h2 class="step-title">เข้าสู่ระบบครั้งแรกด้วย “อีเมลกลางจากระบบเดิม” ของศูนย์</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ในช่อง <strong>อีเมล หรือ รหัสผู้ใช้งานศูนย์</strong> ให้กรอกอีเมลประจำศูนย์ที่ได้รับแจกจากระบบเดิม (เช่น อีเมลที่ลงท้ายด้วย <code>@skc.com</code> หรือ <code>@pol.com</code>)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>รหัสผ่าน</strong> เดิมของศูนย์</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">เข้าสู่ระบบ</span> เพื่อเข้าสู่หน้าจัดการของศูนย์</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note">
+                  <strong>คำแนะนำ:</strong> ขั้นตอนที่ 1–3 นี้ ดำเนินการโดยประธานศูนย์ฯ หรือผู้ดูแลบัญชีกลางของศูนย์ เพื่อเข้าไปสร้างลิงก์เชิญคณะทำงาน
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/login</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card">
+                      <div style="text-align:center; margin-bottom:14px;">
+                        <div style="font-size:15.5px; font-weight:800; color:#0f172a;">ระบบรายงานผลการดำเนินงาน</div>
+                        <div style="font-size:11.5px; color:#64748b;">ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</div>
+                      </div>
+
+                      <label class="umd-label">อีเมล หรือ รหัสผู้ใช้งานศูนย์ <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>center000000@skc.com</span>
+                        <span class="hotspot-badge" style="top:-11px; right:-10px;">1</span>
+                      </div>
+
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span class="umd-label" style="margin:0;">รหัสผ่าน <span style="color:#dc2626;">*</span></span>
+                        <span style="font-size:11px; color:#2563eb; font-weight:600;">ลืมรหัสผ่าน?</span>
+                      </div>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative; margin-bottom:14px;">
+                        <span>••••••••••</span>
+                        <span style="font-size:11px; color:#94a3b8;">👁</span>
+                        <span class="hotspot-badge" style="top:-11px; right:-10px;">2</span>
+                      </div>
+
+                      <div class="umd-btn-primary screen-hotspot hotspot-outline" data-goto="onb-2" style="position:relative;">
+                        <span>⇥ เข้าสู่ระบบ</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอเข้าสู่ระบบด้วยอีเมลกลางจากระบบเดิม</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 2 -->
+          <article id="onb-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 7</span>
+                    <span class="step-screen-label">เมนูทำเนียบคณะทำงานฯ (ผังโครงสร้าง)</span>
+                  </div>
+                  <h2 class="step-title">เลือกเมนู “ทำเนียบคณะทำงานฯ” แล้วกดปุ่ม “สร้างลิงก์ยืนยันข้อมูล”</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ที่แถบเมนูด้านซ้าย คลิกเลือกเมนู <span class="ui-chip">ทำเนียบคณะทำงานฯ</span> หน้าจอจะแสดงผังโครงสร้างคณะทำงานเรียงตามลำดับตำแหน่ง</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ในการ์ดรายชื่อของคณะทำงานที่ยังไม่ยืนยันตัวตน ให้กดปุ่ม <span class="ui-chip">🔗 สร้างลิงก์ยืนยันข้อมูล</span> บนการ์ดของท่านนั้น</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note">
+                  <strong>สังเกตสถานะบนการ์ด:</strong> ท่านที่ยืนยันเรียบร้อยแล้วจะแสดงป้ายสีเขียว <span class="ui-chip ui-chip-green">✓ ยืนยันตัวตนแล้ว</span> ส่วนที่ปรึกษาประจำศูนย์จะแสดงอยู่โซนด้านล่างสุดของผัง
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/committee</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-app">
+                    <div class="umd-sidebar">
+                      <div class="umd-brand-mini">
+                        <span class="umd-brand-icon">กสร</span>
+                        <div style="font-weight:800; font-size:10.5px; line-height:1.2;">ระบบรายงานผล<br><span style="font-weight:500; color:#64748b; font-size:9.5px;">ศูนย์ไกล่เกลี่ยฯ</span></div>
+                      </div>
+                      <div class="umd-nav-sec">ภาพรวมและติดตามงาน</div>
+                      <div class="umd-nav-link">📊 หน้าหลักภาพรวม</div>
+                      <div class="umd-nav-sec">งานบริหารศูนย์และกิจกรรม</div>
+                      <div class="umd-nav-link">👥 การประชุมคณะทำงาน</div>
+                      <div class="umd-nav-link">📢 กิจกรรมลงพื้นที่</div>
+                      <div class="umd-nav-link active screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>🪪 ทำเนียบคณะทำงานฯ</span>
+                        <span class="hotspot-badge" style="top:-9px; right:-8px;">1</span>
+                      </div>
+                      <div class="umd-user-panel">
+                        <span class="umd-role-pill">ศูนย์ไกล่เกลี่ยภาคประชาชน</span>
+                        <div style="font-weight:700;">บัญชีกลางศูนย์ฯ</div>
+                        <div style="color:#64748b; font-size:9.5px;">รหัส: ศกช.กท 000000</div>
+                      </div>
+                    </div>
+
+                    <div class="umd-main">
+                      <div class="umd-topbar">
+                        <div>
+                          <div class="umd-topbar-title">ผังโครงสร้างคณะทำงานบริหารประจำศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</div>
+                          <div class="umd-topbar-sub">รหัสศูนย์: ศกช.กท 000000</div>
+                        </div>
+                      </div>
+                      <div class="umd-content" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+                        <!-- Tier 1 -->
+                        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:10px 14px; text-align:center; width:195px; box-shadow:var(--shadow-sm);">
+                          <div style="width:32px; height:32px; border-radius:50%; background:#f1f5f9; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; color:#64748b;">👤</div>
+                          <div style="font-weight:700; font-size:11.5px;">นายสมชาย ใจดี</div>
+                          <div style="font-size:10px; color:#1d4ed8; font-weight:600;">ประธานคณะทำงาน</div>
+                          <div style="font-size:10px; color:#64748b; margin-top:2px;">📞 0800000000</div>
+                          <div style="margin-top:4px;"><span class="badge-ok">✓ ยืนยันตัวตนแล้ว</span></div>
+                        </div>
+                        <!-- Tier 3 -->
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:10px 12px; text-align:center; width:195px; box-shadow:var(--shadow-sm);">
+                            <div style="width:32px; height:32px; border-radius:50%; background:#f1f5f9; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; color:#64748b;">👤</div>
+                            <div style="font-weight:700; font-size:11.5px;">นางสาวสมหญิง รักยุติธรรม</div>
+                            <div style="font-size:10px; color:#1d4ed8; font-weight:600;">คณะทำงานและเลขานุการ</div>
+                            <div style="font-size:10px; color:#94a3b8; margin-top:2px;">📞 ยังไม่ระบุเบอร์โทร</div>
+                            <div class="screen-hotspot hotspot-outline" data-goto="onb-3" style="margin-top:6px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; border-radius:8px; padding:5px 8px; font-size:10.5px; font-weight:700; position:relative;">
+                              🔗 สร้างลิงก์ยืนยันข้อมูล
+                              <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                            </div>
+                          </div>
+
+                          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:10px 12px; text-align:center; width:185px; box-shadow:var(--shadow-sm);">
+                            <div style="width:32px; height:32px; border-radius:50%; background:#f1f5f9; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; color:#64748b;">👤</div>
+                            <div style="font-weight:700; font-size:11.5px;">นายสมศักดิ์ มั่นคง</div>
+                            <div style="font-size:10px; color:#1d4ed8; font-weight:600;">คณะทำงานและเหรัญญิก</div>
+                            <div style="font-size:10px; color:#64748b; margin-top:2px;">📞 0800000000</div>
+                            <div style="margin-top:4px;"><span class="badge-ok">✓ ยืนยันตัวตนแล้ว</span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอทำเนียบคณะทำงานฯ และปุ่มสร้างลิงก์ยืนยันข้อมูล</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 3 -->
+          <article id="onb-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 7</span>
+                    <span class="step-screen-label">หน้าต่างหลังกดสร้างลิงก์ยืนยันข้อมูล</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหน้าต่างแสดงลิงก์ กด “คัดลอกลิงก์” แล้วส่งให้เจ้าตัวทาง LINE</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เมื่อกดปุ่มสร้างลิงก์แล้ว ระบบจะเปิดหน้าต่าง <strong>“ลิงก์ยืนยันข้อมูลและเปิดใช้งานบัญชี”</strong> พร้อมระบุชื่อคณะทำงานและกล่องข้อความลิงก์เฉพาะบุคคล</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">📋 คัดลอกลิงก์</span> ระบบจะแสดงแถบแจ้งเตือนสีเขียวด้านบนว่า <strong>“คัดลอกลิงก์เรียบร้อยแล้ว”</strong> จากนั้นนำลิงก์ไปวางส่งในแชท LINE ของคณะทำงานท่านนั้น</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note warn">
+                  <strong>ข้อควรระวัง:</strong> ลิงก์นี้ผูกกับรายชื่อบุคคลนั้นโดยเฉพาะ และใช้ยืนยันได้เพียง <strong>1 ครั้ง</strong> ห้ามส่งลิงก์เดียวกันให้คนอื่นกรอกแทน
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/committee</span>
+                      <span class="sample-inline-pill">หน้าต่างแสดงลิงก์</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop" style="flex-direction:column; gap:10px;">
+                    <div class="umd-toast">✓ คัดลอกลิงก์เรียบร้อยแล้ว</div>
+                    <div class="umd-modal">
+                      <div class="umd-modal-head">
+                        <div>
+                          <div style="font-size:13.5px; font-weight:800; color:#0f172a;">ลิงก์ยืนยันข้อมูลและเปิดใช้งานบัญชี</div>
+                          <div style="font-size:11.5px; color:#2563eb; font-weight:600;">นางสาวสมหญิง รักยุติธรรม</div>
+                        </div>
+                        <span style="color:#94a3b8; font-weight:700;">✕</span>
+                      </div>
+                      <div class="umd-modal-body">
+                        <p style="margin:0 0 8px; font-size:11.5px; color:#475569;">
+                          คัดลอกลิงก์นี้ส่งให้เจ้าตัวทาง LINE เพื่อกรอกยืนยันเลขบัตรประชาชน 13 หลักและเบอร์มือถือ (ใช้ได้ 1 ครั้ง)
+                        </p>
+                        <div class="screen-hotspot hotspot-outline" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 11px; font-family:monospace; font-size:11px; color:#1e293b; word-break:break-all; margin-bottom:12px; position:relative;">
+                          https://umd-ksr.vercel.app/verify-committee/a8f92c00-demo-token-0001
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                          <span class="umd-btn-outline">ปิด</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="onb-4" style="position:relative; padding:7px 14px;">
+                            📋 คัดลอกลิงก์
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างแสดงลิงก์ยืนยันข้อมูลและข้อความแจ้งเตือนเมื่อกดคัดลอกแล้ว</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 4 -->
+          <article id="onb-4" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 4 / 7</span>
+                    <span class="step-screen-label">หน้าจอลิงก์ยืนยันข้อมูล (ฝั่งคณะทำงาน)</span>
+                  </div>
+                  <h2 class="step-title">คณะทำงานเปิดลิงก์ ตรวจสอบชื่อ และกรอกเลขบัตรประชาชนคู่กับเบอร์มือถือ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เมื่อคณะทำงานแตะลิงก์จาก LINE จะพบหน้า <strong>“ยืนยันข้อมูลคณะทำงานฯ”</strong> ให้ตรวจสอบชื่อ-นามสกุลและตำแหน่งในกรอบสีฟ้าว่าถูกต้องตรงกับตนเอง</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>เลขบัตรประชาชน 13 หลัก</strong> (พิมพ์ตัวเลขติดกัน 13 หลัก ระบบตรวจสอบความถูกต้องตามสูตรเลขบัตรประชาชนอัตโนมัติ)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กรอก <strong>เบอร์โทรศัพท์มือถือ (10 หลัก)</strong> ที่ขึ้นต้นด้วยเลข 0 (เช่น <code>0800000000</code>)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">4</span>
+                      <div>กดปุ่ม <span class="ui-chip">ตรวจสอบและส่งข้อมูล</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/verify-committee/...</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card">
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                        <span style="font-size:22px;">🛡️</span>
+                        <div>
+                          <div style="font-size:15px; font-weight:800;">ยืนยันข้อมูลคณะทำงานฯ</div>
+                          <div style="font-size:11px; color:#64748b;">ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</div>
+                        </div>
+                      </div>
+
+                      <div class="screen-hotspot hotspot-outline" style="background:#eff6ff; border:1px solid #dbeafe; border-radius:10px; padding:9px 12px; margin-bottom:12px; position:relative;">
+                        <div style="font-size:13px; font-weight:700; color:#0f172a;">นางสาวสมหญิง รักยุติธรรม</div>
+                        <div style="font-size:11px; color:#475569;">ตำแหน่ง: คณะทำงานและเลขานุการ</div>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </div>
+
+                      <label class="umd-label">เลขบัตรประชาชน 13 หลัก</label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>0123456789123</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+
+                      <label class="umd-label">เบอร์โทรศัพท์มือถือ (10 หลัก)</label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative; margin-bottom:14px;">
+                        <span>0800000000</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+
+                      <div class="umd-btn-primary screen-hotspot hotspot-outline" data-goto="onb-5" style="position:relative;">
+                        <span>ตรวจสอบและส่งข้อมูล</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">4</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอกรอกเลขบัตรประชาชน 13 หลัก และเบอร์โทรศัพท์มือถือ 10 หลัก</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 5 -->
+          <article id="onb-5" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 5 / 7</span>
+                    <span class="step-screen-label">หน้าต่างทวนสอบข้อมูลก่อนบันทึก</span>
+                  </div>
+                  <h2 class="step-title">ตรวจสอบความถูกต้องในหน้าต่างยืนยัน แล้วกด “ยืนยันถูกต้อง”</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ระบบจะแสดงหน้าต่างป๊อปอัป <strong>“ยืนยันความถูกต้องของข้อมูล”</strong> ให้ท่านทวนสอบ ชื่อ-สกุล เลขบัตรประชาชน และเบอร์โทรศัพท์อีกครั้ง (หากพิมพ์ผิดให้กดปุ่ม <em>แก้ไข</em>)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>เมื่อถูกต้องครบถ้วนแล้ว ให้กดปุ่มสีน้ำเงิน <span class="ui-chip">ยืนยันถูกต้อง</span> เพื่อบันทึกและเปิดบัญชีใช้งาน</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note">
+                  <strong>หมายเหตุสำคัญ:</strong> เมื่อกดยืนยันแล้ว เลขบัตรประชาชนจะถูกล็อกทันทีเพื่อความปลอดภัยของข้อมูลส่วนบุคคล
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/verify-committee/...</span>
+                      <span class="sample-inline-pill">หน้าต่างยืนยันก่อนบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:360px;">
+                      <div class="umd-modal-body">
+                        <div style="font-size:14.5px; font-weight:800; margin-bottom:10px;">ยืนยันความถูกต้องของข้อมูล</div>
+                        <div class="screen-hotspot hotspot-outline" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; font-size:12px; margin-bottom:10px; position:relative;">
+                          <div><strong>ชื่อ-สกุล:</strong> นางสาวสมหญิง รักยุติธรรม</div>
+                          <div><strong>เลขบัตรประชาชน:</strong> 0123456789123</div>
+                          <div><strong>เบอร์โทรศัพท์:</strong> 0800000000</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+                        <p style="margin:0 0 12px; font-size:11px; color:#b45309;">
+                          เมื่อยืนยันแล้ว เลขบัตรประชาชนจะถูกล็อกทันที (หากต้องการแก้ไขภายหลังต้องติดต่อเจ้าหน้าที่)
+                        </p>
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                          <span class="umd-btn-outline">แก้ไข</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="onb-6" style="position:relative; padding:7px 14px;">
+                            ยืนยันถูกต้อง
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างทวนสอบข้อมูลก่อนกดบันทึกเปิดใช้งานบัญชี</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 6 -->
+          <article id="onb-6" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 6 / 7</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกยืนยันข้อมูลสำเร็จ</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดบันทึกสำเร็จ : จดบันทึก “รหัสผ่านชั่วคราว” แล้วกดไปหน้าเข้าสู่ระบบ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>หลังกดยืนยัน ระบบจะเปลี่ยนเป็นกรอบสีเขียว <strong>“ยืนยันข้อมูลเรียบร้อยแล้ว”</strong> พร้อมแสดง <strong>รหัสผ่านชั่วคราว</strong> ในแถบสีเหลือง ให้ท่านจดบันทึกหรือถ่ายภาพหน้าจอเก็บไว้</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">⇥ ไปหน้าเข้าสู่ระบบ</span> เพื่อทดลองเข้าใช้งานบัญชีส่วนตัวของท่าน</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note">
+                  <strong>การเปลี่ยนแปลงในระบบ:</strong> ทันทีที่ขึ้นหน้าจอนี้ การ์ดรายชื่อของท่านในเมนูทำเนียบคณะทำงานฯ จะเปลี่ยนเป็นป้ายสีเขียว <strong>“ยืนยันตัวตนแล้ว”</strong> โดยอัตโนมัติ
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/verify-committee/...</span>
+                      <span class="sample-inline-pill">หน้าจอหลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card" style="padding:16px;">
+                      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; color:#064e3b;">
+                        <div style="text-align:center; margin-bottom:12px;">
+                          <div style="font-size:28px; line-height:1;">✅</div>
+                          <div style="font-size:15px; font-weight:800; margin-top:4px;">ยืนยันข้อมูลเรียบร้อยแล้ว</div>
+                          <div style="font-size:11px; color:#065f46;">ท่านสามารถใช้เลขบัตรประชาชน หรือเบอร์โทรศัพท์เพื่อเข้าสู่ระบบได้ทันที</div>
+                        </div>
+
+                        <div class="screen-hotspot hotspot-outline" style="background:#ffffff; border-radius:10px; padding:10px 12px; font-size:12px; color:#0f172a; margin-bottom:12px; position:relative;">
+                          <div style="margin-bottom:3px;"><strong>เบอร์โทรศัพท์:</strong> <span style="color:#1d4ed8; font-weight:700;">0800000000</span></div>
+                          <div style="margin-bottom:4px;"><strong>เลขบัตรประชาชน:</strong> <span style="color:#1d4ed8; font-weight:700;">0123456789123</span></div>
+                          <div><strong>รหัสผ่านชั่วคราว:</strong> <span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:5px; font-family:monospace; font-weight:800;">0800000000</span></div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+
+                        <div class="umd-btn-primary screen-hotspot hotspot-outline" data-goto="onb-7" style="position:relative;">
+                          <span>⇥ ไปหน้าเข้าสู่ระบบ</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอแสดงผลหลังยืนยันข้อมูลสำเร็จพร้อมรหัสผ่านชั่วคราว</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ONB 7 -->
+          <article id="onb-7" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 7 / 7</span>
+                    <span class="step-screen-label">หน้าเข้าสู่ระบบด้วยบัญชีส่วนตัว</span>
+                  </div>
+                  <h2 class="step-title">เข้าสู่ระบบครั้งต่อไปด้วย “เบอร์มือถือ 10 หลัก” หรือ “เลขบัตรประชาชน 13 หลัก”</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>กรอก <strong>เบอร์โทรศัพท์มือถือ 10 หลัก</strong> (<code>0800000000</code>) หรือ <strong>เลขประจำตัวประชาชน 13 หลัก</strong> (<code>0123456789123</code>) อย่างใดอย่างหนึ่งในช่องรหัสผู้ใช้งาน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>รหัสผ่าน</strong> ที่ได้รับจากขั้นตอนที่ 6</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่ม <span class="ui-chip">เข้าสู่ระบบ</span> ระบบจะเข้าสู่หน้าทำงานในชื่อและตำแหน่งของท่านโดยตรง</div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="step-note">
+                  <strong>ข้อดีของบัญชีส่วนตัว:</strong> เมื่อท่านกดบันทึกรายงานผลในทุกเมนู ระบบจะดึงชื่อ-สกุล ตำแหน่ง และเบอร์โทรของท่านให้อัตโนมัติโดยไม่ต้องกรอกซ้ำอีก
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/login</span>
+                      <span class="sample-inline-pill">เข้าด้วยบัญชีส่วนตัว</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card">
+                      <div style="text-align:center; margin-bottom:14px;">
+                        <div style="font-size:15.5px; font-weight:800;">เข้าสู่ระบบรายงานผลการดำเนินงาน</div>
+                        <div style="font-size:11.5px; color:#059669; font-weight:600;">เข้าใช้งานด้วยเบอร์โทรศัพท์ หรือ เลขบัตรประชาชน</div>
+                      </div>
+
+                      <label class="umd-label">อีเมล หรือ รหัสผู้ใช้งานศูนย์ <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>0800000000</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </div>
+
+                      <label class="umd-label">รหัสผ่าน <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative; margin-bottom:14px;">
+                        <span>••••••••••</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+
+                      <div class="umd-btn-primary screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>⇥ เข้าสู่ระบบ</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">การเข้าสู่ระบบด้วยเบอร์โทรศัพท์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           หมวดที่ 2: ลืมรหัสผ่าน & การจัดการโปรไฟล์ (5 ขั้นตอน)
+           =============================================================== -->
+      <section id="sec-account" class="guide-section" aria-label="การตั้งรหัสผ่านใหม่และการจัดการโปรไฟล์">
+        <div class="section-banner">หมวดที่ 2 : กรณีลืมรหัสผ่าน และการจัดการข้อมูลโปรไฟล์</div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="acc-1">ขั้นที่ 1: กรอกตั้งรหัสผ่านใหม่</button>
+          <button type="button" class="step-chip" data-jump="acc-2">ขั้นที่ 2: หน้าจอหลังตั้งรหัสผ่านสำเร็จ</button>
+          <button type="button" class="step-chip" data-jump="acc-3">ขั้นที่ 3: เปิดโปรไฟล์ &amp; เปลี่ยนรูป</button>
+          <button type="button" class="step-chip" data-jump="acc-4">ขั้นที่ 4: กดปุ่มดินสอแก้เบอร์โทร</button>
+          <button type="button" class="step-chip" data-jump="acc-5">ขั้นที่ 5: หน้าจอหลังบันทึกโปรไฟล์</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- ACC 1 -->
+          <article id="acc-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 5</span>
+                    <span class="step-screen-label">หน้าตั้งรหัสผ่านใหม่ (เมื่อกด ลืมรหัสผ่าน?)</span>
+                  </div>
+                  <h2 class="step-title">วิธีกำหนดรหัสผ่านใหม่ด้วยตนเองเมื่อกด “ลืมรหัสผ่าน?”</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>จากหน้าเข้าสู่ระบบ เมื่อกดลิงก์ <strong>“ลืมรหัสผ่าน?”</strong> จะเข้าสู่หน้าตั้งรหัสผ่านใหม่ ให้กรอก <strong>เบอร์โทรศัพท์มือถือ 10 หลัก</strong> (หรืออีเมลของศูนย์)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>เลขบัตรประชาชน 13 หลัก</strong> ที่ยืนยันตัวตนไว้เพื่อพิสูจน์ความเป็นเจ้าของบัญชี</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กรอก <strong>รหัสผ่านใหม่</strong> ที่ต้องการใช้งาน (ความยาวอย่างน้อย 6 ตัวอักษร)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">4</span>
+                      <div>กดปุ่ม <span class="ui-chip">ยืนยันตั้งรหัสผ่านใหม่</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/forgot-password</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card">
+                      <div style="font-size:11.5px; color:#64748b; margin-bottom:8px;">← กลับหน้าเข้าสู่ระบบ</div>
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                        <span style="background:#fef3c7; color:#b45309; width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;">🔑</span>
+                        <div>
+                          <div style="font-size:15px; font-weight:800;">ตั้งรหัสผ่านใหม่</div>
+                          <div style="font-size:11px; color:#64748b;">ยืนยันตัวตนด้วยเบอร์มือถือและเลขบัตรประชาชน 13 หลัก</div>
+                        </div>
+                      </div>
+
+                      <label class="umd-label">เบอร์มือถือ 10 หลัก หรืออีเมล <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>0800000000</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </div>
+
+                      <label class="umd-label">เลขบัตรประชาชน 13 หลัก <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>0123456789123</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+
+                      <label class="umd-label">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร) <span style="color:#dc2626;">*</span></label>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="position:relative; margin-bottom:14px;">
+                        <span>••••••••</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+
+                      <div class="umd-btn-primary screen-hotspot hotspot-outline" data-goto="acc-2" style="position:relative;">
+                        <span>ยืนยันตั้งรหัสผ่านใหม่</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">4</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอกรอกข้อมูลเพื่อตั้งรหัสผ่านใหม่ด้วยตนเอง</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACC 2 -->
+          <article id="acc-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกตั้งรหัสผ่านใหม่</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดยืนยันตั้งรหัสผ่านใหม่สำเร็จ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เมื่อข้อมูลตรงกัน ระบบจะเปลี่ยนแบบฟอร์มเป็นกล่องข้อความสีเขียวพร้อมเครื่องหมายถูก แจ้งว่า <strong>“ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว สามารถใช้รหัสผ่านใหม่เข้าสู่ระบบได้ทันที”</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">ไปหน้าเข้าสู่ระบบ</span> เพื่อลงชื่อเข้าใช้งานด้วยรหัสผ่านใหม่ที่เพิ่งตั้งเสร็จ</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/forgot-password</span>
+                      <span class="sample-inline-pill">หน้าจอหลังบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage">
+                    <div class="umd-auth-card">
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+                        <span style="background:#fef3c7; color:#b45309; width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;">🔑</span>
+                        <div>
+                          <div style="font-size:15px; font-weight:800;">ตั้งรหัสผ่านใหม่</div>
+                          <div style="font-size:11px; color:#64748b;">ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</div>
+                        </div>
+                      </div>
+
+                      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:14px; padding:18px; text-align:center;">
+                        <div class="screen-hotspot hotspot-outline" style="padding:6px; margin-bottom:12px; position:relative;">
+                          <div style="font-size:30px; line-height:1; margin-bottom:6px;">✅</div>
+                          <div style="font-size:13px; font-weight:700; color:#064e3b;">ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว สามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้ทันที</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+
+                        <div class="umd-btn-primary screen-hotspot hotspot-outline" data-goto="acc-3" style="position:relative;">
+                          <span>ไปหน้าเข้าสู่ระบบ</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอยืนยันผลสำเร็จหลังจากกดตั้งรหัสผ่านใหม่</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACC 3 -->
+          <article id="acc-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 5</span>
+                    <span class="step-screen-label">การเปิดโปรไฟล์และเปลี่ยนรูปประจำตัว</span>
+                  </div>
+                  <h2 class="step-title">กดปุ่ม “โปรไฟล์” ใต้เมนูซ้ายมือ และแตะวงกลมเพื่อเปลี่ยนรูปประจำตัว</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>กดปุ่ม <span class="ui-chip">⚙️ โปรไฟล์</span> ที่อยู่บริเวณด้านล่างของรายการเมนูฝั่งซ้าย</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>หน้าต่างโปรไฟล์จะเด้งขึ้นมา หากต้องการเพิ่มหรือเปลี่ยนรูปประจำตัว ให้กดที่วงกลม <strong>“📷 เปลี่ยนรูป”</strong> ด้านบนสุด</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>เลือกรูปภาพถ่ายจากเครื่องคอมพิวเตอร์หรือโทรศัพท์มือถือ (ระบบย่อขนาดรูปภาพให้อัตโนมัติ)</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard</span>
+                      <span class="sample-inline-pill">หน้าต่างข้อมูลโปรไฟล์</span>
+                    </div>
+                  </div>
+                  <div class="umd-app">
+                    <div class="umd-sidebar">
+                      <div class="umd-nav-sec">เมนูหลัก</div>
+                      <div class="umd-nav-link active">📊 หน้าหลักภาพรวม</div>
+                      <div class="umd-nav-link">⚖️ คดีตาม พ.ร.บ. 2562</div>
+                      <div class="umd-nav-link">🪪 ทำเนียบคณะทำงานฯ</div>
+                      <div class="umd-user-panel">
+                        <span class="umd-role-pill">ศูนย์ไกล่เกลี่ยภาคประชาชน</span>
+                        <div style="font-weight:700;">นายสมศักดิ์ มั่นคง</div>
+                        <div style="color:#64748b; font-size:9.5px; margin-bottom:6px;">รหัส: ศกช.กท 000000</div>
+                        <div style="display:flex; gap:4px;">
+                          <span class="umd-btn-outline screen-hotspot hotspot-outline" style="font-size:10px; padding:4px 7px; position:relative;">
+                            ⚙️ โปรไฟล์
+                            <span class="hotspot-badge" style="top:-11px; right:-8px;">1</span>
+                          </span>
+                          <span class="umd-btn-outline" style="font-size:10px; padding:4px 7px; color:#be123c; border-color:#fecdd3;">ออกระบบ</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="umd-modal-backdrop" style="min-height:280px; padding:12px;">
+                      <div class="umd-modal" style="max-width:350px;">
+                        <div class="umd-modal-head">
+                          <div style="font-size:13px; font-weight:800;">ข้อมูลผู้ใช้งานและโปรไฟล์</div>
+                          <span style="color:#94a3b8;">✕</span>
+                        </div>
+                        <div class="umd-modal-body" style="text-align:center;">
+                          <div class="screen-hotspot hotspot-outline" style="width:66px; height:66px; border-radius:50%; border:2px solid #cbd5e1; background:#f8fafc; margin:0 auto 10px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; overflow:hidden; position:relative;">
+                            <span style="font-size:24px; line-height:1.2;">👤</span>
+                            <span style="width:100%; background:rgba(0,0,0,0.6); color:#ffffff; font-size:9px; font-weight:700; padding:2px 0;">📷 เปลี่ยนรูป</span>
+                            <span class="hotspot-badge" style="top:-6px; right:-8px;">2</span>
+                          </div>
+
+                          <div class="screen-hotspot hotspot-outline" data-goto="acc-4" style="border:1px dashed #93c5fd; background:#eff6ff; border-radius:9px; padding:7px; font-size:11px; color:#1d4ed8; font-weight:600; margin-bottom:10px; position:relative;">
+                            📤 เลือกไฟล์รูปภาพจากเครื่อง / มือถือ
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                          </div>
+
+                          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 11px; text-align:left; font-size:11.5px;">
+                            <div><strong>เลขบัตรประชาชน:</strong> <code>012•••••••123</code></div>
+                            <div><strong>ชื่อ - สกุล:</strong> นายสมศักดิ์ มั่นคง</div>
+                            <div><strong>ตำแหน่ง:</strong> คณะทำงานและเหรัญญิก</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">การกดปุ่มโปรไฟล์และอัปโหลดรูปประจำตัว</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACC 4 -->
+          <article id="acc-4" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 4 / 5</span>
+                    <span class="step-screen-label">การแก้ไขเบอร์โทรศัพท์ในหน้าต่างโปรไฟล์</span>
+                  </div>
+                  <h2 class="step-title">กดปุ่ม “✏️ แก้ไข” ข้างเบอร์โทรศัพท์ พิมพ์เบอร์ใหม่ แล้วกดบันทึก</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ในกรอบข้อมูลส่วนตัว บรรทัดเบอร์โทรศัพท์ ให้กดปุ่ม <span class="ui-chip">✏️ แก้ไข</span></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ช่อง <strong>เบอร์โทรศัพท์มือถือใหม่ (10 หลัก)</strong> จะเปิดออกมาด้านล่าง ให้พิมพ์เบอร์มือถือใหม่ 10 หลัก</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">บันทึกเบอร์โทร</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 หน้าต่างแก้ไขเบอร์โทรศัพท์ในโปรไฟล์</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:380px;">
+                      <div class="umd-modal-head">
+                        <div style="font-size:13.5px; font-weight:800;">ข้อมูลผู้ใช้งานและโปรไฟล์</div>
+                        <span style="color:#94a3b8;">✕</span>
+                      </div>
+                      <div class="umd-modal-body">
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; font-size:11.5px; margin-bottom:10px;">
+                          <div style="margin-bottom:3px;"><strong>เลขบัตรประชาชน:</strong> <code style="background:#fff; padding:1px 5px; border-radius:4px; font-weight:700;">012•••••••123</code></div>
+                          <div style="margin-bottom:3px;"><strong>ชื่อ - สกุล:</strong> นายสมศักดิ์ มั่นคง</div>
+                          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                            <span><strong>เบอร์โทรศัพท์:</strong> 0800000000</span>
+                            <span class="umd-btn-outline screen-hotspot hotspot-outline" style="padding:3px 8px; font-size:10.5px; position:relative;">
+                              ✏️ แก้ไข
+                              <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <label class="umd-label">เบอร์โทรศัพท์มือถือใหม่ (10 หลัก)</label>
+                        <div class="umd-input screen-hotspot hotspot-outline" style="position:relative; margin-bottom:12px;">
+                          <span>0800000000</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                          <span class="umd-btn-outline">ปิด</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="acc-5" style="position:relative; padding:7px 14px;">
+                            ✓ บันทึกเบอร์โทร
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">การกดปุ่มดินสอเพื่อปลดล็อกแก้ไขเบอร์โทรศัพท์มือถือ</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACC 5 -->
+          <article id="acc-5" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 5 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกข้อมูลโปรไฟล์</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดบันทึกโปรไฟล์สำเร็จ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ระบบจะแสดงแถบแจ้งเตือนสีเขียวด้านบนสุดของหน้าจอว่า <strong>“อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว”</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ข้อมูลรูปโปรไฟล์และเบอร์โทรศัพท์ใหม่จะถูกอัปเดตทั้งในทำเนียบคณะทำงานฯ และใช้เป็นเบอร์โทรศัพท์ใหม่สำหรับเข้าสู่ระบบได้ทันที</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard</span>
+                      <span class="sample-inline-pill">หลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop" style="flex-direction:column; gap:10px;">
+                    <div class="umd-toast screen-hotspot hotspot-outline" style="position:relative;">
+                      <span>✓ อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว</span>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                    </div>
+                    <div class="umd-modal" style="max-width:360px;">
+                      <div class="umd-modal-body" style="text-align:center;">
+                        <div style="width:54px; height:54px; border-radius:50%; background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:20px; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; border:2px solid #60a5fa;">ส</div>
+                        <div class="screen-hotspot hotspot-outline" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px; font-size:12px; color:#065f46; position:relative;">
+                          <strong>นายสมศักดิ์ มั่นคง</strong><br>
+                          เบอร์โทรศัพท์ปัจจุบัน: <strong>0800000000</strong> (บันทึกแล้ว)
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอแจ้งเตือนเมื่อบันทึกข้อมูลโปรไฟล์และเบอร์โทรศัพท์สำเร็จ</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           หมวดที่ 3: หน้าหลักภาพรวม & การแจ้งไม่มีผลงาน (3 ขั้นตอน)
+           =============================================================== -->
+      <section id="sec-dashboard" class="guide-section" aria-label="หน้าหลักภาพรวมและการยืนยันไม่มีผลงาน">
+        <div class="section-banner">หมวดที่ 3 : เมนู “หน้าหลักภาพรวม” และการยืนยันไม่มีผลการดำเนินงาน</div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="dash-1">ขั้นที่ 1: หน้าหลักภาพรวม &amp; ปุ่มแจ้งไม่มีงาน</button>
+          <button type="button" class="step-chip" data-jump="dash-2">ขั้นที่ 2: หน้าต่างกรอกยืนยันไม่มีผลงาน</button>
+          <button type="button" class="step-chip" data-jump="dash-3">ขั้นที่ 3: หน้าจอหลังบันทึก (แถบเหลือง / แถบเขียว)</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- DASH 1 -->
+          <article id="dash-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 3</span>
+                    <span class="step-screen-label">เมนูหน้าหลักภาพรวม (แดชบอร์ด)</span>
+                  </div>
+                  <h2 class="step-title">ดูภาพรวมสถิติประจำเดือน หรือกด “ยืนยันไม่มีผลการดำเนินงาน” กรณีเดือนนั้นไม่มีคดีและกิจกรรม</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ส่วนหัวด้านขวาบน มีตัวเลือกกรองดูสถิติประจำเดือนหรือดูภาพรวมสะสม</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ด้านบนมี <strong>ปุ่มทางลัด 4 เมนู</strong> ให้กดเข้าไปบันทึกคดี ประชุม กิจกรรม หรือคำขอกองทุนได้อย่างรวดเร็ว พร้อมการ์ดสรุปตัวเลขผลงานด้านล่าง</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>หากในเดือนนั้นศูนย์ฯ <strong>ยังไม่ได้ส่งรายงาน</strong> จะปรากฏแถบสีแดง <em>“ยังไม่ได้รายงานผลประจำเดือน...”</em> กรณีเดือนนั้นไม่มีข้อพิพาทและไม่มีกิจกรรมเลย ให้กดปุ่มสีแดง <span class="ui-chip ui-chip-red">ยืนยันไม่มีผลการดำเนินงาน</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-app">
+                    <div class="umd-sidebar">
+                      <div class="umd-nav-sec">ภาพรวมและติดตามงาน</div>
+                      <div class="umd-nav-link active">📊 หน้าหลักภาพรวม</div>
+                      <div class="umd-nav-sec">รายงานผลการไกล่เกลี่ย</div>
+                      <div class="umd-nav-link">⚖️ คดีตาม พ.ร.บ. 2562</div>
+                      <div class="umd-nav-link">📖 ข้อพิพาทกฎหมายอื่น</div>
+                      <div class="umd-nav-sec">งานบริหารศูนย์ฯ</div>
+                      <div class="umd-nav-link">👥 การประชุมคณะทำงาน</div>
+                      <div class="umd-nav-link">📢 กิจกรรมลงพื้นที่</div>
+                    </div>
+
+                    <div class="umd-main">
+                      <div class="umd-topbar">
+                        <div>
+                          <div class="umd-topbar-title">ภาพรวมผลการดำเนินงาน</div>
+                          <div class="umd-topbar-sub">นายสมศักดิ์ มั่นคง (ศกช.กท 000000)</div>
+                        </div>
+                        <span class="umd-btn-outline screen-hotspot hotspot-outline" style="position:relative; font-size:10.5px;">
+                          📅 เดือนปัจจุบัน ▾
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </span>
+                      </div>
+
+                      <div class="umd-content" style="display:flex; flex-direction:column; gap:10px;">
+                        <div class="screen-hotspot hotspot-outline" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; position:relative; padding:2px;">
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:6px; font-size:10px; font-weight:700; text-align:center;">⚖️ บันทึกคดี</div>
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:6px; font-size:10px; font-weight:700; text-align:center;">👥 ประชุม</div>
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:6px; font-size:10px; font-weight:700; text-align:center;">📢 กิจกรรม</div>
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:6px; font-size:10px; font-weight:700; text-align:center;">💰 กองทุนฯ</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-8px;">2</span>
+                        </div>
+
+                        <div style="background:#fef2f2; border:2px solid #fecaca; border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                          <div>
+                            <div style="font-size:11.5px; font-weight:800; color:#7f1d1d;">⚠️ ยังไม่ได้รายงานผลประจำเดือนนี้</div>
+                            <div style="font-size:10px; color:#991b1b;">หากไม่มีคดีหรือกิจกรรม กรุณากดยืนยันเพื่อแจ้งสำนักงานยุติธรรมจังหวัด</div>
+                          </div>
+                          <span class="screen-hotspot hotspot-outline" data-goto="dash-2" style="background:#dc2626; color:#fff; border-radius:9px; padding:6px 10px; font-size:10.5px; font-weight:700; position:relative;">
+                            ยืนยันไม่มีผลการดำเนินงาน
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                          </span>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px;">
+                            <div style="font-size:9.5px; color:#64748b;">คดี พ.ร.บ. 2562</div>
+                            <div style="font-size:15px; font-weight:800;">0 เรื่อง</div>
+                          </div>
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px;">
+                            <div style="font-size:9.5px; color:#64748b;">ประชุมคณะทำงาน</div>
+                            <div style="font-size:15px; font-weight:800;">0 ครั้ง</div>
+                          </div>
+                          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px;">
+                            <div style="font-size:9.5px; color:#64748b;">กิจกรรมลงพื้นที่</div>
+                            <div style="font-size:15px; font-weight:800;">0 ครั้ง</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าหลักภาพรวมและแถบปุ่มสีแดงสำหรับแจ้งไม่มีผลการดำเนินงาน</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- DASH 2 -->
+          <article id="dash-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 3</span>
+                    <span class="step-screen-label">หน้าต่างป๊อปอัปยืนยันไม่มีผลการดำเนินงาน</span>
+                  </div>
+                  <h2 class="step-title">กรอกรายละเอียดผู้แจ้ง ติ๊กช่องรับรองข้อมูล แล้วกดบันทึกยืนยัน</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ระบุ <strong>ชื่อ-นามสกุล ผู้รายงาน</strong> และเลือก <strong>ตำแหน่งในศูนย์ไกล่เกลี่ย</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ตรวจสอบ <strong>เบอร์โทรศัพท์ติดต่อ</strong> (ระบบดึงจากโปรไฟล์ให้เบื้องต้น)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>ติ๊กเครื่องหมายถูกที่ช่อง <strong>ข้าพเจ้ายืนยันว่าในเดือนดังกล่าวไม่มีข้อพิพาทหรือกิจกรรมเกิดขึ้นจริง</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">4</span>
+                      <div>กดปุ่ม <span class="ui-chip ui-chip-red">ยืนยันบันทึกข้อมูล</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 หน้าต่างยืนยันไม่มีผลการดำเนินงาน</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:390px;">
+                      <div class="umd-modal-head">
+                        <div>
+                          <div style="font-size:13.5px; font-weight:800;">ยืนยันไม่มีผลการดำเนินงาน</div>
+                          <div style="font-size:11px; color:#64748b;">แจ้งสถานะประจำเดือนต่อสำนักงานยุติธรรมจังหวัด</div>
+                        </div>
+                        <span style="color:#94a3b8;">✕</span>
+                      </div>
+                      <div class="umd-modal-body">
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                          <label class="umd-label">ชื่อ-นามสกุล ผู้รายงาน *</label>
+                          <div class="umd-input" style="margin-bottom:6px;">นายสมศักดิ์ มั่นคง</div>
+                          <label class="umd-label">ตำแหน่งในศูนย์ไกล่เกลี่ย *</label>
+                          <div class="umd-input" style="margin-bottom:0;">เหรัญญิกและคณะทำงาน ▾</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+
+                        <label class="umd-label">เบอร์โทรศัพท์ติดต่อ *</label>
+                        <div class="umd-input screen-hotspot hotspot-outline" style="position:relative;">
+                          <span>0800000000</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div class="screen-hotspot hotspot-outline" style="display:flex; align-items:flex-start; gap:7px; background:#fffbeb; border:1px solid #fde68a; border-radius:9px; padding:8px 10px; font-size:11px; color:#92400e; margin-bottom:12px; position:relative;">
+                          <span>☑️</span>
+                          <span>ยืนยันว่าในเดือนนี้ศูนย์ฯ ไม่มีคดีไกล่เกลี่ยและไม่มีการจัดกิจกรรมใดๆ</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                          <span class="umd-btn-outline">ยกเลิก</span>
+                          <span class="screen-hotspot hotspot-outline" data-goto="dash-3" style="background:#dc2626; color:#fff; border-radius:9px; padding:7px 14px; font-size:11.5px; font-weight:700; position:relative;">
+                            ยืนยันบันทึกข้อมูล
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">4</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">แบบฟอร์มยืนยันกรณีไม่มีผลการดำเนินงานประจำเดือน</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- DASH 3 -->
+          <article id="dash-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 3</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกยืนยันสถานะประจำเดือน</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดบันทึกสำเร็จ : แถบสีแดงจะเปลี่ยนเป็น “สีเหลือง” (หรือ “สีเขียว” เมื่อมีผลงาน)</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เมื่อกดบันทึกยืนยันไม่มีผลงานแล้ว แถบสีแดงบนหน้าหลักภาพรวมจะเปลี่ยนเป็น <strong>แถบสีเหลือง</strong> ระบุว่า <em>“ยืนยันไม่มีผลการดำเนินงานแล้ว”</em> พร้อมชื่อผู้แจ้งและวันที่บันทึก ถือว่าศูนย์ฯ รายงานประจำเดือนครบถ้วนแล้ว</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>หากในภายหลังภายในเดือนเดียวกันมีคดีหรือกิจกรรมเข้ามา ท่านยังสามารถเข้าไปบันทึกรายงานได้ตามปกติ และแถบสถานะจะอัปเดตเป็น <strong>แถบสีเขียว</strong> <em>“ส่งรายงานประจำเดือน...เรียบร้อยแล้ว”</em> โดยอัตโนมัติ</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard</span>
+                      <span class="sample-inline-pill">เปรียบเทียบผลหลังบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="gap:12px; align-items:stretch; padding:18px;">
+                    <div style="text-align:center;">
+                      <span class="umd-toast">✓ ยืนยันไม่มีผลการดำเนินงานเรียบร้อยแล้ว</span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="background:#fffbeb; border:1px solid #fde68a; border-radius:14px; padding:12px 14px; display:flex; align-items:flex-start; gap:10px; position:relative;">
+                      <span style="font-size:18px;">ℹ️</span>
+                      <div>
+                        <div style="font-size:12.5px; font-weight:800; color:#78350f;">กรณีที่ 1 (หลังกดแจ้งไม่มีผลงาน) : ยืนยันไม่มีผลการดำเนินงานแล้ว</div>
+                        <div style="font-size:11px; color:#92400e;">ผู้แจ้ง: นายสมศักดิ์ มั่นคง (เหรัญญิกและคณะทำงาน) • บันทึกเมื่อวันนี้</div>
+                      </div>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:10px; position:relative;">
+                      <span style="font-size:18px;">✅</span>
+                      <div>
+                        <div style="font-size:12.5px; font-weight:800; color:#064e3b;">กรณีที่ 2 (หลังส่งรายงานคดีหรือกิจกรรมอย่างน้อย 1 รายการ) : ส่งรายงานประจำเดือนเรียบร้อยแล้ว</div>
+                        <div style="font-size:11px; color:#047857;">ขอบคุณที่ร่วมรายงานข้อมูลการดำเนินงานของศูนย์อย่างต่อเนื่อง</div>
+                      </div>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าตาแถบสถานะบนหน้าหลักภาพรวมหลังบันทึกข้อมูล</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           หมวดที่ 4: รายงานผลการไกล่เกลี่ย (5 ขั้นตอน)
+           =============================================================== -->
+      <section id="sec-mediation" class="guide-section" aria-label="กลุ่มเมนูรายงานผลการไกล่เกลี่ย">
+        <div class="section-banner">หมวดที่ 4 : กลุ่มเมนู “รายงานผลการไกล่เกลี่ย” (คดีตาม พ.ร.บ. 2562 และ ข้อพิพาทกฎหมายอื่น)</div>
+
+        <div class="critical-tip">
+          <div>🚫</div>
+          <div>
+            <strong>ข้อกำหนดสำคัญในการกรอกวันที่และชื่อผู้รายงาน:</strong> ทุกเมนูรายงานผล <strong>ห้ามเลือกวันที่เกินวันปัจจุบัน (ห้ามกรอกวันที่ล่วงหน้า)</strong> หากเลือกวันในอนาคตระบบจะแจ้งเตือนและไม่ให้บันทึก ส่วน <strong>ชื่อผู้รายงานและเบอร์โทรศัพท์</strong> ระบบจะดึงจากบัญชีส่วนตัวที่เข้าสู่ระบบให้อัตโนมัติ ไม่ต้องกรอกซ้ำ
+          </div>
+        </div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="med-1">ขั้นที่ 1: เปิดเมนูคดีตาม พ.ร.บ. 2562</button>
+          <button type="button" class="step-chip" data-jump="med-2">ขั้นที่ 2: หน้าต่างกรอกข้อมูลคดี</button>
+          <button type="button" class="step-chip" data-jump="med-3">ขั้นที่ 3: หน้าจอหลังกดบันทึกคดี</button>
+          <button type="button" class="step-chip" data-jump="med-4">ขั้นที่ 4: เมนูข้อพิพาทกฎหมายอื่น &amp; ฟอร์ม</button>
+          <button type="button" class="step-chip" data-jump="med-5">ขั้นที่ 5: หน้าจอหลังบันทึกกฎหมายอื่น</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- MED 1 -->
+          <article id="med-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 5</span>
+                    <span class="step-screen-label">เมนูคดีตาม พ.ร.บ. 2562</span>
+                  </div>
+                  <h2 class="step-title">เลือกเมนู “คดีตาม พ.ร.บ. 2562” แล้วกดปุ่ม “+ เพิ่มข้อมูลใหม่” ที่มุมขวาบน</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ที่แถบเมนูด้านซ้าย คลิกเลือกเมนู <span class="ui-chip">⚖️ คดีตาม พ.ร.บ. 2562</span></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>สามารถค้นหารายการเดิมหรือกรองตามช่วงวันที่ได้จากแถบค้นหาด้านบนพื้นที่ทำงาน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">+ เพิ่มข้อมูลใหม่</span> ที่มุมขวาบนของส่วนหัว (ส่วนหัวและเมนูซ้ายจะตรึงอยู่กับที่ตลอดเวลา)</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/ems-reports</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-app">
+                    <div class="umd-sidebar">
+                      <div class="umd-nav-sec">รายงานผลการไกล่เกลี่ย</div>
+                      <div class="umd-nav-link active screen-hotspot hotspot-outline" style="position:relative;">
+                        <span>⚖️ คดีตาม พ.ร.บ. 2562</span>
+                        <span class="hotspot-badge" style="top:-9px; right:-8px;">1</span>
+                      </div>
+                      <div class="umd-nav-link">📖 ข้อพิพาทกฎหมายอื่น</div>
+                      <div class="umd-nav-sec">งานบริหารศูนย์ฯ</div>
+                      <div class="umd-nav-link">👥 การประชุมคณะทำงาน</div>
+                      <div class="umd-nav-link">📢 กิจกรรมลงพื้นที่</div>
+                      <div class="umd-user-panel">
+                        <span class="umd-role-pill">ศูนย์ไกล่เกลี่ยภาคประชาชน</span>
+                        <div style="font-weight:700;">นายสมศักดิ์ มั่นคง</div>
+                        <div style="color:#64748b; font-size:9.5px;">รหัส: ศกช.กท 000000</div>
+                      </div>
+                    </div>
+
+                    <div class="umd-main">
+                      <div class="umd-topbar">
+                        <div>
+                          <div class="umd-topbar-title">รายงานการไกล่เกลี่ยตาม พ.ร.บ. 2562</div>
+                          <div class="umd-topbar-sub">นายสมศักดิ์ มั่นคง (ศกช.กท 000000)</div>
+                        </div>
+                        <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="med-2" style="position:relative;">
+                          + เพิ่มข้อมูลใหม่
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </span>
+                      </div>
+
+                      <div class="umd-content" style="display:flex; flex-direction:column; gap:10px;">
+                        <div class="screen-hotspot hotspot-outline" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; position:relative;">
+                          <span>🔍 พิมพ์คำค้นหา...</span>
+                          <span style="color:#334155; font-weight:700;">ทั้งหมด 0 รายการ</span>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:12px; padding:28px 12px; text-align:center; color:#64748b; font-size:11.5px;">
+                          📄 <strong>ยังไม่มีรายการ</strong><br>
+                          กดปุ่ม “+ เพิ่มข้อมูลใหม่” ด้านขวาบนเพื่อเริ่มบันทึกรายงาน
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอเมนูคดีตาม พ.ร.บ. 2562 และตำแหน่งปุ่มเพิ่มข้อมูลใหม่</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- MED 2 -->
+          <article id="med-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 5</span>
+                    <span class="step-screen-label">หน้าต่างกรอกข้อมูลคดีตาม พ.ร.บ. 2562</span>
+                  </div>
+                  <h2 class="step-title">กรอกรายละเอียดคำร้อง ทุนทรัพย์ ผลการไกล่เกลี่ย และแนบหลักฐาน</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>กรอก <strong>เลขที่คำร้อง</strong>, <strong>วันที่รับคำร้อง</strong> และ <strong>วันที่ไกล่เกลี่ยสิ้นสุด</strong> (ห้ามเลือกวันในอนาคต)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>เลือก <strong>กลุ่มข้อพิพาท</strong> (ทางแพ่ง / ทางอาญา) และเลือก <strong>ประเภทข้อพิพาท</strong> จากรายการ</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>ระบุ <strong>จำนวนทุนทรัพย์ (บาท)</strong> (เมื่อคลิกที่ช่องตัวเลข ระบบจะคลุมดำเลข 0 ให้พิมพ์ทับได้ทันที) และเลือก <strong>ผลการไกล่เกลี่ย</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">4</span>
+                      <div>แนบไฟล์ภาพ/เอกสาร หรือสลับเป็นโหมดวางลิงก์ Google Drive แล้วกดปุ่ม <span class="ui-chip">บันทึกข้อมูล</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 แบบฟอร์มเพิ่มข้อมูลคดีตาม พ.ร.บ. 2562</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:450px;">
+                      <div class="umd-modal-head">
+                        <div style="font-size:13.5px; font-weight:800;">เพิ่มข้อมูล : รายงานการไกล่เกลี่ยตาม พ.ร.บ. 2562</div>
+                        <span style="color:#94a3b8;">✕</span>
+                      </div>
+                      <div class="umd-modal-body" style="font-size:11.5px;">
+                        <div class="screen-hotspot hotspot-outline" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:4px; margin-bottom:8px; position:relative;">
+                          <div>
+                            <label class="umd-label" style="font-size:10.5px;">เลขที่คำร้อง *</label>
+                            <div class="umd-input" style="margin:0; font-size:11.5px; padding:6px 8px;">1/2569</div>
+                          </div>
+                          <div>
+                            <label class="umd-label" style="font-size:10.5px;">วันที่รับคำร้อง *</label>
+                            <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">01/12/2569</div>
+                          </div>
+                          <div>
+                            <label class="umd-label" style="font-size:10.5px;">วันที่สิ้นสุด *</label>
+                            <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">05/12/2569</div>
+                          </div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                        </div>
+
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                          <div style="margin-bottom:4px;"><strong>กลุ่มข้อพิพาท *:</strong> 🔘 ข้อพิพาททางแพ่ง &nbsp; ⚪ ข้อพิพาททางอาญา</div>
+                          <div class="umd-input" style="margin:0; font-size:11.5px; padding:6px 8px;">ข้อพิพาทเรื่องกู้ยืมเงิน ▾</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                          <label class="umd-label" style="font-size:10.5px;">จำนวนทุนทรัพย์ (บาท) *</label>
+                          <div class="umd-input" style="margin-bottom:5px; font-size:11.5px; padding:6px 8px;">120000</div>
+                          <div><strong>ผลการไกล่เกลี่ย *:</strong> 🔘 ตกลงกันได้ &nbsp; ⚪ ตกลงกันไม่ได้ &nbsp; ⚪ ยุติ</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px;">
+                          <span style="font-size:10.5px; color:#059669; font-weight:600;">✓ ดึงชื่อผู้รายงานอัตโนมัติแล้ว</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="med-3" style="position:relative; padding:7px 14px;">
+                            💾 บันทึกข้อมูล
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">4</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างแบบฟอร์มบันทึกคดีตาม พ.ร.บ. 2562</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- MED 3 -->
+          <article id="med-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกคดีสำเร็จ</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดบันทึกสำเร็จ : แจ้งเตือนสีเขียวและแสดงรายการในตารางทันที</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ระบบแสดงแถบแจ้งเตือนสีเขียวด้านบนว่า <strong>“บันทึกข้อมูลเรียบร้อยแล้ว”</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>รายการคดีที่บันทึกจะแสดงในตาราง พร้อมแสดงทุนทรัพย์ เช่น <code>120,000 บาท</code> ป้ายสถานะ <span class="ui-chip ui-chip-green">ตกลงกันได้</span> และปุ่มสำหรับเปิดดูไฟล์หลักฐาน แก้ไข หรือลบรายการ</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/ems-reports</span>
+                      <span class="sample-inline-pill">หลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; justify-content:flex-start; gap:10px;">
+                    <div style="text-align:center;">
+                      <span class="umd-toast screen-hotspot hotspot-outline" style="position:relative;">
+                        ✓ บันทึกข้อมูลเรียบร้อยแล้ว
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="position:relative;">
+                      <table class="umd-table">
+                        <thead>
+                          <tr>
+                            <th>เลขคำร้อง</th>
+                            <th>วันที่ยุติ</th>
+                            <th>ข้อพิพาท</th>
+                            <th>ทุนทรัพย์</th>
+                            <th>ผลไกล่เกลี่ย</th>
+                            <th>จัดการ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><strong>1/2569</strong></td>
+                            <td>5 ธ.ค. 2569</td>
+                            <td>ข้อพิพาททางแพ่ง</td>
+                            <td>120,000 บาท</td>
+                            <td><span class="badge-ok">ตกลงกันได้</span></td>
+                            <td>✏️ 🗑️</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอแสดงรายการคดีในตารางหลังกดบันทึกสำเร็จ</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- MED 4 -->
+          <article id="med-4" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 4 / 5</span>
+                    <span class="step-screen-label">เมนูข้อพิพาทกฎหมายอื่น และหน้าต่างกรอกข้อมูล</span>
+                  </div>
+                  <h2 class="step-title">เมนู “ข้อพิพาทกฎหมายอื่น” : บันทึกการให้ข้อแนะนำหรือประสานส่งต่อหน่วยงาน</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">📖 ข้อพิพาทกฎหมายอื่น</span> แล้วกดปุ่ม <span class="ui-chip">+ เพิ่มข้อมูลใหม่</span> มุมขวาบน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ระบุ <strong>วันที่ให้บริการ</strong>, พิมพ์ค้นหาหรือระบุ <strong>ประเภทข้อพิพาทตามกฎหมาย</strong> และสรุปรายละเอียดปัญหา</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>เลือกการดำเนินการของศูนย์ (<strong>ให้ข้อแนะนำทางกฎหมาย</strong> หรือ <strong>ประสานส่งต่อหน่วยงานอื่น</strong>) ระบุรายละเอียดคำแนะนำ/ชื่อหน่วยงาน แล้วกด <span class="ui-chip">บันทึกข้อมูล</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/other-laws</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:440px;">
+                      <div class="umd-modal-head">
+                        <div>
+                          <div style="font-size:13px; font-weight:800;">เพิ่มข้อมูล : รายงานข้อพิพาทตามกฎหมายอื่น</div>
+                          <div style="font-size:10.5px; color:#64748b;">เมื่อกดปุ่ม + เพิ่มข้อมูลใหม่ (จุดที่ 1)</div>
+                        </div>
+                        <span class="hotspot-badge" style="position:static;">1</span>
+                      </div>
+                      <div class="umd-modal-body" style="font-size:11.5px;">
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                          <div style="display:grid; grid-template-columns:130px 1fr; gap:6px; margin-bottom:6px;">
+                            <div>
+                              <label class="umd-label" style="font-size:10.5px;">วันที่ให้บริการ *</label>
+                              <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">05/12/2569</div>
+                            </div>
+                            <div>
+                              <label class="umd-label" style="font-size:10.5px;">ประเภทข้อพิพาทตามกฎหมาย *</label>
+                              <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">กฎหมายแรงงาน / สวัสดิการ</div>
+                            </div>
+                          </div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:10px; position:relative;">
+                          <div style="margin-bottom:5px;"><strong>การดำเนินการของศูนย์ *:</strong> ⚪ ให้ข้อแนะนำ &nbsp; 🔘 ประสานส่งต่อหน่วยงานอื่น</div>
+                          <label class="umd-label" style="font-size:10.5px;">รายละเอียดคำแนะนำ / ชื่อหน่วยงานที่ส่งต่อ *</label>
+                          <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">ประสานส่งต่อสำนักงานสวัสดิการและคุ้มครองแรงงาน</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                          <span class="umd-btn-outline">ยกเลิก</span>
+                          <span class="umd-btn-sm" data-goto="med-5" style="cursor:pointer; padding:7px 14px;">💾 บันทึกข้อมูล</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างกรอกข้อมูลเมนูข้อพิพาทตามกฎหมายอื่น</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- MED 5 -->
+          <article id="med-5" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 5 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังกดบันทึกข้อพิพาทกฎหมายอื่น</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดบันทึกข้อพิพาทกฎหมายอื่นสำเร็จ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>ระบบแสดงข้อความแจ้งเตือนสีเขียว <strong>“บันทึกข้อมูลเรียบร้อยแล้ว”</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ตารางแสดงวันที่ให้บริการ ประเภทข้อพิพาท ป้ายการดำเนินการ และหน่วยงานที่รับส่งต่ออย่างชัดเจน</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/other-laws</span>
+                      <span class="sample-inline-pill">หลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; justify-content:flex-start; gap:10px;">
+                    <div style="text-align:center;">
+                      <span class="umd-toast screen-hotspot hotspot-outline" style="position:relative;">
+                        ✓ บันทึกข้อมูลเรียบร้อยแล้ว
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="position:relative;">
+                      <table class="umd-table">
+                        <thead>
+                          <tr>
+                            <th>วันที่ให้บริการ</th>
+                            <th>ประเภทข้อพิพาท</th>
+                            <th>การดำเนินการ</th>
+                            <th>หน่วยงานรับส่งต่อ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>5 ธ.ค. 2569</td>
+                            <td>กฎหมายแรงงาน / สวัสดิการ</td>
+                            <td><span class="badge-ok">ประสานส่งต่อ</span></td>
+                            <td>สนง.สวัสดิการและคุ้มครองแรงงาน</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">ตารางแสดงผลหลังบันทึกข้อพิพาทตามกฎหมายอื่นสำเร็จ</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           หมวดที่ 5: งานบริหารศูนย์และกิจกรรม (5 ขั้นตอนครบทุกเมนูย่อย)
+           =============================================================== -->
+      <section id="sec-activities" class="guide-section" aria-label="กลุ่มเมนูงานบริหารศูนย์และกิจกรรม">
+        <div class="section-banner">หมวดที่ 5 : กลุ่มเมนู “งานบริหารศูนย์และกิจกรรม”</div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="act-1">ขั้นที่ 1: บันทึกการประชุมคณะทำงาน</button>
+          <button type="button" class="step-chip" data-jump="act-2">ขั้นที่ 2: หลังบันทึกประชุม &amp; QR Code</button>
+          <button type="button" class="step-chip" data-jump="act-3">ขั้นที่ 3: กิจกรรมลงพื้นที่ &amp; Google Drive</button>
+          <button type="button" class="step-chip" data-jump="act-4">ขั้นที่ 4: การอบรมพัฒนาศักยภาพ</button>
+          <button type="button" class="step-chip" data-jump="act-5">ขั้นที่ 5: แผนดำเนินงานรายปี</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- ACT 1 -->
+          <article id="act-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 5</span>
+                    <span class="step-screen-label">เมนูการประชุมคณะทำงาน</span>
+                  </div>
+                  <h2 class="step-title">เมนู “การประชุมคณะทำงาน” : กดปุ่ม “+ บันทึกการประชุม” และกรอกสรุปวาระ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">👥 การประชุมคณะทำงาน</span> แล้วกดปุ่ม <span class="ui-chip">+ บันทึกการประชุม</span> มุมขวาบน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>วันที่ประชุม</strong> (ไม่เกินวันปัจจุบัน), <strong>ครั้งที่/ชื่อการประชุม</strong>, สถานที่ และสรุปมติที่ประชุมหรือวาระที่ 1–5</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>แนบไฟล์รายงานการประชุมหรือภาพถ่าย แล้วกด <span class="ui-chip">บันทึกการประชุม</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/meetings</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:430px;">
+                      <div class="umd-modal-head">
+                        <div>
+                          <div style="font-size:13px; font-weight:800;">บันทึกข้อมูลการประชุมคณะทำงาน</div>
+                          <div style="font-size:10.5px; color:#64748b;">จากปุ่ม + บันทึกการประชุม มุมขวาบน</div>
+                        </div>
+                        <span class="hotspot-badge" style="position:static;">1</span>
+                      </div>
+                      <div class="umd-modal-body" style="font-size:11.5px;">
+                        <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                          <div style="display:grid; grid-template-columns:125px 1fr; gap:6px; margin-bottom:6px;">
+                            <div>
+                              <label class="umd-label" style="font-size:10.5px;">วันที่ประชุม *</label>
+                              <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">04/12/2569</div>
+                            </div>
+                            <div>
+                              <label class="umd-label" style="font-size:10.5px;">ชื่อการประชุม *</label>
+                              <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">ประชุมคณะทำงานประจำเดือน ธ.ค.</div>
+                            </div>
+                          </div>
+                          <label class="umd-label" style="font-size:10.5px;">สรุปสาระสำคัญ / มติที่ประชุม</label>
+                          <div class="umd-input" style="margin:0; font-size:11px; padding:6px 8px;">ติดตามผลการไกล่เกลี่ยและวางแผนลงพื้นที่ชุมชน</div>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                          <span style="font-size:10.5px; color:#475569;">📎 แนบไฟล์ภาพถ่าย/รายงานประชุม</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="act-2" style="position:relative; padding:7px 14px;">
+                            💾 บันทึกการประชุม
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างบันทึกการประชุมคณะทำงาน</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACT 2 -->
+          <article id="act-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังบันทึกการประชุม &amp; ปุ่ม QR Code</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังบันทึกการประชุมสำเร็จ และการเปิด “QR Code” ให้สแกนลงชื่อเข้าประชุม</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>หลังกดบันทึก ระบบจะแสดงแถบแจ้งเตือนสีเขียว <strong>“บันทึกข้อมูลการประชุมเรียบร้อยแล้ว”</strong> และเพิ่มการ์ดการประชุมในหน้ารายการทันที</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>สามารถกดปุ่ม <span class="ui-chip">📱 เปิด QR Code ลงชื่อ</span> บนรายการประชุม เพื่อให้ผู้เข้าร่วมประชุมใช้โทรศัพท์สแกนลงทะเบียนเข้าประชุมได้ทันที</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/meetings</span>
+                      <span class="sample-inline-pill">หลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px;">
+                    <div style="text-align:center;">
+                      <span class="umd-toast screen-hotspot hotspot-outline" style="position:relative;">
+                        ✓ บันทึกข้อมูลการประชุมเรียบร้อยแล้ว
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </span>
+                    </div>
+
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                      <div>
+                        <div style="font-size:13px; font-weight:800;">ประชุมคณะทำงานประจำเดือน ธ.ค.</div>
+                        <div style="font-size:11px; color:#64748b;">📅 4 ธ.ค. 2569 • ผู้ลงชื่อเข้าร่วมแล้ว 9 คน</div>
+                      </div>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <span class="umd-btn-outline screen-hotspot hotspot-outline" style="position:relative; color:#1d4ed8; border-color:#bfdbfe; background:#eff6ff;">
+                          📱 เปิด QR Code ลงชื่อ
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </span>
+                        <span class="umd-btn-outline">✏️ แก้ไข</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอรายการประชุมหลังบันทึกและปุ่มสร้าง QR Code ลงชื่อ</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACT 3 -->
+          <article id="act-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 5</span>
+                    <span class="step-screen-label">เมนูกิจกรรมลงพื้นที่ &amp; การแนบลิงก์ Google Drive</span>
+                  </div>
+                  <h2 class="step-title">เมนู “กิจกรรมลงพื้นที่” : เลือกประเภทกิจกรรม และแนบภาพถ่ายหรือลิงก์ Google Drive</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">📢 กิจกรรมลงพื้นที่</span> กด <strong>+ เพิ่มข้อมูลใหม่</strong> แล้วเลือก <strong>วันที่จัดกิจกรรม</strong> และ <strong>ประเภทกิจกรรม</strong> จากรายการตัวเลือก</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กรอก <strong>ชื่อกิจกรรม</strong>, สถานที่จัดกิจกรรม และสรุปผลการดำเนินการ</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>ในส่วนไฟล์แนบ สามารถเลือก <strong>อัปโหลดรูปภาพตรง</strong> หรือสลับเป็น <strong>วางลิงก์คลาวด์ภายนอก</strong> (มีปุ่ม <em>เปิด Google Drive</em> ให้กดเข้าไปคัดลอกลิงก์โฟลเดอร์รูปภาพได้สะดวก โดยตั้งค่าเป็น <em>ทุกคนที่มีลิงก์สามารถดูได้</em>) จากนั้นกด <span class="ui-chip">บันทึกข้อมูล</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/activities</span>
+                      <span class="sample-inline-pill">ฟอร์มและผลหลังบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:12px;">
+                      <div style="font-size:12.5px; font-weight:800; margin-bottom:8px;">เพิ่มข้อมูล : รายงานการจัดกิจกรรม</div>
+                      <div class="screen-hotspot hotspot-outline" style="display:grid; grid-template-columns:125px 1fr; gap:6px; padding:3px; margin-bottom:6px; position:relative;">
+                        <div class="umd-input" style="margin:0; font-size:11px; padding:5px 8px;">05/12/2569</div>
+                        <div class="umd-input" style="margin:0; font-size:11px; padding:5px 8px;">เผยแพร่ความรู้กฎหมาย ▾</div>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </div>
+                      <div class="umd-input screen-hotspot hotspot-outline" style="font-size:11px; padding:5px 8px; margin-bottom:8px; position:relative;">
+                        <span>รณรงค์ความรู้ พ.ร.บ.การไกล่เกลี่ยข้อพิพาท พ.ศ. 2562 • ศาลาประชาคม</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+                      <div class="screen-hotspot hotspot-outline" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px; font-size:10.5px; position:relative;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                          <span><strong>โหมดแนบลิงก์คลาวด์:</strong> (ตั้งค่า “ทุกคนที่มีลิงก์ดูได้”)</span>
+                          <span class="umd-btn-outline" style="font-size:10px; padding:3px 7px;">📂 เปิด Google Drive ↗</span>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                          <div class="umd-input" style="margin:0; flex:1; font-size:10.5px; padding:4px 8px;">https://drive.google.com/drive/folders/...</div>
+                          <span class="umd-btn-sm">💾 บันทึกข้อมูล</span>
+                        </div>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+                    </div>
+
+                    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:7px 12px; font-size:11px; color:#065f46; display:flex; justify-content:space-between;">
+                      <span><strong>หลังกดบันทึก:</strong> แสดงในตาราง “รณรงค์ความรู้ พ.ร.บ. 2562” ทันที</span>
+                      <span class="badge-ok">✓ บันทึกแล้ว</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างบันทึกกิจกรรมลงพื้นที่และปุ่มเชื่อมโยง Google Drive</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACT 4 -->
+          <article id="act-4" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 4 / 5</span>
+                    <span class="step-screen-label">เมนูการอบรมพัฒนาศักยภาพ</span>
+                  </div>
+                  <h2 class="step-title">เมนู “การอบรมพัฒนาศักยภาพ” : อ่านข้อมูลจากใบเกียรติบัตรอัตโนมัติและบันทึกประวัติ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">🎓 การอบรมพัฒนาศักยภาพ</span> กด <strong>+ เพิ่มข้อมูลใหม่</strong> สามารถอัปโหลดภาพใบเกียรติบัตรเพื่อให้ระบบช่วยดึงข้อความเบื้องต้นได้</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>เลือกรูปแบบการอบรม (<strong>ออนไซต์</strong> / <strong>ออนไลน์</strong>), เลือก <strong>ประเภทหลักสูตร</strong>, ระบุชื่อผู้เข้าอบรม ชื่อหลักสูตร วันที่อบรม และหน่วยงานผู้จัด</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่ม <span class="ui-chip">บันทึกข้อมูล</span> รายการอบรมและลิงก์เปิดดูเกียรติบัตรจะแสดงขึ้นในตารางทันที</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/trainings</span>
+                      <span class="sample-inline-pill">ฟอร์มและผลหลังบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:12px; font-size:11px;">
+                      <div class="screen-hotspot hotspot-outline" style="background:#eff6ff; border:1px dashed #93c5fd; border-radius:9px; padding:7px 10px; color:#1d4ed8; font-weight:700; margin-bottom:8px; position:relative;">
+                        ✨ สแกนอ่านข้อมูลจากรูปใบเกียรติบัตรอัตโนมัติ
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </div>
+
+                      <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                        <div style="margin-bottom:5px;"><strong>รูปแบบ *:</strong> 🔘 ออนไซต์ (สถานที่จริง) &nbsp; ⚪ ออนไลน์</div>
+                        <div class="umd-input" style="margin-bottom:5px; font-size:11px; padding:5px 8px;">หลักสูตรผู้ไกล่เกลี่ย พ.ร.บ. 2562 ▾</div>
+                        <div class="umd-input" style="margin:0; font-size:11px; padding:5px 8px;">การพัฒนาทักษะผู้ไกล่เกลี่ย • กรมคุ้มครองสิทธิและเสรีภาพ</div>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+
+                      <div style="display:flex; justify-content:flex-end;">
+                        <span class="umd-btn-sm screen-hotspot hotspot-outline" style="position:relative;">
+                          💾 บันทึกข้อมูล
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <table class="umd-table">
+                      <thead>
+                        <tr><th>วันที่อบรม</th><th>หลักสูตร</th><th>รูปแบบ</th><th>เกียรติบัตร</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>3 ธ.ค. 2569</td><td>การพัฒนาทักษะผู้ไกล่เกลี่ย</td><td><span class="badge-ok">ออนไซต์</span></td><td>📄 ดูไฟล์</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างบันทึกประวัติการอบรมและตารางแสดงผลหลังกดบันทึก</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ACT 5 -->
+          <article id="act-5" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 5 / 5</span>
+                    <span class="step-screen-label">เมนูแผนดำเนินงานรายปี</span>
+                  </div>
+                  <h2 class="step-title">เมนู “แผนดำเนินงานรายปี” : กด “+ สร้างแผนดำเนินงาน” และติดตามกิจกรรมย่อย</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">📅 แผนดำเนินงานรายปี</span> แล้วกดปุ่ม <span class="ui-chip">+ สร้างแผนดำเนินงาน</span> มุมขวาบน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ระบุ <strong>ปีงบประมาณ</strong>, <strong>ชื่อแผนปฏิบัติการ</strong> และเพิ่มรายการกิจกรรมย่อยตามไตรมาส (<code>Q1–Q4</code>)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่ม <span class="ui-chip">บันทึกแผนงาน</span> หลังบันทึกแล้วระบบจะแสดงการ์ดแผนงานพร้อมแถบความคืบหน้าของกิจกรรมย่อย</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/plans</span>
+                      <span class="sample-inline-pill">ฟอร์มและผลหลังบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 12px;">
+                      <strong style="font-size:12px;">แผนการดำเนินงานประจำปี</strong>
+                      <span class="umd-btn-sm screen-hotspot hotspot-outline" style="position:relative;">
+                        + สร้างแผนดำเนินงาน
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </span>
+                    </div>
+
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; font-size:11px;">
+                      <div class="screen-hotspot hotspot-outline" style="padding:4px; margin-bottom:8px; position:relative;">
+                        <div><strong>ปีงบประมาณ:</strong> 2570 • <strong>ชื่อแผนงาน:</strong> แผนขับเคลื่อนศูนย์ไกล่เกลี่ยประจำปี 2570</div>
+                        <div style="color:#475569; margin-top:3px;">• กิจกรรมที่ 1 (Q1): ประชุมคณะทำงาน • กิจกรรมที่ 2 (Q2): รณรงค์กฎหมายชุมชน</div>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="badge-ok">✓ หลังบันทึก: แสดงการ์ดแผนงานประจำปี 2570</span>
+                        <span class="umd-btn-sm screen-hotspot hotspot-outline" style="position:relative;">
+                          💾 บันทึกแผนงาน
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">การสร้างแผนดำเนินงานรายปีและการ์ดแสดงผลหลังบันทึก</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           หมวดที่ 6: กองทุนยุติธรรม, งบโครงการอื่น & องค์กรต้นแบบ (5 ขั้นตอน)
+           =============================================================== -->
+      <section id="sec-budget" class="guide-section" aria-label="งบประมาณและมาตรฐานศูนย์">
+        <div class="section-banner">หมวดที่ 6 : กองทุนยุติธรรม, งบประมาณโครงการอื่น และ ประกวดองค์กรต้นแบบ</div>
+
+        <div class="step-jump-bar">
+          <button type="button" class="step-chip" data-jump="fnd-1">ขั้นที่ 1: ยื่นคำขอกองทุนยุติธรรม</button>
+          <button type="button" class="step-chip" data-jump="fnd-2">ขั้นที่ 2: หน้าต่างวาดลายมือชื่อ</button>
+          <button type="button" class="step-chip" data-jump="fnd-3">ขั้นที่ 3: หลังบันทึก &amp; พิมพ์เอกสาร 7 ฉบับ</button>
+          <button type="button" class="step-chip" data-jump="fnd-4">ขั้นที่ 4: เมนูงบประมาณโครงการอื่น</button>
+          <button type="button" class="step-chip" data-jump="fnd-5">ขั้นที่ 5: เมนูประกวดองค์กรต้นแบบ</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- FND 1 -->
+          <article id="fnd-1" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 1 / 5</span>
+                    <span class="step-screen-label">เมนูขอเงินกองทุนยุติธรรม</span>
+                  </div>
+                  <h2 class="step-title">กด “+ ยื่นคำขอใหม่” และเลือกชุดค่าใช้จ่ายสำเร็จรูป</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">💰 ขอเงินกองทุนยุติธรรม</span> ที่ส่วนหัวมีปุ่ม <strong>“ดาวน์โหลดแบบฟอร์ม”</strong> สำหรับเปิดโฟลเดอร์แบบฟอร์ม Google Drive มาตรฐาน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่มสีน้ำเงิน <span class="ui-chip">+ ยื่นคำขอใหม่</span> เพื่อเปิดหน้าต่างจัดทำคำขอ (กทย.4)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กรอกชื่อโครงการ กลุ่มเป้าหมาย และเลือก <strong>รายการประมาณการค่าใช้จ่ายสำเร็จรูป</strong> จากเมนูตัวเลือก ระบบจะคำนวณวงเงินรวมให้อัตโนมัติ (เช่น <code>15,000 บาท</code>)</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/justice-fund</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                      <strong style="font-size:12.5px;">คำขอเงินกองทุนยุติธรรม</strong>
+                      <div style="display:flex; gap:6px;">
+                        <span class="umd-btn-outline screen-hotspot hotspot-outline" style="position:relative;">
+                          ↗ ดาวน์โหลดแบบฟอร์ม
+                          <span class="hotspot-badge" style="top:-10px; right:-8px;">1</span>
+                        </span>
+                        <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="fnd-2" style="position:relative;">
+                          + ยื่นคำขอใหม่
+                          <span class="hotspot-badge" style="top:-10px; right:-8px;">2</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:12px; font-size:11px; position:relative;">
+                      <div style="font-weight:800; margin-bottom:6px;">รายละเอียดโครงการและประมาณการค่าใช้จ่าย</div>
+                      <div class="umd-input" style="font-size:11px; padding:5px 8px; margin-bottom:6px;">โครงการเผยแพร่ความรู้กฎหมายแก่ประชาชนในชุมชน</div>
+                      <label class="umd-label" style="font-size:10.5px;">เลือกรายการค่าใช้จ่ายมาตรฐาน (ป้องกันรายการซ้ำอัตโนมัติ)</label>
+                      <div class="umd-input" style="font-size:11px; padding:5px 8px; margin-bottom:4px;">▾ ค่าตอบแทนวิทยากร / ค่าอาหารว่างและเครื่องดื่ม / ค่าป้ายประชาสัมพันธ์</div>
+                      <div style="text-align:right; font-weight:800; color:#1d4ed8;">รวมงบประมาณที่ขอรับการสนับสนุน: 15,000 บาท</div>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอคำขอเงินกองทุนยุติธรรมและการเลือกชุดค่าใช้จ่าย</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- FND 2 -->
+          <article id="fnd-2" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 2 / 5</span>
+                    <span class="step-screen-label">หน้าต่างลงลายมือชื่อดิจิทัล</span>
+                  </div>
+                  <h2 class="step-title">ลงลายมือชื่อผู้เสนอโครงการผ่านหน้าจอ แล้วกดบันทึกคำขอ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>กดปุ่ม <strong>“แตะเพื่อเซ็นชื่อ”</strong> ในช่องลายมือชื่อ ระบบจะเปิดหน้าต่างสำหรับวาดลายเซ็นขึ้นมา</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ใช้นิ้วมือ (บนมือถือ/แท็บเล็ต) หรือเมาส์วาดลายมือชื่อในกรอบสีขาว หากต้องการเขียนใหม่ให้กด <em>ล้างลายเซ็น</em></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>กดปุ่ม <span class="ui-chip">ยืนยันใช้ลายเซ็นนี้</span> จากนั้นกดปุ่มบันทึกยื่นคำขอ</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 หน้าต่างวาดลายมือชื่อผู้ยื่นคำขอ</span>
+                      <span class="sample-inline-pill">ข้อมูลสมมติ</span>
+                    </div>
+                  </div>
+                  <div class="umd-modal-backdrop">
+                    <div class="umd-modal" style="max-width:380px;">
+                      <div class="umd-modal-head">
+                        <div style="font-size:13px; font-weight:800;">ลงลายมือชื่อผู้เสนอโครงการ</div>
+                        <span class="hotspot-badge" style="position:static;">1</span>
+                      </div>
+                      <div class="umd-modal-body">
+                        <div class="screen-hotspot hotspot-outline" style="background:#ffffff; border:2px dashed #94a3b8; border-radius:12px; height:105px; display:flex; align-items:center; justify-content:center; margin-bottom:10px; position:relative;">
+                          <svg width="170" height="54" viewBox="0 0 170 54" fill="none" stroke="#1e3a8a" stroke-width="2.6" stroke-linecap="round">
+                            <path d="M16 38 C32 12, 48 44, 66 22 C78 10, 88 40, 108 25 C124 14, 140 34, 156 28" />
+                          </svg>
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                          <span class="umd-btn-outline">🗑️ ล้างลายเซ็น</span>
+                          <span class="umd-btn-sm screen-hotspot hotspot-outline" data-goto="fnd-3" style="position:relative; padding:7px 14px;">
+                            ✓ ยืนยันใช้ลายเซ็นนี้
+                            <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าต่างป๊อปอัปสำหรับวาดลายมือชื่อดิจิทัล</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- FND 3 -->
+          <article id="fnd-3" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 3 / 5</span>
+                    <span class="step-screen-label">หน้าจอหลังบันทึกคำขอ &amp; การพิมพ์เอกสารราชการ 7 ฉบับ</span>
+                  </div>
+                  <h2 class="step-title">หน้าตาหลังกดยื่นคำขอสำเร็จ : สั่งพิมพ์ตัวอย่าง A4 หรือดาวน์โหลดไฟล์ Word ครบ 7 ฉบับ</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>หลังกดบันทึก ระบบแจ้งเตือน <strong>“ยื่นคำขอรับเงินกองทุนเรียบร้อยแล้ว”</strong> และแสดงรายการคำขอพร้อมป้ายสถานะ <span class="ui-chip">รอดำเนินการ</span></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่ม <span class="ui-chip">🖨️ พิมพ์เอกสารราชการ A4 (ครบ 7 ฉบับ)</span> เพื่อเปิดหน้าตัวอย่างกระดาษ A4 พร้อมลายมือชื่อสำหรับสั่งพิมพ์หรือบันทึกเป็น PDF</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>หรือกดดาวน์โหลดเป็น <strong>ไฟล์เอกสาร Word (<code>.docx</code>)</strong> แยกรายฉบับเพื่อนำไปปรับแก้ข้อความเพิ่มเติมได้ทันที</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/justice-fund</span>
+                      <span class="sample-inline-pill">หลังกดบันทึกสำเร็จ</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="text-align:center;">
+                      <span class="umd-toast screen-hotspot hotspot-outline" style="position:relative;">
+                        ✓ ยื่นคำขอรับเงินกองทุนเรียบร้อยแล้ว
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                      </span>
+                    </div>
+
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:12px; font-size:11px;">
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div>
+                          <div style="font-size:12.5px; font-weight:800;">โครงการเผยแพร่ความรู้กฎหมายแก่ประชาชนในชุมชน</div>
+                          <div style="color:#64748b;">วงเงินที่ขอ: 15,000 บาท</div>
+                        </div>
+                        <span class="badge-warn">⏳ รอดำเนินการ</span>
+                      </div>
+
+                      <div style="display:flex; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9;">
+                        <span class="umd-btn-sm screen-hotspot hotspot-outline" style="position:relative;">
+                          🖨️ พิมพ์เอกสาร A4 (7 ฉบับ)
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                        </span>
+                        <span class="umd-btn-outline screen-hotspot hotspot-outline" style="position:relative;">
+                          📄 ดาวน์โหลดไฟล์ Word (.docx)
+                          <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอรายการคำขอกองทุนยุติธรรมหลังบันทึกและปุ่มสร้างเอกสาร 7 ฉบับ</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- FND 4 -->
+          <article id="fnd-4" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 4 / 5</span>
+                    <span class="step-screen-label">เมนูงบประมาณโครงการอื่น</span>
+                  </div>
+                  <h2 class="step-title">เมนู “งบประมาณโครงการอื่น” : กด “+ เพิ่มโครงการใหม่” เพื่อคุมวงเงินอนุมัติและเบิกจ่ายจริง</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">💼 งบประมาณโครงการอื่น</span> ด้านบนจะแสดงการ์ดสรุป 3 ยอดรวม ได้แก่ <strong>วงเงินอนุมัติ</strong>, <strong>เบิกจ่ายจริง</strong> และ <strong>ส่งคืนคลัง</strong></div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>กดปุ่ม <span class="ui-chip">+ เพิ่มโครงการใหม่</span> มุมขวาบน กรอกชื่อโครงการ วงเงินที่ได้รับอนุมัติ รายการค่าใช้จ่ายที่เบิกจ่ายจริง และยอดเหลือจ่ายส่งคืน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>เมื่อกดบันทึก ระบบจะคำนวณยอดรวมใหม่และแสดงรายการโครงการพร้อมสถานะในตารางทันที</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/budgets</span>
+                      <span class="sample-inline-pill">หน้าจอและผลหลังบันทึก</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:10px; padding:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 12px;">
+                      <strong style="font-size:12px;">งบประมาณโครงการอื่น</strong>
+                      <span class="umd-btn-sm screen-hotspot hotspot-outline" style="position:relative;">
+                        + เพิ่มโครงการใหม่
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                      </span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; position:relative; padding:2px;">
+                      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:7px;">
+                        <div style="font-size:9.5px; color:#64748b;">วงเงินอนุมัติ</div>
+                        <div style="font-size:12.5px; font-weight:800; color:#1d4ed8;">30,000 บาท</div>
+                      </div>
+                      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:7px;">
+                        <div style="font-size:9.5px; color:#64748b;">เบิกจ่ายจริง</div>
+                        <div style="font-size:12.5px; font-weight:800; color:#059669;">28,500 บาท</div>
+                      </div>
+                      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:7px;">
+                        <div style="font-size:9.5px; color:#64748b;">ส่งคืนคลัง</div>
+                        <div style="font-size:12.5px; font-weight:800; color:#b45309;">1,500 บาท</div>
+                      </div>
+                      <span class="hotspot-badge" style="top:-10px; right:-8px;">1</span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="position:relative;">
+                      <table class="umd-table">
+                        <thead>
+                          <tr><th>ชื่อโครงการ</th><th>อนุมัติ</th><th>เบิกจ่ายจริง</th><th>สถานะ</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><td>โครงการอบรมยุติธรรมชุมชน (อปท.)</td><td>30,000 บาท</td><td>28,500 บาท</td><td><span class="badge-ok">✓ บันทึกแล้ว</span></td></tr>
+                        </tbody>
+                      </table>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอเมนูงบประมาณโครงการอื่นและการ์ดสรุปยอดหลังบันทึก</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- FND 5 -->
+          <article id="fnd-5" class="step-card">
+            <div class="step-grid">
+              <div class="step-info">
+                <div>
+                  <div class="step-header">
+                    <span class="step-number-pill">ขั้นตอนที่ 5 / 5</span>
+                    <span class="step-screen-label">เมนูประกวดองค์กรต้นแบบ</span>
+                  </div>
+                  <h2 class="step-title">เมนู “ประกวดองค์กรต้นแบบ” : ตรวจสิทธิ์เกรด A ประเมินตนเอง 16 ข้อ และดูสถานะหลังส่ง</h2>
+                  <ul class="instruction-list">
+                    <li>
+                      <span class="callout-dot">1</span>
+                      <div>เลือกเมนู <span class="ui-chip">🏅 ประกวดองค์กรต้นแบบ</span> ระบบจะแสดงการ์ดตรวจสอบคุณสมบัติเบื้องต้น (ศูนย์ที่ได้รับผลประเมินมาตรฐานระดับ <strong>เกรด A</strong> หรือคะแนนตั้งแต่ 81 คะแนนขึ้นไป)</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">2</span>
+                      <div>ทำแบบประเมินตนเองครบทั้ง <strong>16 หัวข้อ</strong> พร้อมแนบลิงก์หรือไฟล์หลักฐานประกอบในแต่ละข้อ</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">3</span>
+                      <div>สามารถกด <strong>“บันทึกฉบับร่าง”</strong> เพื่อกลับมาทำต่อภายหลัง หรือกดปุ่ม <span class="ui-chip">ส่งแบบประเมินองค์กรต้นแบบ</span> เมื่อกรอกครบถ้วน</div>
+                    </li>
+                    <li>
+                      <span class="callout-dot">4</span>
+                      <div>หลังกดส่ง ระบบจะแสดงแจ้งเตือนสีเขียว <strong>“ส่งแบบประเมินองค์กรต้นแบบเรียบร้อยแล้ว”</strong> และเปลี่ยนป้ายสถานะเป็นส่งแล้ว</div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="screen-stage">
+                <div class="browser-frame">
+                  <div class="browser-bar">
+                    <div class="browser-dots"><span></span><span></span><span></span></div>
+                    <div class="browser-url">
+                      <span>🔒 umd-ksr.vercel.app/dashboard/assessment</span>
+                      <span class="sample-inline-pill">ฟอร์มและผลหลังกดส่ง</span>
+                    </div>
+                  </div>
+                  <div class="umd-center-stage" style="align-items:stretch; gap:9px; padding:14px;">
+                    <div class="screen-hotspot hotspot-outline" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:11px; padding:8px 12px; font-size:11px; color:#065f46; display:flex; justify-content:space-between; align-items:center; position:relative;">
+                      <span>🏅 <strong>สิทธิ์การสมัคร:</strong> ผ่านเกณฑ์มาตรฐาน เกรด A (88 คะแนน)</span>
+                      <span class="badge-ok">มีสิทธิ์สมัคร</span>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">1</span>
+                    </div>
+
+                    <div class="screen-hotspot hotspot-outline" style="background:#fff; border:1px solid #cbd5e1; border-radius:11px; padding:9px 12px; font-size:11px; position:relative;">
+                      <div style="font-weight:800; margin-bottom:4px;">แบบประเมินตนเอง 16 ข้อ (ด้านการบริหารจัดการและผลงานเด่น)</div>
+                      <div style="color:#475569;">ข้อที่ 1–16 : เลือกระดับคะแนน + แนบหลักฐานอ้างอิงครบถ้วน</div>
+                      <span class="hotspot-badge" style="top:-10px; right:-10px;">2</span>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <div class="screen-hotspot hotspot-outline" style="background:#065f46; color:#fff; border-radius:9px; padding:6px 10px; font-size:10.5px; font-weight:700; position:relative;">
+                        ✓ หลังกดส่ง: ส่งแบบประเมินองค์กรต้นแบบเรียบร้อยแล้ว
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">4</span>
+                      </div>
+
+                      <div class="screen-hotspot hotspot-outline" style="display:flex; gap:6px; padding:2px; position:relative;">
+                        <span class="umd-btn-outline">บันทึกฉบับร่าง</span>
+                        <span class="umd-btn-sm">ส่งแบบประเมิน</span>
+                        <span class="hotspot-badge" style="top:-10px; right:-10px;">3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-caption">หน้าจอตรวจสอบสิทธิ์ ประเมินตนเอง 16 ข้อ และสถานะหลังกดส่งแบบประเมิน</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ส่วนท้ายคู่มือ -->
+      <footer class="footer-note">
+        <div>คู่มือการใช้งานระบบรายงานผลการดำเนินงาน ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน • กองส่งเสริมการระงับข้อพิพาท กรมคุ้มครองสิทธิและเสรีภาพ</div>
+      </footer>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const tabButtons = document.querySelectorAll('.tab-btn[data-target]');
+      const sections = document.querySelectorAll('.guide-section');
+
+      function activateSection(targetId) {
+        sections.forEach((sec) => {
+          sec.classList.toggle('active', sec.id === targetId);
+        });
+        tabButtons.forEach((btn) => {
+          const isMatch = btn.getAttribute('data-target') === targetId;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateSection(btn.getAttribute('data-target'));
+        });
+      });
+
+      function scrollToStep(stepId) {
+        const el = document.getElementById(stepId);
+        if (!el) return;
+
+        const parentSection = el.closest('.guide-section');
+        if (parentSection && !parentSection.classList.contains('active')) {
+          activateSection(parentSection.id);
+        }
+
+        document.querySelectorAll('.step-card').forEach((card) => {
+          card.classList.remove('focused-step');
+        });
+        document.querySelectorAll('.step-chip').forEach((chip) => {
+          chip.classList.toggle('highlighted', chip.getAttribute('data-jump') === stepId);
+        });
+
+        el.classList.add('focused-step');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      document.querySelectorAll('.step-chip[data-jump]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          scrollToStep(chip.getAttribute('data-jump'));
+        });
+      });
+
+      document.querySelectorAll('.screen-hotspot[data-goto]').forEach((hotspot) => {
+        hotspot.addEventListener('click', () => {
+          scrollToStep(hotspot.getAttribute('data-goto'));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

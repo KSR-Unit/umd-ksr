@@ -44,14 +44,22 @@ export default function TrackingPage() {
     loadTracking();
   }, [loadTracking]);
 
+  const roleScopedCenters = useMemo(
+    () =>
+      profile?.role === 'subadmin' && profile.province
+        ? centers.filter((c) => c.province === profile.province)
+        : centers,
+    [centers, profile?.role, profile?.province]
+  );
+
   const provinces = useMemo(() => {
-    const s = new Set(centers.map((c) => c.province).filter((p) => p && p !== '-'));
+    const s = new Set(roleScopedCenters.map((c) => c.province).filter((p) => p && p !== '-'));
     return [...s].sort((a, b) => a.localeCompare(b, 'th'));
-  }, [centers]);
+  }, [roleScopedCenters]);
 
   const scopedByProvince = useMemo(
-    () => (provinceFilter ? centers.filter((c) => c.province === provinceFilter) : centers),
-    [centers, provinceFilter]
+    () => (provinceFilter ? roleScopedCenters.filter((c) => c.province === provinceFilter) : roleScopedCenters),
+    [roleScopedCenters, provinceFilter]
   );
 
   const districts = useMemo(() => {

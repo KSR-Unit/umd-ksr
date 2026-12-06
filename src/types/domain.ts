@@ -1,4 +1,5 @@
 export type UserRole = 'user' | 'subadmin' | 'admin';
+export type TrainingViewMode = 'admin' | 'subadmin' | 'president' | 'member';
 
 export interface UserProfile {
   id: string;
@@ -14,6 +15,8 @@ export interface UserProfile {
   chairman_national_id?: string | null;
   central_group?: string | null;
   can_manage_registry?: boolean;
+  trainingViewMode?: TrainingViewMode;
+  trainingMemberRole?: string;
 }
 
 export function canUserManageRegistry(profile: UserProfile | null | undefined): boolean {

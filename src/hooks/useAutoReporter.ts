@@ -30,6 +30,17 @@ export function useAutoReporter(profile?: UserProfile | null): ReporterInfo {
 
   useEffect(() => {
     if (!profile?.id || profile.role !== 'user') return;
+    if (profile.trainingMemberRole) {
+      const cleanPhone = String(profile.phone || '').replace(/\D/g, '');
+      const hasValidPhone = /^0[0-9]{9}$/.test(cleanPhone);
+      setInfo({
+        name: profile.name || '',
+        phone: hasValidPhone ? cleanPhone : '',
+        role: profile.trainingMemberRole,
+        ready: Boolean(profile.name && hasValidPhone),
+      });
+      return;
+    }
     if (reporterCache.has(profile.id)) {
       setInfo(reporterCache.get(profile.id)!);
       return;
@@ -49,7 +60,7 @@ export function useAutoReporter(profile?: UserProfile | null): ReporterInfo {
         }
       })
       .catch(() => {});
-  }, [profile?.id, profile?.role]);
+  }, [profile?.id, profile?.role, profile?.name, profile?.phone, profile?.trainingMemberRole]);
 
   return info;
 }

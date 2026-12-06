@@ -56,9 +56,20 @@ export default function CenterCommitteePage() {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('get_my_center_committees');
-      if (error) throw error;
-      const rawList = (data as CommitteeMember[]) || [];
+      let rawList: CommitteeMember[] = [];
+      if (profile.trainingViewMode === 'president' || profile.trainingViewMode === 'member') {
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch(
+          `/api/training/preview-options?action=committees&unitCode=${encodeURIComponent(profile.unit_code)}`,
+          { headers: { Authorization: `Bearer ${session?.access_token || ''}` } }
+        );
+        const json = await res.json();
+        rawList = (json.members as CommitteeMember[]) || [];
+      } else {
+        const { data, error } = await supabase.rpc('get_my_center_committees');
+        if (error) throw error;
+        rawList = (data as CommitteeMember[]) || [];
+      }
       const filtered =
         profile.role === 'user'
           ? rawList.filter(
@@ -73,7 +84,7 @@ export default function CenterCommitteePage() {
     } finally {
       setLoading(false);
     }
-  }, [profile?.unit_code, profile?.role, toast]);
+  }, [profile?.unit_code, profile?.role, profile?.trainingViewMode, toast]);
 
   useEffect(() => {
     loadMembers();
@@ -105,10 +116,14 @@ export default function CenterCommitteePage() {
   // เฉพาะประธานคณะทำงาน (หรือบัญชีหลักเดิมของศูนย์ / Admin) เท่านั้นที่เห็นปุ่มสร้างลิงก์
   const myMember = members.find((m) => m.auth_user_id === profile.id);
   const canCreateLinks =
-    profile.role === 'admin' ||
-    profile.role === 'subadmin' ||
-    !myMember ||
-    getRoleTier(myMember.committee_role) === 1;
+    profile.trainingViewMode === 'member'
+      ? false
+      : profile.trainingViewMode === 'president'
+        ? true
+        : profile.role === 'admin' ||
+          profile.role === 'subadmin' ||
+          !myMember ||
+          getRoleTier(myMember.committee_role) === 1;
 
   const tiers = [1, 2, 3, 4, 5].map((t) => members.filter((m) => getRoleTier(m.committee_role) === t));
 

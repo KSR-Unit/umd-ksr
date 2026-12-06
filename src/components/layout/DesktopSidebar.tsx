@@ -26,7 +26,10 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
   const canSeeRegistry = canUserManageRegistry(profile);
   const isStaffMode = pathname.startsWith('/staff-centers');
   const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
-  const badge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
+  const baseBadge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
+  const badge = profile.trainingMemberRole
+    ? { ...baseBadge, text: `ศูนย์ไกล่เกลี่ยฯ (${profile.trainingMemberRole})` }
+    : baseBadge;
 
   return (
     <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">

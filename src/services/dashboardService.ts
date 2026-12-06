@@ -29,7 +29,7 @@ export async function fetchDashboardSummary(
   filterMonth: string,
   filterYearBE: string
 ): Promise<DashboardSummary> {
-  const cacheKey = `${profile.id}:${filterMonth}:${filterYearBE}`;
+  const cacheKey = `${profile.id}:${profile.role}:${profile.province || ''}:${filterMonth}:${filterYearBE}`;
   const cached = summaryCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data;
@@ -62,22 +62,44 @@ async function loadDashboardSummaryFromDb(
   const range = buildDateRange(filterMonth, filterYearBE);
 
   const fetchRecent = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
-    let q = supabase.from(table).select(selectCols).eq('status', 'Active');
+    const useProvJoin = profile.role === 'subadmin' && Boolean(profile.province);
+    const cols = useProvJoin ? `${selectCols}, app_user_profiles!inner(province)` : selectCols;
+    let q = supabase.from(table).select(cols).eq('status', 'Active');
     if (profile.role === 'user') q = q.eq('user_id', profile.id);
+    else if (useProvJoin) q = q.eq('app_user_profiles.province', profile.province);
     if (yearCol && filterYearBE) q = q.eq(yearCol, filterYearBE);
     if (dateCol && range) q = q.gte(dateCol, range.start).lte(dateCol, range.end);
     const { data } = await q.order('created_at', { ascending: false }).limit(4);
     return (data as any[]) || [];
   };
 
-  const [rpcRes, meetings, plans, activities, trainings, emsReports, otherLaws, zeroRes, myMonthRes] = await Promise.all([
-    supabase.rpc('get_dashboard_summary_rpc', {
+  const fetchSummaryCounts = async () => {
+    if (profile.trainingViewMode && profile.trainingViewMode !== 'admin') {
+      const { data: { session } } = await supabase.auth.getSession();
+      const params = new URLSearchParams({
+        action: 'summary',
+        userId: profile.role === 'user' ? profile.id : '',
+        province: profile.role === 'subadmin' ? profile.province || '' : '',
+        startDate: range?.start || '',
+        endDate: range?.end || '',
+        yearBE: filterYearBE || '',
+      });
+      const res = await fetch(`/api/training/preview-options?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+      });
+      if (res.ok) return { data: await res.json() };
+    }
+    return supabase.rpc('get_dashboard_summary_rpc', {
       p_start_date: range?.start ?? null,
       p_end_date: range?.end ?? null,
       p_year_be: filterYearBE || null,
       p_zero_month: targetMonth,
       p_zero_year: targetYear,
-    }),
+    });
+  };
+
+  const [rpcRes, meetings, plans, activities, trainings, emsReports, otherLaws, zeroRes, myMonthRes] = await Promise.all([
+    fetchSummaryCounts(),
     fetchRecent('mediation_meetings', 'id, meeting_name, meeting_date, created_at', 'meeting_date'),
     fetchRecent('pmo_center_plans', 'id, title, year, created_at', undefined, 'year'),
     fetchRecent('mediation_activities', 'id, activity_name, activity_date, created_at', 'activity_date'),
