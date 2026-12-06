@@ -5,6 +5,7 @@ import { Plus, HandCoins, Pencil, Trash2, ExternalLink } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import { formatCurrency, formatThaiDate } from '@/utils/formatters';
 import { FundWizardModal } from '@/components/fund/FundWizardModal';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
@@ -49,6 +50,31 @@ export default function JusticeFundPage() {
   useEffect(() => {
     loadRequests();
   }, [loadRequests]);
+
+  useDashboardHeader(
+    {
+      title: 'คำขอเงินกองทุนยุติธรรม',
+      subtitle: 'ยื่นขอรับการสนับสนุนจัดโครงการเผยแพร่ความรู้ทางกฎหมาย พร้อมสร้างเอกสารราชการครบชุด',
+      actions: (
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://drive.google.com/drive/folders/136VcqODodLvWesd42mG6bYPZCShC_Pde?usp=drive_link"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            <ExternalLink className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            <span className="hidden sm:inline">ดาวน์โหลดแบบฟอร์ม</span>
+          </a>
+          <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>ยื่นคำขอใหม่</span>
+          </button>
+        </div>
+      ),
+    },
+    []
+  );
 
   if (!profile) return null;
   const isStaff = profile.role === 'admin' || profile.role === 'subadmin';
@@ -108,28 +134,6 @@ export default function JusticeFundPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">คำขอเงินกองทุนยุติธรรม</h1>
-          <p className="text-sm text-slate-600">ยื่นขอรับการสนับสนุนจัดโครงการเผยแพร่ความรู้ทางกฎหมาย พร้อมสร้างเอกสารราชการครบชุด</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <a
-            href="https://drive.google.com/drive/folders/136VcqODodLvWesd42mG6bYPZCShC_Pde?usp=drive_link"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
-          >
-            <ExternalLink className="h-4 w-4 text-blue-600" aria-hidden="true" />
-            <span>ดาวน์โหลดแบบฟอร์มกองทุนฯ</span>
-          </a>
-          <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            <span>ยื่นคำขอใหม่ (กทย.4)</span>
-          </button>
-        </div>
-      </div>
-
       <SearchToolbar value={searchTerm} onChange={setSearchTerm} placeholder="ค้นหาชื่อโครงการ ศูนย์ไกล่เกลี่ย หรือสถานะ..." totalCount={filtered.length} unitLabel="คำขอ" />
 
       {loading ? (

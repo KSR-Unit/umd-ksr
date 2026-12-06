@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Maximize2, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { DashboardHeaderProvider, useDashboardHeaderState } from '@/context/DashboardHeaderContext';
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { ProfileSettingsModal } from '@/components/layout/ProfileSettingsModal';
@@ -17,7 +18,6 @@ export default function DashboardLayout({
 }) {
   const { user, profile, profileError, loading, refreshProfile, signOut } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [inIframe, setInIframe] = useState(false);
 
@@ -60,6 +60,40 @@ export default function DashboardLayout({
   }
 
   return (
+    <DashboardHeaderProvider>
+      <DashboardShell
+        profile={profile}
+        inIframe={inIframe}
+        profileModalOpen={profileModalOpen}
+        setProfileModalOpen={setProfileModalOpen}
+        refreshProfile={refreshProfile}
+        handleSignOut={handleSignOut}
+      >
+        {children}
+      </DashboardShell>
+    </DashboardHeaderProvider>
+  );
+}
+
+function DashboardShell({
+  profile,
+  inIframe,
+  profileModalOpen,
+  setProfileModalOpen,
+  refreshProfile,
+  handleSignOut,
+  children,
+}: {
+  profile: NonNullable<ReturnType<typeof useAuth>['profile']>;
+  inIframe: boolean;
+  profileModalOpen: boolean;
+  setProfileModalOpen: (v: boolean) => void;
+  refreshProfile: () => Promise<void>;
+  handleSignOut: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const header = useDashboardHeaderState();
+  return (
     <div className="flex min-h-dvh flex-1 bg-slate-50 text-slate-900 lg:min-h-0 lg:overflow-hidden">
       <DesktopSidebar
         profile={profile}
@@ -68,7 +102,7 @@ export default function DashboardLayout({
       />
 
       <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
-        {/* แถบหัวบนมือถือและแท็บเล็ต */}
+        {/* แถบหัวบนมือถือและคอมพิวเตอร์ */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 lg:hidden">
@@ -76,19 +110,16 @@ export default function DashboardLayout({
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-slate-900 sm:text-base">
-                {pathname === '/dashboard/committee'
-                  ? 'ผังโครงสร้างคณะทำงานบริหารประจำศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน'
-                  : formatCenterFullName(profile)}
+                {header.title || formatCenterFullName(profile)}
               </p>
-              <p className="truncate text-xs text-slate-500">
-                {pathname === '/dashboard/committee'
-                  ? `${formatCenterFullName(profile)} (${profile.unit_code || '-'})`
-                  : `รหัส: ${profile.unit_code}`}
+              <p className={`truncate text-xs text-slate-500 ${header.actions ? 'hidden sm:block' : ''}`}>
+                {header.subtitle || `รหัส: ${profile.unit_code}`}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {header.actions}
             {inIframe && (
               <a
                 href="https://umd-ksr.vercel.app/dashboard"

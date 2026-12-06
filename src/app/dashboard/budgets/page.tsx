@@ -5,6 +5,7 @@ import { Plus, Pencil, Trash2, ExternalLink, Wallet } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import type { BudgetExpenseItem } from '@/types/domain';
 import { formatCurrency, formatThaiDate } from '@/utils/formatters';
 import { BudgetFormModal } from '@/components/budgets/BudgetFormModal';
@@ -45,6 +46,20 @@ export default function BudgetsPage() {
   useEffect(() => {
     loadBudgets();
   }, [loadBudgets]);
+
+  useDashboardHeader(
+    {
+      title: 'งบประมาณโครงการอื่น',
+      subtitle: 'ติดตามวงเงินได้รับอนุมัติ เบิกจ่ายจริง และยอดส่งคืนคลัง',
+      actions: (
+        <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>เพิ่มโครงการใหม่</span>
+        </button>
+      ),
+    },
+    []
+  );
 
   if (!profile) return null;
 
@@ -124,17 +139,6 @@ export default function BudgetsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">งบประมาณโครงการอื่น</h1>
-          <p className="text-sm text-slate-600">ติดตามวงเงินได้รับอนุมัติ เบิกจ่ายจริง และยอดส่งคืนคลัง</p>
-        </div>
-        <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          <span>เพิ่มโครงการใหม่</span>
-        </button>
-      </div>
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><span className="text-xs font-bold text-slate-500">วงเงินอนุมัติรวม</span><p className="mt-1 text-xl font-bold text-slate-900">{formatCurrency(totalApproved)}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><span className="text-xs font-bold text-slate-500">เบิกจ่ายจริงรวม</span><p className="mt-1 text-xl font-bold text-emerald-700">{formatCurrency(totalSpent)}</p></div>

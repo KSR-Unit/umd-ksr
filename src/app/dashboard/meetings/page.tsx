@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import { MeetingFormModal } from '@/components/meetings/MeetingFormModal';
 import { MeetingQrModal } from '@/components/meetings/MeetingQrModal';
 import { MeetingsTable } from '@/components/meetings/MeetingsTable';
@@ -62,6 +63,24 @@ export default function MeetingsPage() {
     loadMeetings();
   }, [loadMeetings]);
 
+  useDashboardHeader(
+    {
+      title: 'การประชุมคณะทำงาน',
+      subtitle: 'บันทึกสรุปการประชุมอย่างรวดเร็ว หรือเปิด QR Code ให้คณะทำงานสแกนลงชื่อเข้าประชุม',
+      actions: (
+        <button
+          type="button"
+          onClick={() => { setEditingRow(null); setFormOpen(true); }}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>บันทึกการประชุม</span>
+        </button>
+      ),
+    },
+    []
+  );
+
   if (!profile) return null;
 
   const handleSave = async (values: Record<string, any>, isEdit: boolean) => {
@@ -110,23 +129,6 @@ export default function MeetingsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">การประชุมคณะทำงาน</h1>
-          <p className="text-sm text-slate-600">
-            บันทึกสรุปการประชุมอย่างรวดเร็ว หรือเปิด QR Code ให้คณะทำงานสแกนลงชื่อเข้าประชุม
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => { setEditingRow(null); setFormOpen(true); }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
-        >
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          <span>บันทึกการประชุมใหม่</span>
-        </button>
-      </div>
-
       <SearchToolbar
         value={searchTerm}
         onChange={(v) => { setSearchTerm(v); setPage(1); }}

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Users, Link2, Copy, UserCircle2, Phone, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
+import { formatCenterFullName } from '@/utils/formatters';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -32,6 +34,16 @@ function getRoleTier(role?: string | null): number {
 export default function CenterCommitteePage() {
   const { profile } = useAuth();
   const { toast } = useFeedback();
+
+  useDashboardHeader(
+    profile
+      ? {
+          title: 'ผังโครงสร้างคณะทำงานบริหารประจำศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน',
+          subtitle: `${formatCenterFullName(profile)} (${profile.unit_code || '-'})`,
+        }
+      : {},
+    [profile]
+  );
   const [members, setMembers] = useState<CommitteeMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [creatingLinkId, setCreatingLinkId] = useState<string | null>(null);

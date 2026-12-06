@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import type { ReportModuleConfig } from '@/types/domain';
 import { REPORT_MODULES } from '@/config/reportModules';
 import { fetchModuleLookups, saveModuleRecord } from '@/services/moduleService';
@@ -91,6 +92,24 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
     fetchRows();
   }, [fetchRows]);
 
+  useDashboardHeader(
+    {
+      title: config.title,
+      subtitle: config.subtitle,
+      actions: (
+        <button
+          type="button"
+          onClick={() => { setEditingRow(null); setModalOpen(true); }}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>เพิ่มข้อมูลใหม่</span>
+        </button>
+      ),
+    },
+    [config.title, config.subtitle]
+  );
+
   if (!profile) return null;
 
   const handleSave = async (formValues: Record<string, any>, isEdit: boolean) => {
@@ -124,21 +143,6 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">{config.title}</h1>
-          <p className="text-sm text-slate-600">{config.subtitle}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => { setEditingRow(null); setModalOpen(true); }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
-        >
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          <span>เพิ่มข้อมูลใหม่</span>
-        </button>
-      </div>
-
       <SearchToolbar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} totalCount={totalItems} />
 
       <ModuleFilterBar
