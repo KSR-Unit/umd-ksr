@@ -8,6 +8,7 @@ import { CenterOwnerSelect } from '@/components/ui/CenterOwnerSelect';
 import { SmartAiFillBox } from '@/components/ui/SmartAiFillBox';
 import { DynamicFormField } from '@/components/modules/DynamicFormField';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { useAutoReporter } from '@/hooks/useAutoReporter';
 import { isFutureDateBangkok } from '@/utils/formatters';
 
 interface ReportRecordModalProps {
@@ -35,6 +36,7 @@ export function ReportRecordModal({
   const [saving, setSaving] = useState(false);
   const [scanningCert, setScanningCert] = useState(false);
   const { toast } = useFeedback();
+  const autoReporter = useAutoReporter(profile);
 
   const canSeeAdminFields = profile.role === 'admin' || profile.role === 'subadmin';
 
@@ -98,14 +100,25 @@ export function ReportRecordModal({
     }
     setSaving(true);
     try {
-      await onSave(form, Boolean(editingRow));
+      const payload = autoReporter.ready
+        ? {
+            ...form,
+            reporter_name: form.reporter_name || autoReporter.name,
+            reporter_phone: form.reporter_phone || autoReporter.phone,
+          }
+        : form;
+      await onSave(payload, Boolean(editingRow));
       onClose();
     } finally {
       setSaving(false);
     }
   };
 
-  const visibleFields = config.fields.filter((f) => !f.adminOnly || canSeeAdminFields);
+  const visibleFields = config.fields.filter((f) => {
+    if (f.adminOnly && !canSeeAdminFields) return false;
+    if (autoReporter.ready && (f.name === 'reporter_name' || f.name === 'reporter_phone')) return false;
+    return true;
+  });
   const aiSpecs = visibleFields
     .filter((f) => f.type !== 'file')
     .map((f) => ({ name: f.name, label: f.label, options: f.options?.map((o) => o.value) }));

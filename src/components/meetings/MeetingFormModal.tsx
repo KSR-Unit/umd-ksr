@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
 import type { UserProfile } from '@/types/domain';
 import { getTodayBangkokISO } from '@/utils/formatters';
+import { useAutoReporter } from '@/hooks/useAutoReporter';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { CenterOwnerSelect } from '@/components/ui/CenterOwnerSelect';
 import { SmartAiFillBox } from '@/components/ui/SmartAiFillBox';
@@ -28,6 +29,7 @@ export function MeetingFormModal({
   const [mode, setMode] = useState<'quick' | 'full'>('quick');
   const [form, setForm] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
+  const autoReporter = useAutoReporter(profile);
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +60,14 @@ export function MeetingFormModal({
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave(form, Boolean(editingRow));
+      const payload = autoReporter.ready
+        ? {
+            ...form,
+            reporter_name: form.reporter_name || autoReporter.name,
+            reporter_phone: form.reporter_phone || autoReporter.phone,
+          }
+        : form;
+      await onSave(payload, Boolean(editingRow));
       onClose();
     } finally {
       setSaving(false);
@@ -130,16 +139,18 @@ export function MeetingFormModal({
           userId={form.user_id || profile.id}
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <label htmlFor="m-rep" className="block text-sm font-semibold text-slate-800">ชื่อผู้รายงาน <span className="text-red-600">*</span></label>
-            <input id="m-rep" type="text" required value={form.reporter_name || ''} onChange={(e) => setField('reporter_name', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+        {!autoReporter.ready && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label htmlFor="m-rep" className="block text-sm font-semibold text-slate-800">ชื่อผู้รายงาน <span className="text-red-600">*</span></label>
+              <input id="m-rep" type="text" required value={form.reporter_name || ''} onChange={(e) => setField('reporter_name', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="m-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ผู้รายงาน <span className="text-red-600">*</span></label>
+              <input id="m-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setField('reporter_phone', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            </div>
           </div>
-          <div className="space-y-1">
-            <label htmlFor="m-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ผู้รายงาน <span className="text-red-600">*</span></label>
-            <input id="m-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setField('reporter_phone', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
-          </div>
-        </div>
+        )}
 
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
