@@ -145,13 +145,6 @@ export default function CenterCommitteePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">ทำเนียบคณะทำงานฯ</h1>
-        <p className="text-sm text-slate-600">
-          ผังโครงสร้างคณะทำงานบริหารประจำศูนย์ ({profile.unit_code || '-'})
-        </p>
-      </div>
-
       {loading ? (
         <RlpdLoadingIndicator message="กำลังโหลดทำเนียบคณะทำงาน..." />
       ) : members.length === 0 ? (

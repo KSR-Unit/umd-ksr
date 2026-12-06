@@ -5,6 +5,7 @@ import { UserCheck, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
 import { ModalDialog } from '@/components/ui/ModalDialog';
+import { HybridFileField } from '@/components/ui/HybridFileField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 
 interface ProfileSettingsModalProps {
@@ -14,6 +15,12 @@ interface ProfileSettingsModalProps {
   onSaved: () => Promise<void>;
 }
 
+function mask3x3(raw?: string | null): string {
+  const d = (raw || '').replace(/\D/g, '');
+  if (d.length !== 13) return 'ยังไม่ระบุ';
+  return `${d.slice(0, 3)}xxxxxxx${d.slice(10, 13)}`;
+}
+
 export function ProfileSettingsModal({
   open,
   onClose,
@@ -21,20 +28,20 @@ export function ProfileSettingsModal({
   onSaved,
 }: ProfileSettingsModalProps) {
   const [phone, setPhone] = useState(profile.phone || '');
-  const [nationalId, setNationalId] = useState(profile.chairman_national_id || '');
+  const [address, setAddress] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const { toast } = useFeedback();
 
   useEffect(() => {
     setPhone(profile.phone || '');
-    setNationalId(profile.chairman_national_id || '');
   }, [profile, open]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanNid = nationalId.replace(/\D/g, '');
-    if (cleanNid && cleanNid.length !== 13) {
-      toast('เลขบัตรประชาชนต้องมี 13 หลัก', 'error');
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanPhone && !/^0[0-9]{9}$/.test(cleanPhone)) {
+      toast('เบอร์โทรศัพท์มือถือต้องเป็นตัวเลข 10 หลักขึ้นต้นด้วย 0', 'error');
       return;
     }
 
@@ -42,8 +49,7 @@ export function ProfileSettingsModal({
     const { error } = await supabase
       .from('app_user_profiles')
       .update({
-        phone: phone.trim() || null,
-        chairman_national_id: cleanNid || null,
+        phone: cleanPhone || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', profile.id);
@@ -53,7 +59,7 @@ export function ProfileSettingsModal({
       toast(`บันทึกไม่สำเร็จ: ${error.message}`, 'error');
     } else {
       await onSaved();
-      toast('บันทึกข้อมูลติดต่อของศูนย์เรียบร้อยแล้ว');
+      toast('บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว');
       onClose();
     }
   };
@@ -62,45 +68,54 @@ export function ProfileSettingsModal({
     <ModalDialog
       open={open}
       onClose={onClose}
-      title="ตั้งค่าข้อมูลติดต่อของศูนย์"
-      subtitle={`รหัสผู้ใช้งาน: ${profile.unit_code}`}
+      title="โปรไฟล์ผู้ใช้งาน"
+      subtitle={`รหัสศูนย์: ${profile.unit_code || '-'}`}
       maxWidthClass="max-w-md"
     >
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700">
-          <p className="font-bold text-slate-900">{profile.name || profile.unit_code}</p>
-          <p className="mt-0.5 text-xs text-slate-500">อีเมล: {profile.email}</p>
+        <div className="space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700">
+          <p><strong>ชื่อ - สกุล:</strong> {profile.name || '-'}</p>
+          <p><strong>ตำแหน่ง / บทบาท:</strong> {profile.role === 'user' ? 'คณะทำงานศูนย์ไกล่เกลี่ยฯ' : profile.role}</p>
+          <p><strong>เลขบัตรประชาชน:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-semibold">{mask3x3(profile.chairman_national_id)}</code></p>
         </div>
+
+        <HybridFileField
+          label="รูปภาพโปรไฟล์คณะทำงาน (เตรียมรองรับแสดงในผังองค์กร)"
+          value={photoUrl}
+          onChange={setPhotoUrl}
+          folderPrefix="committee_avatar"
+          userId={profile.id}
+        />
 
         <div className="space-y-1">
           <label htmlFor="prof-phone" className="block text-sm font-semibold text-slate-800">
-            เบอร์โทรศัพท์ติดต่อศูนย์ / ผู้ประสานงาน
+            เบอร์โทรศัพท์มือถือ (10 หลัก)
           </label>
           <input
             id="prof-phone"
-            type="tel" maxLength={10} pattern="0[0-9]{9}"
+            type="tel"
+            maxLength={10}
+            pattern="0[0-9]{9}"
             inputMode="tel"
             autoComplete="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
             placeholder="เช่น 0812345678"
-            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="prof-nid" className="block text-sm font-semibold text-slate-800">
-            เลขบัตรประชาชนประธานศูนย์ (สำหรับกู้รหัสผ่านเมื่อลืม)
+          <label htmlFor="prof-addr" className="block text-sm font-semibold text-slate-800">
+            ที่อยู่ (เตรียมเชื่อมต่อข้อมูลจากทะเบียนศูนย์ฯ)
           </label>
-          <input
-            id="prof-nid"
-            type="text"
-            inputMode="numeric"
-            maxLength={17}
-            value={nationalId}
-            onChange={(e) => setNationalId(e.target.value)}
-            placeholder="ตัวเลข 13 หลัก"
-            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+          <textarea
+            id="prof-addr"
+            rows={2}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="ที่อยู่ตามทะเบียน (กำลังเตรียมเชื่อมต่อข้อมูลจากฝั่งเจ้าหน้าที่)"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
@@ -108,17 +123,17 @@ export function ProfileSettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
           >
-            ยกเลิก
+            ปิด
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserCheck className="h-4 w-4" aria-hidden="true" />}
-            <span>บันทึกข้อมูล</span>
+            <span>{saving ? 'กำลังบันทึก...' : 'บันทึกโปรไฟล์'}</span>
           </button>
         </div>
       </form>

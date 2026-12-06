@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Maximize2, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar';
@@ -17,6 +17,7 @@ export default function DashboardLayout({
 }) {
   const { user, profile, profileError, loading, refreshProfile, signOut } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [inIframe, setInIframe] = useState(false);
 
@@ -75,10 +76,14 @@ export default function DashboardLayout({
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-slate-900 sm:text-base">
-                {formatCenterFullName(profile)}
+                {pathname === '/dashboard/committee'
+                  ? 'ผังโครงสร้างคณะทำงานบริหารประจำศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน'
+                  : formatCenterFullName(profile)}
               </p>
               <p className="truncate text-xs text-slate-500">
-                รหัส: {profile.unit_code}
+                {pathname === '/dashboard/committee'
+                  ? `${formatCenterFullName(profile)} (${profile.unit_code || '-'})`
+                  : `รหัส: ${profile.unit_code}`}
               </p>
             </div>
           </div>
