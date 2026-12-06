@@ -79,6 +79,7 @@ export async function POST(req: Request) {
 
     const { error: pErr } = await admin.from('app_user_profiles').upsert({
       id: userId,
+      email: loginEmail,
       unit_code: unitCode,
       name: fullName,
       role: 'user',
