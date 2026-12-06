@@ -40,7 +40,7 @@ export default function CenterCommitteePage() {
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
-  const [conflictModal, setConflictModal] = useState<{ existingName: string; currentName: string } | null>(null);
+  const [conflictModal, setConflictModal] = useState(false);
   const [newAccountInfo, setNewAccountInfo] = useState<{
     fullName: string;
     phone: string;
@@ -107,10 +107,7 @@ export default function CenterCommitteePage() {
         });
         const chk = await chkRes.json();
         if (chk.conflict) {
-          setConflictModal({
-            existingName: chk.existingName || '-',
-            currentName: chk.currentName || `${editing.first_name || ''} ${editing.last_name || ''}`.trim(),
-          });
+          setConflictModal(true);
           return;
         }
       }
@@ -296,32 +293,28 @@ export default function CenterCommitteePage() {
       </ModalDialog>
 
       <ModalDialog
-        open={Boolean(conflictModal)}
-        onClose={() => setConflictModal(null)}
-        title="เลขบัตรประชาชนซ้ำกับชื่ออื่นในฐานข้อมูล"
-        subtitle="กรุณาติดต่อเจ้าหน้าที่เพื่อตรวจสอบและแก้ไขชื่อ-นามสกุลให้ตรงกัน"
+        open={conflictModal}
+        onClose={() => setConflictModal(false)}
+        title="ไม่สามารถบันทึกเลขบัตรประชาชนได้"
         maxWidthClass="max-w-md"
       >
-        {conflictModal && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950">
-              <p><strong>ชื่อในฐานข้อมูลที่ใช้เลขบัตรนี้อยู่:</strong> {conflictModal.existingName}</p>
-              <p><strong>ชื่อ-นามสกุลในศูนย์นี้:</strong> {conflictModal.currentName}</p>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-600">
-              อาจเกิดจากตัวสะกดหรือช่องว่างในชื่อ-นามสกุลคลาดเคลื่อน เคสนี้ไม่สามารถบันทึกทับได้ กรุณาติดต่อเจ้าหน้าที่กลุ่มงานสนับสนุนศูนย์ฯ / Admin เพื่อแก้ไขข้อมูลหลังบ้านให้ตรงกันก่อน แล้วจึงกลับมากรอกใหม่อีกครั้ง
-            </p>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setConflictModal(null)}
-                className="min-h-[44px] rounded-xl bg-slate-800 px-5 py-2 text-sm font-bold text-white hover:bg-slate-900"
-              >
-                รับทราบ / ปิดหน้าต่าง
-              </button>
-            </div>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+            <p className="text-base font-bold text-red-900">กรุณาติดต่อเจ้าหน้าที่เพื่อตรวจสอบ</p>
           </div>
-        )}
+          <p className="text-sm leading-relaxed text-slate-600">
+            เลขบัตรประชาชนนี้ถูกใช้งานกับข้อมูลรายชื่ออื่นในระบบแล้ว อาจเกิดจากตัวสะกดหรือช่องว่างในทะเบียนคลาดเคลื่อน กรุณาติดต่อเจ้าหน้าที่กลุ่มงานสนับสนุนศูนย์ฯ / Admin เพื่อตรวจสอบและแก้ไขข้อมูลให้ถูกต้องก่อนจึงกลับมากรอกใหม่อีกครั้ง
+          </p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setConflictModal(false)}
+              className="min-h-[44px] rounded-xl bg-slate-800 px-5 py-2 text-sm font-bold text-white hover:bg-slate-900"
+            >
+              รับทราบ / ปิดหน้าต่าง
+            </button>
+          </div>
+        </div>
       </ModalDialog>
     </div>
   );
