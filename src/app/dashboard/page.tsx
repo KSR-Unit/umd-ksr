@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Scale, Users, Megaphone, HandCoins, ClipboardCheck, ChevronRight } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useAuth } from '@/context/AuthContext';
+import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import { fetchDashboardSummary } from '@/services/dashboardService';
 import type { DashboardSummary } from '@/types/domain';
 import { THAI_MONTHS } from '@/utils/formatters';
@@ -41,6 +42,40 @@ export default function DashboardPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useDashboardHeader(
+    {
+      title: 'ภาพรวมการดำเนินงาน',
+      subtitle: 'สรุปสถิติผลงานและสถานะการรายงานของศูนย์ไกล่เกลี่ย',
+      actions: (
+        <search aria-label="กรองช่วงเวลาสถิติ" className="flex items-center gap-2">
+          <select
+            aria-label="เลือกเดือน"
+            value={filterMonth}
+            onChange={(e) => setFilterMonth(e.target.value)}
+            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 sm:text-sm"
+          >
+            <option value="">ทุกเดือน</option>
+            {THAI_MONTHS.map((m, idx) => (
+              <option key={m} value={String(idx + 1)}>{m}</option>
+            ))}
+          </select>
+          <select
+            aria-label="เลือกปี พ.ศ."
+            value={filterYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 sm:text-sm"
+          >
+            <option value="">ทุกปี พ.ศ.</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={y}>พ.ศ. {y}</option>
+            ))}
+          </select>
+        </search>
+      ),
+    },
+    [filterMonth, filterYear]
+  );
 
   if (!profile) return null;
 
