@@ -21,20 +21,23 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
 
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const cleanDigits = username.replace(/\D/g, '');
+      const isPhone = /^0[0-9]{9}$/.test(cleanDigits);
+      const endpoint = isPhone ? '/api/auth/forgot-password' : '/api/auth/reset-password';
+      const payload = isPhone
+        ? { phone: cleanDigits, citizenId: nationalId, newPassword }
+        : { username, chairmanNationalId: nationalId, newPassword };
+
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          chairmanNationalId: nationalId,
-          newPassword,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
         setErrorMsg(json.error || 'ไม่สามารถตั้งรหัสผ่านใหม่ได้');
       } else {
-        setDoneMsg(json.message);
+        setDoneMsg(json.message || 'ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว สามารถเข้าสู่ระบบได้ทันที');
       }
     } catch {
       setErrorMsg('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
