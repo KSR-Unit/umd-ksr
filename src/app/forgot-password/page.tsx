@@ -21,17 +21,10 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
 
     try {
-      const cleanDigits = username.replace(/\D/g, '');
-      const isPhone = /^0[0-9]{9}$/.test(cleanDigits);
-      const endpoint = isPhone ? '/api/auth/forgot-password' : '/api/auth/reset-password';
-      const payload = isPhone
-        ? { phone: cleanDigits, citizenId: nationalId, newPassword }
-        : { username, chairmanNationalId: nationalId, newPassword };
-
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ identifier: username, citizenId: nationalId, newPassword }),
       });
       const json = await res.json();
       if (!res.ok) {

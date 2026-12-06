@@ -13,12 +13,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'ไม่พบการตั้งค่า Service Role Key' }, { status: 500 });
     }
 
-    const { phone, citizenId, newPassword } = await req.json();
-    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    const { phone, identifier, citizenId, newPassword } = await req.json();
+    const rawIden = String(phone || identifier || '').trim();
+    const cleanDigits = rawIden.replace(/\D/g, '');
     const cleanId = String(citizenId || '').replace(/\D/g, '');
 
-    if (!/^0[0-9]{9}$/.test(cleanPhone)) {
-      return NextResponse.json({ error: 'กรุณากรอกเบอร์โทรศัพท์มือถือ 10 หลักขึ้นต้นด้วย 0' }, { status: 400 });
+    if (!rawIden) {
+      return NextResponse.json({ error: 'กรุณากรอกเบอร์มือถือ รหัสศูนย์ หรืออีเมล' }, { status: 400 });
     }
     if (!isValidThaiCitizenId(cleanId)) {
       return NextResponse.json({ error: 'เลขบัตรประชาชน 13 หลักไม่ถูกต้อง' }, { status: 400 });
@@ -31,14 +32,18 @@ export async function POST(req: Request) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const { data: member } = await admin
+    const isPhone = /^0[0-9]{9}$/.test(cleanDigits);
+    let query = admin
       .from('mediation_center_committees')
       .select('auth_user_id')
       .eq('citizen_id', cleanId)
-      .eq('phone', cleanPhone)
-      .not('auth_user_id', 'is', null)
-      .limit(1)
-      .maybeSingle();
+      .not('auth_user_id', 'is', null);
+
+    if (isPhone) {
+      query = query.eq('phone', cleanDigits);
+    }
+
+    const { data: member } = await query.limit(1).maybeSingle();
 
     if (!member?.auth_user_id) {
       return NextResponse.json(
