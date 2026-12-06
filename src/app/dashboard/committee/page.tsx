@@ -25,6 +25,7 @@ function getRoleTier(role?: string | null): number {
   if (r.includes('รองประธาน')) return 2;
   if (r.includes('ประธาน')) return 1;
   if (r.includes('เหรัญญิก') || r.includes('เลขานุการ')) return 3;
+  if (r.includes('ที่ปรึกษา')) return 5;
   return 4;
 }
 
@@ -97,7 +98,7 @@ export default function CenterCommitteePage() {
     !myMember ||
     getRoleTier(myMember.committee_role) === 1;
 
-  const tiers = [1, 2, 3, 4].map((t) => members.filter((m) => getRoleTier(m.committee_role) === t));
+  const tiers = [1, 2, 3, 4, 5].map((t) => members.filter((m) => getRoleTier(m.committee_role) === t));
 
   const renderCard = (m: CommitteeMember) => {
     const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || '-';
@@ -108,7 +109,7 @@ export default function CenterCommitteePage() {
     return (
       <div
         key={m.id}
-        className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm"
+        className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm"
       >
         <div className="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-400">
           <UserCircle2 className="h-11 w-11" aria-hidden="true" />
@@ -161,21 +162,21 @@ export default function CenterCommitteePage() {
       ) : (
         <div className="space-y-6">
           {tiers[0].length > 0 && (
-            <div className="mx-auto grid max-w-sm grid-cols-1 gap-4">{tiers[0].map(renderCard)}</div>
+            <div className="flex flex-wrap justify-center gap-4">{tiers[0].map(renderCard)}</div>
           )}
           {tiers[1].length > 0 && (
-            <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-              {tiers[1].map(renderCard)}
-            </div>
+            <div className="flex flex-wrap justify-center gap-4">{tiers[1].map(renderCard)}</div>
           )}
           {tiers[2].length > 0 && (
-            <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-              {tiers[2].map(renderCard)}
-            </div>
+            <div className="flex flex-wrap justify-center gap-4">{tiers[2].map(renderCard)}</div>
           )}
           {tiers[3].length > 0 && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {tiers[3].map(renderCard)}
+            <div className="flex flex-wrap justify-center gap-4">{tiers[3].map(renderCard)}</div>
+          )}
+          {tiers[4].length > 0 && (
+            <div className="border-t border-slate-200 pt-5">
+              <p className="mb-4 text-center text-xs font-bold tracking-wide text-slate-500">ที่ปรึกษาประจำศูนย์</p>
+              <div className="flex flex-wrap justify-center gap-4">{tiers[4].map(renderCard)}</div>
             </div>
           )}
         </div>
