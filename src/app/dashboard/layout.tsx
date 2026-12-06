@@ -60,14 +60,14 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex min-h-dvh bg-slate-50 text-slate-900">
+    <div className="flex min-h-dvh bg-slate-50 text-slate-900 lg:h-dvh lg:overflow-hidden">
       <DesktopSidebar
         profile={profile}
         onOpenProfile={() => setProfileModalOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
         {/* แถบหัวบนมือถือและแท็บเล็ต */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -111,9 +111,11 @@ export default function DashboardLayout({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-8 lg:pb-10">
-          {children}
-        </main>
+        <div className="flex-1 lg:overflow-y-auto">
+          <main className="mx-auto w-full max-w-6xl px-4 pt-5 pb-24 sm:px-6 lg:px-8 lg:pb-10">
+            {children}
+          </main>
+        </div>
       </div>
 
       <MobileBottomNav
