@@ -14,9 +14,15 @@ export async function POST(req: Request) {
     }
 
     const { phone, identifier, citizenId, newPassword } = await req.json();
-    const rawIden = String(phone || identifier || '').trim();
+    let rawIden = String(phone || identifier || '').trim();
+    let rawCid = String(citizenId || '').trim();
+    const d1 = rawIden.replace(/\D/g, '');
+    const d2 = rawCid.replace(/\D/g, '');
+    if (d1.length === 13 && d2.length === 10) {
+      [rawIden, rawCid] = [rawCid, rawIden];
+    }
     const cleanDigits = rawIden.replace(/\D/g, '');
-    const cleanId = String(citizenId || '').replace(/\D/g, '');
+    const cleanId = rawCid.replace(/\D/g, '');
 
     if (!rawIden) {
       return NextResponse.json({ error: 'กรุณากรอกเบอร์มือถือ รหัสศูนย์ หรืออีเมล' }, { status: 400 });
