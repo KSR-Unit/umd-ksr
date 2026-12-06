@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, ShieldCheck, Pencil, CheckCircle2, AlertCircle, UserPlus } from 'lucide-react';
+import { Users, ShieldCheck, Pencil, CheckCircle2, AlertCircle, UserPlus, Link2, Copy } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
@@ -40,6 +40,8 @@ export default function CenterCommitteePage() {
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
+  const [creatingLinkId, setCreatingLinkId] = useState<string | null>(null);
+  const [linkModal, setLinkModal] = useState<{ fullName: string; url: string } | null>(null);
   const [conflictModal, setConflictModal] = useState(false);
   const [newAccountInfo, setNewAccountInfo] = useState<{
     fullName: string;
@@ -163,6 +165,28 @@ export default function CenterCommitteePage() {
     }
   };
 
+  const handleCreateLink = async (m: CommitteeMember) => {
+    setCreatingLinkId(m.id);
+    try {
+      const res = await fetch('/api/committee/create-verify-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ committeeId: m.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'สร้างลิงก์ไม่สำเร็จ');
+      const fullUrl = `${window.location.origin}${json.path}`;
+      setLinkModal({
+        fullName: `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim(),
+        url: fullUrl,
+      });
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'สร้างลิงก์ไม่สำเร็จ', 'error');
+    } finally {
+      setCreatingLinkId(null);
+    }
+  };
+
   if (!profile) return null;
 
   return (
@@ -209,6 +233,17 @@ export default function CenterCommitteePage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {!hasId && (
+                    <button
+                      type="button"
+                      disabled={creatingLinkId === m.id}
+                      onClick={() => handleCreateLink(m)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
+                    >
+                      <Link2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{creatingLinkId === m.id ? 'กำลังสร้าง...' : 'สร้างลิงก์กรอกข้อมูล'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEdit(m)}
@@ -255,7 +290,24 @@ export default function CenterCommitteePage() {
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-1">
             <label htmlFor="cm-cid" className="block text-sm font-semibold text-slate-800">เลขบัตรประชาชน 13 หลัก</label>
-            <input id="cm-cid" type="text" inputMode="numeric" maxLength={13} value={citizenId} onChange={(e) => setCitizenId(e.target.value.replace(/\D/g, ''))} placeholder="กรอกตัวเลข 13 หลัก" className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+            <input
+              id="cm-cid"
+              type="text"
+              inputMode="numeric"
+              maxLength={13}
+              disabled={Boolean(
+                profile.role === 'user' &&
+                editing?.citizen_id &&
+                editing.citizen_id.replace(/\D/g, '').length === 13
+              )}
+              value={citizenId}
+              onChange={(e) => setCitizenId(e.target.value.replace(/\D/g, ''))}
+              placeholder="กรอกตัวเลข 13 หลัก"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base disabled:bg-slate-100 disabled:text-slate-500"
+            />
+            {profile.role === 'user' && editing?.citizen_id && editing.citizen_id.replace(/\D/g, '').length === 13 && (
+              <p className="text-xs text-amber-700">เลขบัตรประชาชนถูกล็อกแล้ว หากต้องการแก้ไขกรุณาติดต่อเจ้าหน้าที่</p>
+            )}
           </div>
           <div className="space-y-1">
             <label htmlFor="cm-tel" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์มือถือ</label>
@@ -315,6 +367,45 @@ export default function CenterCommitteePage() {
             </button>
           </div>
         </div>
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(linkModal)}
+        onClose={() => setLinkModal(null)}
+        title="ลิงก์สำหรับกรอกเลขบัตรประชาชน"
+        subtitle={linkModal?.fullName}
+        maxWidthClass="max-w-md"
+      >
+        {linkModal && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-600">
+              คัดลอกลิงก์นี้ส่งให้เจ้าตัวทาง LINE เพื่อกรอกเลขบัตรประชาชน 13 หลักและเบอร์มือถือด้วยตนเอง (ใช้ได้ 1 ครั้ง)
+            </p>
+            <div className="break-all rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800">
+              {linkModal.url}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLinkModal(null)}
+                className="min-h-[44px] rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+              >
+                ปิด
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(linkModal.url);
+                  toast('คัดลอกลิงก์เรียบร้อยแล้ว');
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white hover:bg-blue-700"
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                <span>คัดลอกลิงก์</span>
+              </button>
+            </div>
+          </div>
+        )}
       </ModalDialog>
     </div>
   );

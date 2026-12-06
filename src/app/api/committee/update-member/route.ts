@@ -32,6 +32,20 @@ export async function POST(req: Request) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    const { data: existing } = await admin
+      .from('mediation_center_committees')
+      .select('citizen_id')
+      .eq('id', committeeId)
+      .maybeSingle();
+
+    const existingId = String(existing?.citizen_id || '').replace(/\D/g, '');
+    if (existingId.length === 13 && cleanId !== existingId) {
+      return NextResponse.json(
+        { error: 'เลขบัตรประชาชนถูกล็อกแล้ว กรุณาติดต่อเจ้าหน้าที่เพื่อแก้ไข' },
+        { status: 403 }
+      );
+    }
+
     const { error } = await admin
       .from('mediation_center_committees')
       .update({
