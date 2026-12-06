@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 
     const { data: m } = await admin
       .from('mediation_center_committees')
-      .select('id, first_name, last_name, citizen_id, verify_token_used_at')
+      .select('id, center_id, title, first_name, last_name, citizen_id, auth_user_id, verify_token_used_at')
       .eq('verify_token', String(token || '').trim())
       .maybeSingle();
 
@@ -89,17 +89,71 @@ export async function POST(req: Request) {
       );
     }
 
+    let authUserId = m.auth_user_id;
+    let initialPassword: string | null = null;
+
+    if (!authUserId) {
+      let unitCode = 'CENTER';
+      if (m.center_id) {
+        const { data: centerRow } = await admin
+          .from('mediation_centers')
+          .select('center_code')
+          .eq('id', m.center_id)
+          .maybeSingle();
+        if (centerRow?.center_code) unitCode = centerRow.center_code;
+      }
+      const shortId = String(m.id).replace(/-/g, '').slice(0, 6);
+      const cleanUnit = String(unitCode).toLowerCase().replace(/[^a-z0-9]/g, '') || 'umd';
+      const loginEmail = `${cleanUnit}-${shortId}@umd.ksr.local`;
+      initialPassword = `ksr${shortId}`;
+      const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || unitCode;
+
+      const { data: created, error: cErr } = await admin.auth.admin.createUser({
+        email: loginEmail,
+        password: initialPassword,
+        email_confirm: true,
+        user_metadata: { full_name: fullName, unit_code: unitCode, role: 'user' },
+      });
+
+      if (created?.user?.id) {
+        authUserId = created.user.id;
+      } else if (cErr?.message?.toLowerCase().includes('already')) {
+        const { data: listRes } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        const existing = listRes?.users?.find((u) => u.email?.toLowerCase() === loginEmail.toLowerCase());
+        if (existing) {
+          authUserId = existing.id;
+          await admin.auth.admin.updateUserById(authUserId, { password: initialPassword });
+        }
+      }
+
+      if (authUserId) {
+        await admin.from('app_user_profiles').upsert({
+          id: authUserId,
+          email: loginEmail,
+          unit_code: unitCode,
+          name: fullName,
+          role: 'user',
+        });
+      }
+    }
+
     const { error: uErr } = await admin
       .from('mediation_center_committees')
       .update({
         citizen_id: cleanId,
         phone: cleanPhone,
         verify_token_used_at: new Date().toISOString(),
+        ...(authUserId ? { auth_user_id: authUserId } : {}),
       })
       .eq('id', m.id);
 
     if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      phone: cleanPhone,
+      citizenId: cleanId,
+      initialPassword,
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'บันทึกข้อมูลไม่สำเร็จ' },

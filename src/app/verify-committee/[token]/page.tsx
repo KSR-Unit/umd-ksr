@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
 import { isValidThaiCitizenId } from '@/utils/thaiValidators';
 
 export default function VerifyCommitteePage() {
@@ -14,7 +15,7 @@ export default function VerifyCommitteePage() {
   const [phone, setPhone] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
+  const [doneInfo, setDoneInfo] = useState<{ phone: string; citizenId: string; initialPassword: string | null } | null>(null);
 
   useEffect(() => {
     fetch(`/api/committee/verify-token?token=${encodeURIComponent(token || '')}`)
@@ -64,7 +65,11 @@ export default function VerifyCommitteePage() {
         setErrorMsg(json.error || 'บันทึกข้อมูลไม่สำเร็จ');
         setConfirmOpen(false);
       } else {
-        setDone(true);
+        setDoneInfo({
+          phone: json.phone || phone.replace(/\D/g, ''),
+          citizenId: json.citizenId || citizenId.replace(/\D/g, ''),
+          initialPassword: json.initialPassword || null,
+        });
         setConfirmOpen(false);
       }
     } catch {
@@ -88,11 +93,27 @@ export default function VerifyCommitteePage() {
 
         {loading ? (
           <p className="py-10 text-center text-sm text-slate-500">กำลังตรวจสอบลิงก์...</p>
-        ) : done ? (
-          <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center text-emerald-900">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
-            <p className="text-base font-bold">ยืนยันข้อมูลเรียบร้อยแล้ว</p>
-            <p className="text-xs">ข้อมูลของท่านถูกบันทึกและล็อกเรียบร้อยแล้ว สามารถปิดหน้านี้ได้ทันที</p>
+        ) : doneInfo ? (
+          <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
+            <div className="text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
+              <p className="mt-2 text-base font-bold">ยืนยันข้อมูลเรียบร้อยแล้ว</p>
+              <p className="text-xs text-emerald-800">ท่านสามารถใช้เลขบัตรประชาชน หรือเบอร์โทรศัพท์เพื่อเข้าสู่ระบบได้ทันที</p>
+            </div>
+            <div className="space-y-1.5 rounded-xl bg-white p-3.5 text-sm">
+              <p><strong>เบอร์โทรศัพท์:</strong> <code className="font-bold text-blue-700">{doneInfo.phone}</code></p>
+              <p><strong>เลขบัตรประชาชน:</strong> <code className="font-bold text-blue-700">{doneInfo.citizenId}</code></p>
+              {doneInfo.initialPassword && (
+                <p><strong>รหัสผ่านชั่วคราว:</strong> <code className="rounded bg-amber-50 px-1.5 py-0.5 font-bold text-amber-900">{doneInfo.initialPassword}</code></p>
+              )}
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>ไปหน้าเข้าสู่ระบบ</span>
+            </Link>
           </div>
         ) : !info ? (
           <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-center text-red-900">
