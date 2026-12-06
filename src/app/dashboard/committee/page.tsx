@@ -40,7 +40,12 @@ export default function CenterCommitteePage() {
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
-  const [newAccountInfo, setNewAccountInfo] = useState<{ fullName: string; username: string; initialPassword: string } | null>(null);
+  const [newAccountInfo, setNewAccountInfo] = useState<{
+    fullName: string;
+    phone: string;
+    citizenId: string;
+    initialPassword: string;
+  } | null>(null);
 
   const loadMembers = useCallback(async () => {
     if (!profile?.unit_code) {
@@ -50,7 +55,6 @@ export default function CenterCommitteePage() {
     setLoading(true);
     try {
       const { data, error } = await supabase.rpc('get_my_center_committees');
-
       if (error) throw error;
       const rawList = (data as CommitteeMember[]) || [];
       const filtered =
@@ -61,16 +65,13 @@ export default function CenterCommitteePage() {
                 !String(m.committee_role || '').includes('หมดวาระ')
             )
           : rawList;
-      const list = filtered.sort(
-        (a, b) => getRoleRank(a.committee_role) - getRoleRank(b.committee_role)
-      );
-      setMembers(list);
+      setMembers(filtered.sort((a, b) => getRoleRank(a.committee_role) - getRoleRank(b.committee_role)));
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : 'โหลดรายชื่อคณะทำงานไม่สำเร็จ', 'error');
     } finally {
       setLoading(false);
     }
-  }, [profile?.unit_code, toast]);
+  }, [profile?.unit_code, profile?.role, toast]);
 
   useEffect(() => {
     loadMembers();
@@ -112,11 +113,7 @@ export default function CenterCommitteePage() {
       const upRes = await fetch('/api/committee/update-member', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          committeeId: editing.id,
-          citizenId: cleanId,
-          phone: phone.trim(),
-        }),
+        body: JSON.stringify({ committeeId: editing.id, citizenId: cleanId, phone: phone.trim() }),
       });
       const upJson = await upRes.json();
       if (!upRes.ok) throw new Error(upJson.error || 'บันทึกข้อมูลไม่สำเร็จ');
@@ -151,7 +148,8 @@ export default function CenterCommitteePage() {
       } else {
         setNewAccountInfo({
           fullName: json.fullName,
-          username: json.username,
+          phone: m.phone || '-',
+          citizenId: m.citizen_id || '-',
           initialPassword: json.initialPassword,
         });
         toast(json.isReset ? 'รีเซ็ตรหัสผ่านเรียบร้อยแล้ว' : 'สร้างบัญชีใช้งานเรียบร้อยแล้ว');
@@ -173,27 +171,7 @@ export default function CenterCommitteePage() {
         <p className="text-sm text-slate-600">
           ตรวจสอบรายชื่อคณะทำงานในศูนย์ ({profile.unit_code || '-'}) และอัปเดตเลขบัตรประชาชน 13 หลักเพื่อรองรับบัญชีรายบุคคล
         </p>
-        <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+      </div>
 
       {loading ? (
         <RlpdLoadingIndicator message="กำลังโหลดรายชื่อคณะทำงาน..." />
@@ -201,32 +179,13 @@ export default function CenterCommitteePage() {
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center text-slate-500">
           <Users className="h-10 w-10 text-slate-400" aria-hidden="true" />
           <p className="mt-2 text-base font-semibold text-slate-700">ยังไม่มีรายชื่อคณะทำงานในศูนย์นี้</p>
-          <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {members.map((m) => {
             const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || '-';
             const hasId = Boolean(m.citizen_id && m.citizen_id.replace(/\D/g, '').length === 13);
+            const hasPhone = /^0[0-9]{9}$/.test((m.phone || '').replace(/\D/g, ''));
             return (
               <div key={m.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="space-y-1.5">
@@ -238,27 +197,7 @@ export default function CenterCommitteePage() {
                         มีบัญชีแล้ว
                       </span>
                     )}
-                    <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+                  </div>
                   <p className="text-sm text-slate-600">{m.committee_role || 'คณะทำงาน'}</p>
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-600">
                     <span>โทร: {m.phone || '-'}</span>
@@ -266,48 +205,8 @@ export default function CenterCommitteePage() {
                       {hasId ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
                       บัตรประชาชน: {maskCitizenId(m.citizen_id)}
                     </span>
-                    <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
-                  <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -317,7 +216,7 @@ export default function CenterCommitteePage() {
                     <Pencil className="h-4 w-4" aria-hidden="true" />
                     <span>{hasId ? 'แก้ไขข้อมูล' : 'กรอกเลขบัตรฯ'}</span>
                   </button>
-                  {!m.auth_user_id && hasId && /^0[0-9]{9}$/.test((m.phone || '').replace(/\D/g, '')) && (
+                  {!m.auth_user_id && hasId && hasPhone && (
                     <button
                       type="button"
                       disabled={provisioningId === m.id}
@@ -338,71 +237,11 @@ export default function CenterCommitteePage() {
                       <span>{provisioningId === m.id ? 'กำลังรีเซ็ต...' : 'รีเซ็ตรหัสผ่าน'}</span>
                     </button>
                   )}
-                  <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
-                <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+                </div>
+              </div>
             );
           })}
-          <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+        </div>
       )}
 
       <ModalDialog
@@ -415,99 +254,21 @@ export default function CenterCommitteePage() {
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-1">
             <label htmlFor="cm-cid" className="block text-sm font-semibold text-slate-800">เลขบัตรประชาชน 13 หลัก</label>
-            <input
-              id="cm-cid"
-              type="text"
-              inputMode="numeric"
-              maxLength={13}
-              value={citizenId}
-              onChange={(e) => setCitizenId(e.target.value.replace(/\D/g, ''))}
-              placeholder="กรอกตัวเลข 13 หลัก"
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base"
-            />
-            <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
+            <input id="cm-cid" type="text" inputMode="numeric" maxLength={13} value={citizenId} onChange={(e) => setCitizenId(e.target.value.replace(/\D/g, ''))} placeholder="กรอกตัวเลข 13 หลัก" className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
           </div>
-        )}
-      </ModalDialog>
-    </div>
           <div className="space-y-1">
             <label htmlFor="cm-tel" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์มือถือ</label>
-            <input
-              id="cm-tel"
-              type="tel"
-              inputMode="tel"
-              maxLength={10}
-              pattern="0[0-9]{9}"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="เช่น 0812345678"
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base"
-            />
-            <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
+            <input id="cm-tel" type="tel" inputMode="tel" maxLength={10} pattern="0[0-9]{9}" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="เช่น 0812345678" className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
           </div>
-        )}
-      </ModalDialog>
-    </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setEditing(null)} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">ยกเลิก</button>
             <button type="submit" disabled={saving} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
               {saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
             </button>
-            <ModalDialog
-        open={Boolean(newAccountInfo)}
-        onClose={() => setNewAccountInfo(null)}
-        title="สร้างบัญชีผู้ใช้งานสำเร็จ"
-        subtitle={newAccountInfo?.fullName}
-        maxWidthClass="max-w-md"
-      >
-        {newAccountInfo && (
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
-              <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
-            </div>
-            <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
-            </div>
           </div>
-        )}
-      </ModalDialog>
-    </div>
         </form>
       </ModalDialog>
+
       <ModalDialog
         open={Boolean(newAccountInfo)}
         onClose={() => setNewAccountInfo(null)}
@@ -518,7 +279,8 @@ export default function CenterCommitteePage() {
         {newAccountInfo && (
           <div className="space-y-4">
             <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <p><strong>ชื่อผู้ใช้ (Email):</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.username}</code></p>
+              <p><strong>เข้าสู่ระบบด้วยเบอร์โทร:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.phone}</code></p>
+              <p><strong>หรือเลขบัตรประชาชน:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.citizenId}</code></p>
               <p><strong>รหัสผ่านเริ่มต้น:</strong> <code className="rounded bg-white px-1.5 py-0.5 font-bold">{newAccountInfo.initialPassword}</code></p>
             </div>
             <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
