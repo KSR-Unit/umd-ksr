@@ -81,41 +81,6 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">ภาพรวมการดำเนินงาน</h1>
-          <p className="text-sm text-slate-600">สรุปสถิติผลงานและสถานะการรายงานของศูนย์ไกล่เกลี่ย</p>
-        </div>
-
-        <search aria-label="กรองช่วงเวลาสถิติ">
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <select
-              aria-label="เลือกเดือน"
-              value={filterMonth}
-              onChange={(e) => setFilterMonth(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800"
-            >
-              <option value="">ทุกเดือน</option>
-              {THAI_MONTHS.map((m, idx) => (
-                <option key={m} value={String(idx + 1)}>{m}</option>
-              ))}
-            </select>
-
-            <select
-              aria-label="เลือกปี พ.ศ."
-              value={filterYear}
-              onChange={(e) => setFilterYear(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800"
-            >
-              <option value="">ทุกปี พ.ศ.</option>
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>พ.ศ. {y}</option>
-              ))}
-            </select>
-          </div>
-        </search>
-      </div>
-
       {(profile.role === 'admin' || profile.role === 'subadmin') && (
         <Link
           href="/dashboard/tracking"
