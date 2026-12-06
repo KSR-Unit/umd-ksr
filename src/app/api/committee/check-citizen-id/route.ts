@@ -37,6 +37,8 @@ export async function POST(req: Request) {
     if (mismatch) {
       return NextResponse.json({
         conflict: true,
+        existingName: `${norm(mismatch.first_name)} ${norm(mismatch.last_name)}`.trim(),
+        currentName: `${norm(firstName)} ${norm(lastName)}`.trim(),
         message: `เลขบัตรประชาชนนี้ถูกใช้กับชื่อ "${norm(mismatch.first_name)} ${norm(mismatch.last_name)}" ในระบบแล้ว กรุณาติดต่อเจ้าหน้าที่เพื่อตรวจสอบ`,
       });
     }

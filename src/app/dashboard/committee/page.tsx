@@ -40,6 +40,7 @@ export default function CenterCommitteePage() {
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
+  const [conflictModal, setConflictModal] = useState<{ existingName: string; currentName: string } | null>(null);
   const [newAccountInfo, setNewAccountInfo] = useState<{
     fullName: string;
     phone: string;
@@ -106,7 +107,10 @@ export default function CenterCommitteePage() {
         });
         const chk = await chkRes.json();
         if (chk.conflict) {
-          toast(chk.message || 'เลขบัตรประชาชนซ้ำกับชื่ออื่นในระบบ', 'error');
+          setConflictModal({
+            existingName: chk.existingName || '-',
+            currentName: chk.currentName || `${editing.first_name || ''} ${editing.last_name || ''}`.trim(),
+          });
           return;
         }
       }
@@ -286,6 +290,35 @@ export default function CenterCommitteePage() {
             <p className="text-xs text-slate-600">กรุณาจดหรือส่งข้อมูลนี้ให้คณะทำงานเพื่อใช้เข้าสู่ระบบ และสามารถเปลี่ยนรหัสผ่านภายหลังได้</p>
             <div className="flex justify-end">
               <button type="button" onClick={() => setNewAccountInfo(null)} className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white">ตกลง</button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(conflictModal)}
+        onClose={() => setConflictModal(null)}
+        title="เลขบัตรประชาชนซ้ำกับชื่ออื่นในฐานข้อมูล"
+        subtitle="กรุณาติดต่อเจ้าหน้าที่เพื่อตรวจสอบและแก้ไขชื่อ-นามสกุลให้ตรงกัน"
+        maxWidthClass="max-w-md"
+      >
+        {conflictModal && (
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950">
+              <p><strong>ชื่อในฐานข้อมูลที่ใช้เลขบัตรนี้อยู่:</strong> {conflictModal.existingName}</p>
+              <p><strong>ชื่อ-นามสกุลในศูนย์นี้:</strong> {conflictModal.currentName}</p>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              อาจเกิดจากตัวสะกดหรือช่องว่างในชื่อ-นามสกุลคลาดเคลื่อน เคสนี้ไม่สามารถบันทึกทับได้ กรุณาติดต่อเจ้าหน้าที่กลุ่มงานสนับสนุนศูนย์ฯ / Admin เพื่อแก้ไขข้อมูลหลังบ้านให้ตรงกันก่อน แล้วจึงกลับมากรอกใหม่อีกครั้ง
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setConflictModal(null)}
+                className="min-h-[44px] rounded-xl bg-slate-800 px-5 py-2 text-sm font-bold text-white hover:bg-slate-900"
+              >
+                รับทราบ / ปิดหน้าต่าง
+              </button>
             </div>
           </div>
         )}
