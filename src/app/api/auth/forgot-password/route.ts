@@ -47,6 +47,8 @@ export async function POST(req: Request) {
 
     if (isPhone) {
       query = query.eq('phone', cleanDigits);
+    } else if (rawIden.includes('@')) {
+      query = query.ilike('email', rawIden);
     }
 
     const { data: member } = await query.limit(1).maybeSingle();
