@@ -17,9 +17,33 @@ export async function POST(request: Request) {
         .select('email, status')
         .ilike('email', raw)
         .maybeSingle();
+
+      if (data?.email) {
+        return NextResponse.json({ email: data.email, status: data.status || 'เปิด' });
+      }
+
+      const { data: member } = await sbAdmin
+        .from('mediation_center_committees')
+        .select('auth_user_id')
+        .ilike('email', raw)
+        .not('auth_user_id', 'is', null)
+        .limit(1)
+        .maybeSingle();
+
+      if (member?.auth_user_id) {
+        const { data: prof } = await sbAdmin
+          .from('app_user_profiles')
+          .select('email, status')
+          .eq('id', member.auth_user_id)
+          .maybeSingle();
+        if (prof?.email) {
+          return NextResponse.json({ email: prof.email, status: prof.status || 'เปิด' });
+        }
+      }
+
       return NextResponse.json({
-        email: data?.email || raw.toLowerCase(),
-        status: data?.status || 'เปิด',
+        email: raw.toLowerCase(),
+        status: 'เปิด',
       });
     }
 
