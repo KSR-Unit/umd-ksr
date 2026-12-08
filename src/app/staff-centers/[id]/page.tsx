@@ -165,8 +165,8 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
 
       {tab === 'assessments' && (() => {
         const hasEstablishmentScore = assessments.some((a) => a.assessment_type === 'establishment');
-        const isRegistered = center.status !== 'รอตรวจตั้ง' && !terminated;
-        const canAnnual = hasEstablishmentScore && isRegistered;
+        const isRegistered = center.status === 'ขึ้นทะเบียนแล้ว' || (center.status !== 'รอตรวจตั้ง' && !terminated);
+        const canAnnual = !terminated && (isRegistered || hasEstablishmentScore);
         const btnType: 'establishment' | 'annual' = canAnnual ? 'annual' : 'establishment';
         return (
         <div className="space-y-3">
