@@ -20,9 +20,14 @@ interface CenterFormModalProps {
 interface GeoRow {
   district: string;
   subdistrict: string;
-  postcode: string | null;
-  center_code?: string | null;
-  province_abbr?: string | null;
+  postcode: string;
+  dopaCode4: string;
+}
+
+interface ExistingCenterRef {
+  district: string;
+  subdistrict: string;
+  center_code: string | null;
 }
 
 export function CenterFormModal({
@@ -35,6 +40,8 @@ export function CenterFormModal({
 }: CenterFormModalProps) {
   const [form, setForm] = useState<Partial<MasterCenter>>({});
   const [geoRows, setGeoRows] = useState<GeoRow[]>([]);
+  const [existingCenters, setExistingCenters] = useState<ExistingCenterRef[]>([]);
+  const [provinceAbbr, setProvinceAbbr] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -72,12 +79,21 @@ export function CenterFormModal({
   useEffect(() => {
     if (!open || !form.province) {
       setGeoRows([]);
+      setExistingCenters([]);
+      setProvinceAbbr('');
       return;
     }
     fetch(`/api/staff-centers/geo-options?province=${encodeURIComponent(form.province)}`)
       .then((r) => r.json())
-      .then((d) => setGeoRows(Array.isArray(d.rows) ? d.rows : []))
-      .catch(() => setGeoRows([]));
+      .then((d) => {
+        setGeoRows(Array.isArray(d.rows) ? d.rows : []);
+        setExistingCenters(Array.isArray(d.existingCenters) ? d.existingCenters : []);
+        setProvinceAbbr(d.provinceAbbr || '');
+      })
+      .catch(() => {
+        setGeoRows([]);
+        setExistingCenters([]);
+      });
   }, [open, form.province]);
 
   const districts = useMemo(
@@ -99,24 +115,28 @@ export function CenterFormModal({
     return list;
   }, [geoRows, form.district, form.subdistrict, form.postcode]);
 
-  // คำนวณรหัสศูนย์อัตโนมัติ (ศกช.[ย่อจังหวัด] [อำเภอ 2][ตำบล 2][ลำดับ 2]) เมื่อเลือกพื้นที่ครบ
+  // คำนวณรหัสศูนย์อัตโนมัติ (ศกช.[ย่อจังหวัด] [อำเภอ 2][ตำบล 2][ลำดับ 2]) โดยอ้างอิงศูนย์เดิม + รหัส DOPA มหาดไทย
   useEffect(() => {
     if (!open || editing || !form.province || !form.district || !form.subdistrict) return;
-    const matched = geoRows.filter(
+    const matched = existingCenters.filter(
       (r) => r.district === form.district && r.subdistrict === form.subdistrict && r.center_code
     );
-    if (matched.length === 0) return;
-
     const parsed = matched
       .map((r) => String(r.center_code || '').trim().match(/^(ศกช\.\S+\s+\d{4})(\d{2})$/))
       .filter(Boolean) as RegExpMatchArray[];
-    if (parsed.length === 0) return;
 
-    const prefix = parsed[0][1];
-    const maxSeq = Math.max(...parsed.map((m) => parseInt(m[2], 10) || 0));
-    const nextSeq = String(maxSeq + 1).padStart(2, '0');
-    setForm((p) => ({ ...p, center_code: `${prefix}${nextSeq}` }));
-  }, [open, editing, form.province, form.district, form.subdistrict, geoRows]);
+    if (parsed.length > 0) {
+      const prefix = parsed[0][1];
+      const maxSeq = Math.max(...parsed.map((m) => parseInt(m[2], 10) || 0));
+      setForm((p) => ({ ...p, center_code: `${prefix}${String(maxSeq + 1).padStart(2, '0')}` }));
+      return;
+    }
+
+    const dopaRow = geoRows.find((r) => r.district === form.district && r.subdistrict === form.subdistrict);
+    if (dopaRow?.dopaCode4 && provinceAbbr) {
+      setForm((p) => ({ ...p, center_code: `ศกช.${provinceAbbr} ${dopaRow.dopaCode4}01` }));
+    }
+  }, [open, editing, form.province, form.district, form.subdistrict, geoRows, existingCenters, provinceAbbr]);
 
   const orgOptions = useMemo(() => {
     const matched = VENUE_CATEGORIES.find((c) => c.venueType === form.venue_type);

@@ -1,52 +1,54 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import thaiGeoDopa from '@/data/thaiGeoDopa.json';
 
-const DEFAULT_VENUES = [
-  'ที่ทำการผู้ใหญ่บ้าน / กำนัน',
-  'ศาลาประชาคม / ที่ทำการชุมชน',
-  'องค์กรปกครองส่วนท้องถิ่น (อบต./เทศบาล)',
-  'สถานีตำรวจ',
-  'บ้านพัก / ที่อยู่อาศัย',
-  'อาคารพาณิชย์ / สำนักงานเอกชน',
-  'วัด / ศาสนสถาน',
-  'สถานศึกษา',
-  'สถานที่ราชการอื่น',
-];
+type DopaTree = Record<string, Record<string, Record<string, [string, string]>>>;
+const DOPA = thaiGeoDopa as unknown as DopaTree;
 
 export async function GET(req: Request) {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) {
-      return NextResponse.json({ venues: DEFAULT_VENUES, rows: [] });
-    }
-
-    const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
     const { searchParams } = new URL(req.url);
     const province = (searchParams.get('province') || '').trim();
-
     if (!province) {
-      const { data: vRows } = await admin
-        .from('mediation_centers')
-        .select('venue_type, organization_type')
-        .limit(1000);
-
-      const venueSet = new Set<string>(DEFAULT_VENUES);
-      for (const r of vRows || []) {
-        if (r.venue_type && r.venue_type.trim()) venueSet.add(r.venue_type.trim());
-        if (r.organization_type && r.organization_type.trim()) venueSet.add(r.organization_type.trim());
-      }
-      return NextResponse.json({ venues: [...venueSet] });
+      return NextResponse.json({ rows: [], provinceAbbr: '' });
     }
 
-    const { data: geoRows } = await admin
-      .from('mediation_centers')
-      .select('district, subdistrict, postcode, center_code, province_abbr')
-      .eq('province', province)
-      .limit(1500);
+    const dopaProv = DOPA[province] || {};
+    const rows: {
+      district: string;
+      subdistrict: string;
+      postcode: string;
+      dopaCode4: string;
+    }[] = [];
 
-    return NextResponse.json({ rows: geoRows || [] });
+    for (const [dist, subs] of Object.entries(dopaProv)) {
+      for (const [sub, [code4, zip]] of Object.entries(subs)) {
+        rows.push({ district: dist, subdistrict: sub, postcode: zip, dopaCode4: code4 });
+      }
+    }
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let existingCenters: { district: string; subdistrict: string; center_code: string | null; province_abbr: string | null }[] = [];
+    let provinceAbbr = '';
+
+    if (url && key) {
+      const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+      const { data } = await admin
+        .from('mediation_centers')
+        .select('district, subdistrict, center_code, province_abbr')
+        .eq('province', province)
+        .limit(1500);
+      existingCenters = data || [];
+      provinceAbbr = existingCenters.find((c) => c.province_abbr)?.province_abbr || '';
+      if (!provinceAbbr) {
+        const m = existingCenters.find((c) => c.center_code)?.center_code?.match(/^ศกช\.(\S+)/);
+        if (m) provinceAbbr = m[1];
+      }
+    }
+
+    return NextResponse.json({ rows, existingCenters, provinceAbbr });
   } catch {
-    return NextResponse.json({ venues: DEFAULT_VENUES, rows: [] });
+    return NextResponse.json({ rows: [], existingCenters: [], provinceAbbr: '' });
   }
 }
