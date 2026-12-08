@@ -69,7 +69,7 @@ export default function StaffCentersLayout({ children }: { children: React.React
           </button>
         </header>
 
-        <main className="main-scroll-container flex-1 px-4 py-5 pb-28 lg:px-8 lg:py-7 lg:pb-10">
+        <main className="main-scroll-container flex-1 px-4 py-5 pb-28 lg:overflow-y-auto lg:px-8 lg:py-7 lg:pb-10">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>

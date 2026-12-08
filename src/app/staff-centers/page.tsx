@@ -14,7 +14,7 @@ import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useFeedback } from '@/components/ui/ToastProvider';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE_OPTIONS = [20, 30, 50, 100] as const;
 
 export default function StaffCentersPage() {
   const { profile } = useAuth();
@@ -24,6 +24,7 @@ export default function StaffCentersPage() {
   const [rows, setRows] = useState<MasterCenter[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(20);
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'terminated'>('all');
@@ -38,7 +39,7 @@ export default function StaffCentersPage() {
   const loadCenters = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchMasterCentersPage({ page, pageSize: PAGE_SIZE, search: searchTerm, province, statusFilter });
+      const res = await fetchMasterCentersPage({ page, pageSize, search: searchTerm, province, statusFilter });
       setRows(res.rows);
       setTotalItems(res.count);
     } catch (err: unknown) {
@@ -46,7 +47,7 @@ export default function StaffCentersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, searchTerm, province, statusFilter, toast]);
+  }, [page, pageSize, searchTerm, province, statusFilter, toast]);
 
   useEffect(() => {
     loadCenters();
@@ -164,42 +165,97 @@ export default function StaffCentersPage() {
           <option value="active">เปิดดำเนินการ (ยังไม่ยุติ)</option>
           <option value="terminated">มีคำสั่งยุติ/ยกเลิกแล้ว</option>
         </select>
+        <select
+          aria-label="จำนวนรายการต่อหน้า"
+          value={pageSize}
+          onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+          className="ml-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+        >
+          {PAGE_SIZE_OPTIONS.map((n) => (
+            <option key={n} value={n}>แสดงหน้าละ {n} ศูนย์</option>
+          ))}
+        </select>
       </div>
 
       {(loading || syncingMsg) ? (
         <RlpdLoadingIndicator message={syncingMsg || 'กำลังโหลดทะเบียนศูนย์ไกล่เกลี่ย...'} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {rows.map((c) => {
-            const terminated = Boolean(c.termination_order_no?.trim());
-            return (
-              <Link key={c.id} href={`/staff-centers/${c.id}`} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-blue-400">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
-                      <h2 className="text-base font-bold text-slate-900">{c.name}</h2>
+        <>
+          <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
+                <tr>
+                  <th className="px-4 py-3 whitespace-nowrap">รหัสศูนย์</th>
+                  <th className="px-4 py-3">ชื่อศูนย์ไกล่เกลี่ย</th>
+                  <th className="px-4 py-3">ที่ตั้ง</th>
+                  <th className="px-4 py-3 whitespace-nowrap">เบอร์โทรศัพท์</th>
+                  <th className="px-4 py-3 whitespace-nowrap">สถานะ</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">ไม่พบข้อมูลศูนย์ตามเงื่อนไขที่เลือก</td>
+                  </tr>
+                ) : rows.map((c) => {
+                  const terminated = Boolean(c.termination_order_no?.trim());
+                  return (
+                    <tr key={c.id} className="transition hover:bg-slate-50/80">
+                      <td className="px-4 py-3 font-bold text-blue-700 whitespace-nowrap">{c.center_code}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{c.name}</td>
+                      <td className="px-4 py-3 text-xs text-slate-600">ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}</td>
+                      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{c.phone || '-'}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+                          {terminated ? 'ยุติ' : c.status || 'ขึ้นทะเบียนแล้ว'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <Link href={`/staff-centers/${c.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50">
+                          <span>จัดการแฟ้มศูนย์</span>
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {rows.map((c) => {
+              const terminated = Boolean(c.termination_order_no?.trim());
+              return (
+                <Link key={c.id} href={`/staff-centers/${c.id}`} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-blue-400">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
+                        <h2 className="text-base font-bold text-slate-900">{c.name}</h2>
+                      </div>
+                      <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+                        {terminated ? 'ยุติ' : c.status || 'ขึ้นทะเบียนแล้ว'}
+                      </span>
                     </div>
-                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
-                      {terminated ? 'ยุติ' : c.status || 'ขึ้นทะเบียนแล้ว'}
-                    </span>
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <span>ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}</span>
+                    </p>
                   </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <span>ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}</span>
-                  </p>
-                </div>
-                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{c.phone || '-'}</span>
-                  <span className="inline-flex items-center gap-1 font-bold text-blue-700">จัดการแฟ้มศูนย์ <ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{c.phone || '-'}</span>
+                    <span className="inline-flex items-center gap-1 font-bold text-blue-700">จัดการแฟ้มศูนย์ <ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </>
       )}
 
-      <PaginationBar page={page} totalPages={Math.max(1, Math.ceil(totalItems / PAGE_SIZE))} onChange={setPage} />
+      <PaginationBar page={page} totalPages={Math.max(1, Math.ceil(totalItems / pageSize))} onChange={setPage} />
 
       <CenterFormModal open={modalOpen} onClose={() => setModalOpen(false)} editing={null} defaultProvince={profile.role === 'subadmin' ? profile.province || '' : ''} userId={profile.id} onSave={async (p) => { await handleSaveNew(p); }} />
     </div>
