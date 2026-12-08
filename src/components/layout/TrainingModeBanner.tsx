@@ -101,22 +101,11 @@ export function TrainingModeBanner() {
             </select>
           )}
 
-          {(trainingSim.mode === 'president' || trainingSim.mode === 'member') &&
-            trainingSim.centers.length > 0 && (
-              <select
-                aria-label="เลือกศูนย์ตัวอย่างสำหรับสาธิต"
-                value={trainingSim.selectedCenterId}
-                onChange={(e) => trainingSim.setSelectedCenterId(e.target.value)}
-                className="max-w-[260px] truncate rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
-              >
-                {trainingSim.centers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.unit_code} — {c.name || c.subdistrict || 'ศูนย์ไกล่เกลี่ยฯ'}
-                    {c.hasCommittees ? ' (มีผังทำเนียบ)' : ''}
-                  </option>
-                ))}
-              </select>
-            )}
+          {(trainingSim.mode === 'president' || trainingSim.mode === 'member') && (
+            <span className="inline-flex items-center rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-xs font-bold text-orange-900">
+              ศูนย์สาธิต: ศกช.กท 000000 (ข้อมูลสมมติสำหรับสอน)
+            </span>
+          )}
 
           {isSimulating && (
             <button

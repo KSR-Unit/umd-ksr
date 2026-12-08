@@ -54,7 +54,7 @@ export async function POST(req: Request) {
           Authorization: `Bearer ${ghToken}`,
           Accept: 'application/vnd.github+json',
         },
-        body: JSON.stringify({ ref: 'main' }),
+        body: JSON.stringify({ ref: 'training' }),
       }
     );
 

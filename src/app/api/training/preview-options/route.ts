@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import {
+  TRAINING_DEMO_CENTER_ID,
+  TRAINING_DEMO_UNIT_CODE,
+  ensureTrainingDemoCenter,
+} from '@/config/trainingDemoCenter';
 import { isTrainingEnv } from '@/utils/env';
 
 function getAdminClient() {
@@ -23,86 +28,72 @@ async function verifyTrainingAdmin(req: Request) {
 
   const { data: caller } = await admin
     .from('app_user_profiles')
-    .select('id, role')
+    .select('id, role, province')
     .eq('id', userRes.user.id)
     .maybeSingle();
 
-  if (!caller || caller.role !== 'admin') return null;
-  return admin;
+  if (!caller || (caller.role !== 'admin' && caller.role !== 'subadmin')) return null;
+  return { admin, caller };
 }
 
 export async function GET(req: Request) {
-  const admin = await verifyTrainingAdmin(req);
-  if (!admin) {
-    return NextResponse.json({ error: 'อนุญาตเฉพาะผู้ดูแลระบบในโหมดฝึกอบรมเท่านั้น' }, { status: 403 });
+  const verified = await verifyTrainingAdmin(req);
+  if (!verified) {
+    return NextResponse.json({ error: 'อนุญาตเฉพาะเจ้าหน้าที่ในโหมดฝึกอบรมเท่านั้น' }, { status: 403 });
   }
+  const { admin, caller } = verified;
 
   const { searchParams } = new URL(req.url);
   const action = searchParams.get('action') || 'options';
 
+  if (action !== 'summary' && caller.role !== 'admin') {
+    return NextResponse.json({ error: 'อนุญาตเฉพาะผู้ดูแลระบบเท่านั้น' }, { status: 403 });
+  }
+
   if (action === 'options') {
-    const [{ data: profiles }, { data: commCenters }, { data: masterCenters }] = await Promise.all([
+    const [demoProfile, { data: masterCenters }] = await Promise.all([
+      ensureTrainingDemoCenter(admin),
       admin
-        .from('app_user_profiles')
-        .select('id, unit_code, email, role, status, name, province, district, subdistrict, phone')
-        .eq('role', 'user')
-        .eq('status', 'เปิด')
-        .order('province', { ascending: true })
-        .limit(300),
-      admin.from('mediation_center_committees').select('center_id').limit(1500),
-      admin.from('mediation_centers').select('id, center_code, province').limit(1500),
+        .from('mediation_centers')
+        .select('province')
+        .neq('center_code', TRAINING_DEMO_UNIT_CODE)
+        .limit(1500),
     ]);
 
-    const centerIdsWithMembers = new Set((commCenters || []).map((c: any) => c.center_id).filter(Boolean));
-    const codesWithMembers = new Set<string>();
     const provinceSet = new Set<string>();
-
     for (const mc of masterCenters || []) {
-      if (mc.province) provinceSet.add(mc.province);
-      if (mc.center_code && centerIdsWithMembers.has(mc.id)) {
-        codesWithMembers.add(mc.center_code);
-      }
+      if (mc.province && mc.province !== '-') provinceSet.add(mc.province);
     }
+    const provinces = [...provinceSet].sort((a, b) => a.localeCompare(b, 'th'));
 
-    const list = (profiles || []).map((p: any) => {
-      if (p.province) provinceSet.add(p.province);
-      return {
-        ...p,
-        hasCommittees: Boolean(p.unit_code && codesWithMembers.has(p.unit_code)),
-      };
-    });
-
-    list.sort((a: any, b: any) => {
-      if (a.hasCommittees !== b.hasCommittees) return a.hasCommittees ? -1 : 1;
-      return String(a.name || a.unit_code).localeCompare(String(b.name || b.unit_code), 'th');
-    });
-
-    const provinces = [...provinceSet].filter((p) => p && p !== '-').sort((a, b) => a.localeCompare(b, 'th'));
-    return NextResponse.json({ centers: list.slice(0, 120), provinces });
+    const centers = demoProfile ? [{ ...demoProfile, hasCommittees: true }] : [];
+    return NextResponse.json({ centers, provinces });
   }
 
   if (action === 'committees') {
     const unitCode = (searchParams.get('unitCode') || '').trim();
     if (!unitCode) return NextResponse.json({ members: [] });
 
-    const { data: mc } = await admin
-      .from('mediation_centers')
-      .select('id, legacy_rowkey')
-      .eq('center_code', unitCode)
-      .maybeSingle();
-
-    if (!mc) return NextResponse.json({ members: [] });
+    let centerId = unitCode === TRAINING_DEMO_UNIT_CODE ? TRAINING_DEMO_CENTER_ID : '';
+    if (!centerId) {
+      const { data: mc } = await admin
+        .from('mediation_centers')
+        .select('id')
+        .eq('center_code', unitCode)
+        .maybeSingle();
+      centerId = mc?.id || '';
+    }
+    if (!centerId) return NextResponse.json({ members: [] });
 
     const { data: members } = await admin
       .from('mediation_center_committees')
       .select('id, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, term_status')
-      .eq('center_id', mc.id);
+      .eq('center_id', centerId);
 
-    // ปกป้อง PDPA: ไม่ส่งเลขบัตรจริงออกทาง API ส่งเฉพาะตัวบ่งชี้ความครบ 13 หลัก
     const sanitized = (members || []).map((m: any) => ({
       ...m,
       citizen_id:
-        m.citizen_id && String(m.citizen_id).replace(/\D/g, '').length === 13 ? '1000000000000' : null,
+        m.citizen_id && String(m.citizen_id).replace(/\D/g, '').length === 13 ? '1000000000009' : null,
     }));
 
     return NextResponse.json({ members: sanitized });
@@ -123,7 +114,8 @@ export async function GET(req: Request) {
         .from('app_user_profiles')
         .select('id')
         .eq('role', 'user')
-        .eq('province', province);
+        .eq('province', province)
+        .neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       targetUserIds = (provUsers || []).map((u: any) => u.id);
       if (targetUserIds.length === 0) {
         return NextResponse.json({
@@ -136,7 +128,12 @@ export async function GET(req: Request) {
 
     const countTable = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
       let q = admin.from(table).select(selectCols).eq('status', 'Active');
-      if (targetUserIds) q = q.in('user_id', targetUserIds);
+      if (targetUserIds) {
+        q = q.in('user_id', targetUserIds);
+      } else {
+        // มุมมองแอดมินส่วนกลาง: ไม่นับข้อมูลที่กรอกซ้อมในศูนย์สาธิต
+        q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      }
       if (yearCol && yearBE) q = q.eq(yearCol, yearBE);
       if (dateCol && startDate && endDate) q = q.gte(dateCol, startDate).lte(dateCol, endDate);
       const { data } = await q;
@@ -148,7 +145,7 @@ export async function GET(req: Request) {
       countTable('pmo_center_plans', 'id', undefined, 'year'),
       countTable('mediation_activities', 'id', 'activity_date'),
       countTable('mediation_trainings', 'id', 'training_date'),
-      countTable('pmo_project_budgets', 'id, budget_amount', 'approval_date'),
+      countTable('pmo_center_budgets', 'id, budget_amount', 'approval_date'),
       countTable('dispute_ems_reports', 'id, value_in_dispute, case_final', 'end_date_mediation'),
       countTable('dispute_other_laws', 'id', 'report_date'),
     ]);

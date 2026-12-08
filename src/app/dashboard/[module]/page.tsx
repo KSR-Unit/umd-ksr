@@ -6,7 +6,9 @@ import { Plus } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { useDashboardHeader } from '@/context/DashboardHeaderContext';
+import { isTrainingEnv } from '@/utils/env';
 import type { ReportModuleConfig } from '@/types/domain';
 import { REPORT_MODULES } from '@/config/reportModules';
 import { fetchModuleLookups, saveModuleRecord } from '@/services/moduleService';
@@ -60,6 +62,7 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
       let query = supabase.from(config.table).select(selectJoin, { count: 'exact' }).eq('status', 'Active');
 
       if (profile.role === 'user') query = query.eq('user_id', profile.id);
+      else if (isTrainingEnv()) query = query.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       if (effectiveProvince) query = query.eq('app_user_profiles.province', effectiveProvince);
       if (filters.caseFinal && config.slug === 'ems-reports') query = query.eq('case_final', filters.caseFinal);
       if (filters.dateFrom) query = query.gte(config.dateColumn, filters.dateFrom);

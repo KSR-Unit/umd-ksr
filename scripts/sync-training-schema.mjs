@@ -21,7 +21,7 @@ async function main() {
   const pool = new pg.Pool({ connectionString: targetDbUrl, ssl: { rejectUnauthorized: false } });
   try {
     console.log('Syncing UMD schema & RPC functions into shared Training DB...');
-    const schemaSql = fs.readFileSync(path.join(process.cwd(), 'supabase/schema.sql'), 'utf8');
+    const schemaSql = fs.readFileSync(path.join(process.cwd(), 'supabase/training_shared_setup.sql'), 'utf8');
 
     // รองรับการใช้งานร่วมกับ All_KSR บน Supabase อบรมเดียวกันโดยไม่ทำลายคอลัมน์หรือ Policy ของ All_KSR
     await pool.query(`

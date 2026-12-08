@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import type { CenterTrackingItem } from '@/types/domain';
+import { isTrainingEnv } from '@/utils/env';
 
 async function fetchAllPages<T>(
   buildQuery: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>
@@ -28,7 +30,11 @@ export async function fetchCenterTrackingList(
       .range(from, to)
   );
 
-  return rows.map((r) => {
+  const filteredRows = isTrainingEnv()
+    ? rows.filter((r) => r.unit_code !== TRAINING_DEMO_UNIT_CODE)
+    : rows;
+
+  return filteredRows.map((r) => {
     const reportCount = Number(r.report_count) || 0;
     const hasZero = Boolean(r.zero_created_at);
     const status: CenterTrackingItem['status'] =

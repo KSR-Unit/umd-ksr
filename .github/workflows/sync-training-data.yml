@@ -18,4 +18,4 @@ jobs:
           PROD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           TRAINING_SUPABASE_URL: ${{ secrets.TRAINING_SUPABASE_URL }}
           TRAINING_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TRAINING_SERVICE_ROLE_KEY }}
-        run: node scripts/seed-or-reset-training.mjs
+        run: node scripts/seed-or-reset-training.mjs --reset

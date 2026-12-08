@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import type { DashboardSummary, RecentActivityItem, UserProfile } from '@/types/domain';
+import { isTrainingEnv } from '@/utils/env';
 import { formatThaiDate } from '@/utils/formatters';
 
 const SUMMARY_CACHE_TTL_MS = 60_000;
@@ -65,8 +67,12 @@ async function loadDashboardSummaryFromDb(
     const useProvJoin = profile.role === 'subadmin' && Boolean(profile.province);
     const cols = useProvJoin ? `${selectCols}, app_user_profiles!inner(province)` : selectCols;
     let q = supabase.from(table).select(cols).eq('status', 'Active');
-    if (profile.role === 'user') q = q.eq('user_id', profile.id);
-    else if (useProvJoin) q = q.eq('app_user_profiles.province', profile.province);
+    if (profile.role === 'user') {
+      q = q.eq('user_id', profile.id);
+    } else {
+      if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      if (useProvJoin) q = q.eq('app_user_profiles.province', profile.province);
+    }
     if (yearCol && filterYearBE) q = q.eq(yearCol, filterYearBE);
     if (dateCol && range) q = q.gte(dateCol, range.start).lte(dateCol, range.end);
     const { data } = await q.order('created_at', { ascending: false }).limit(4);
@@ -74,7 +80,7 @@ async function loadDashboardSummaryFromDb(
   };
 
   const fetchSummaryCounts = async () => {
-    if (profile.trainingViewMode && profile.trainingViewMode !== 'admin') {
+    if (isTrainingEnv() && (profile.role !== 'user' || profile.trainingViewMode)) {
       const { data: { session } } = await supabase.auth.getSession();
       const params = new URLSearchParams({
         action: 'summary',

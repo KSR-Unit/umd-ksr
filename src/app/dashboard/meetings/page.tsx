@@ -5,7 +5,9 @@ import { Plus } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { useDashboardHeader } from '@/context/DashboardHeaderContext';
+import { isTrainingEnv } from '@/utils/env';
 import { MeetingFormModal } from '@/components/meetings/MeetingFormModal';
 import { MeetingQrModal } from '@/components/meetings/MeetingQrModal';
 import { MeetingsTable } from '@/components/meetings/MeetingsTable';
@@ -38,6 +40,7 @@ export default function MeetingsPage() {
         .eq('status', 'Active');
 
       if (profile.role === 'user') q = q.eq('user_id', profile.id);
+      else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       const term = searchTerm.trim();
       if (term) {
         q = q.or(`meeting_name.ilike.%${term}%,location.ilike.%${term}%,summary.ilike.%${term}%`);

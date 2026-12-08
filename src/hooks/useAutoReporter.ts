@@ -33,11 +33,12 @@ export function useAutoReporter(profile?: UserProfile | null): ReporterInfo {
     if (profile.trainingMemberRole) {
       const cleanPhone = String(profile.phone || '').replace(/\D/g, '');
       const hasValidPhone = /^0[0-9]{9}$/.test(cleanPhone);
+      const repName = profile.trainingReporterName || profile.name || '';
       setInfo({
-        name: profile.name || '',
+        name: repName,
         phone: hasValidPhone ? cleanPhone : '',
         role: profile.trainingMemberRole,
-        ready: Boolean(profile.name && hasValidPhone),
+        ready: Boolean(repName && hasValidPhone),
       });
       return;
     }

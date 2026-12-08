@@ -17,6 +17,7 @@ export interface UserProfile {
   can_manage_registry?: boolean;
   trainingViewMode?: TrainingViewMode;
   trainingMemberRole?: string;
+  trainingReporterName?: string;
 }
 
 export function canUserManageRegistry(profile: UserProfile | null | undefined): boolean {

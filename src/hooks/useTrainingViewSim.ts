@@ -22,7 +22,7 @@ export interface TrainingViewSimController {
   resetToAdmin: () => void;
 }
 
-const STORAGE_KEY = 'umd_training_view_sim_v1';
+const STORAGE_KEY = 'umd_training_view_sim_v2';
 
 export function useTrainingViewSim(realProfile: UserProfile | null): {
   effectiveProfile: UserProfile | null;
@@ -151,6 +151,7 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
       central_group: null,
       trainingViewMode: mode,
       trainingMemberRole: mode === 'president' ? 'ประธานคณะทำงาน' : 'คณะทำงาน',
+      trainingReporterName: mode === 'president' ? 'นายสมชาย ใจดี' : 'นายสมศักดิ์ มั่นคง',
     };
   }, [realProfile, enabled, mode, selectedProvince, provinces, centers, selectedCenterId]);
 

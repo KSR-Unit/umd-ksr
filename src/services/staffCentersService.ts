@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase';
+import { TRAINING_DEMO_CENTER_ID, TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
+import { isTrainingEnv } from '@/utils/env';
 import type {
   CenterAssessment,
   CenterCommittee,
@@ -8,6 +10,26 @@ import type {
 } from '@/types/staffCenters';
 
 export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
+  if (isTrainingEnv()) {
+    const [totalC, activeC, termC, totalComm, trainedComm, estAss, annAss] = await Promise.all([
+      supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE),
+      supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE).or('termination_order_no.is.null,termination_order_no.eq.'),
+      supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE).not('termination_order_no', 'is', null).neq('termination_order_no', ''),
+      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).neq('center_id', TRAINING_DEMO_CENTER_ID),
+      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).neq('center_id', TRAINING_DEMO_CENTER_ID).or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true'),
+      supabase.from('mediation_center_assessments').select('id', { count: 'exact', head: true }).eq('assessment_type', 'establishment').neq('center_code', TRAINING_DEMO_UNIT_CODE),
+      supabase.from('mediation_center_assessments').select('id', { count: 'exact', head: true }).eq('assessment_type', 'annual').neq('center_code', TRAINING_DEMO_UNIT_CODE),
+    ]);
+    return {
+      totalCenters: totalC.count || 0,
+      activeCenters: activeC.count || 0,
+      terminatedCenters: termC.count || 0,
+      totalCommittees: totalComm.count || 0,
+      trainedCommittees: trainedComm.count || 0,
+      establishmentAssessments: estAss.count || 0,
+      annualAssessments: annAss.count || 0,
+    };
+  }
   const { data, error } = await supabase.rpc('get_staff_centers_summary_rpc');
   if (error) throw error;
   const d = (data || {}) as Record<string, any>;
@@ -35,6 +57,9 @@ export async function fetchMasterCentersPage(opts: {
     .select('id, center_code, name, province, district, subdistrict, phone, status, termination_order_no', {
       count: 'exact',
     });
+  if (isTrainingEnv()) {
+    q = q.neq('center_code', TRAINING_DEMO_UNIT_CODE);
+  }
   const term = (opts.search || '').trim();
   if (term) {
     q = q.or(`name.ilike.%${term}%,center_code.ilike.%${term}%,district.ilike.%${term}%,order_no.ilike.%${term}%`);

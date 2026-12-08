@@ -671,7 +671,7 @@ AS $$
     ORDER BY zr.created_at DESC
     LIMIT 1
   ) z ON true
-  WHERE p.role = 'user' AND p.status = 'เปิด'
+  WHERE p.role = 'user' AND p.status = 'เปิด' AND coalesce(p.unit_code, '') <> 'ศกช.กท 000000'
   ORDER BY coalesce(p.province, '-') ASC, p.unit_code ASC;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_center_tracking_rpc(INT, INT) TO authenticated;
@@ -859,27 +859,33 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
   SELECT jsonb_build_object(
-    'totalCenters', (SELECT count(*) FROM public.mediation_centers),
+    'totalCenters', (SELECT count(*) FROM public.mediation_centers WHERE coalesce(center_code, '') <> 'ศกช.กท 000000'),
     'activeCenters', (
       SELECT count(*) FROM public.mediation_centers
-      WHERE coalesce(trim(termination_order_no), '') = ''
+      WHERE coalesce(center_code, '') <> 'ศกช.กท 000000'
+        AND coalesce(trim(termination_order_no), '') = ''
     ),
     'terminatedCenters', (
       SELECT count(*) FROM public.mediation_centers
-      WHERE coalesce(trim(termination_order_no), '') <> ''
+      WHERE coalesce(center_code, '') <> 'ศกช.กท 000000'
+        AND coalesce(trim(termination_order_no), '') <> ''
     ),
-    'totalCommittees', (SELECT count(*) FROM public.mediation_center_committees),
+    'totalCommittees', (
+      SELECT count(*) FROM public.mediation_center_committees
+      WHERE coalesce(legacy_center_key, '') <> 'DEMO_CENTER_000000'
+    ),
     'trainedCommittees', (
       SELECT count(*) FROM public.mediation_center_committees
-      WHERE is_trained_mediator = true OR is_trained_center_committee = true
+      WHERE coalesce(legacy_center_key, '') <> 'DEMO_CENTER_000000'
+        AND (is_trained_mediator = true OR is_trained_center_committee = true)
     ),
     'establishmentAssessments', (
       SELECT count(*) FROM public.mediation_center_assessments
-      WHERE assessment_type = 'establishment'
+      WHERE assessment_type = 'establishment' AND coalesce(center_code, '') <> 'ศกช.กท 000000'
     ),
     'annualAssessments', (
       SELECT count(*) FROM public.mediation_center_assessments
-      WHERE assessment_type = 'annual'
+      WHERE assessment_type = 'annual' AND coalesce(center_code, '') <> 'ศกช.กท 000000'
     )
   );
 $$;

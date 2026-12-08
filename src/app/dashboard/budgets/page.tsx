@@ -5,7 +5,9 @@ import { Plus, Pencil, Trash2, ExternalLink, Wallet } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { useDashboardHeader } from '@/context/DashboardHeaderContext';
+import { isTrainingEnv } from '@/utils/env';
 import type { BudgetExpenseItem } from '@/types/domain';
 import { formatCurrency, formatThaiDate } from '@/utils/formatters';
 import { BudgetFormModal } from '@/components/budgets/BudgetFormModal';
@@ -33,6 +35,7 @@ export default function BudgetsPage() {
         .order('approval_date', { ascending: false, nullsFirst: false });
 
       if (profile.role === 'user') q = q.eq('user_id', profile.id);
+      else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       const { data, error } = await q;
       if (error) throw error;
       setRows(data || []);

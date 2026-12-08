@@ -5,7 +5,9 @@ import { Plus, HandCoins, Pencil, Trash2, ExternalLink } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { useDashboardHeader } from '@/context/DashboardHeaderContext';
+import { isTrainingEnv } from '@/utils/env';
 import { formatCurrency, formatThaiDate } from '@/utils/formatters';
 import { FundWizardModal } from '@/components/fund/FundWizardModal';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
@@ -37,6 +39,7 @@ export default function JusticeFundPage() {
     try {
       let q = supabase.from('mediation_fund_requests').select('*').order('created_at', { ascending: false });
       if (profile.role === 'user') q = q.eq('user_id', profile.id);
+      else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       const { data, error } = await q;
       if (error) throw error;
       setRows(data || []);
