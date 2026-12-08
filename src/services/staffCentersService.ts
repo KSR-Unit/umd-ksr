@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { TRAINING_DEMO_CENTER_ID, TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
+import { TRAINING_DEMO_COMMITTEE_IDS, TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { isTrainingEnv } from '@/utils/env';
 import type {
   CenterAssessment,
@@ -11,12 +11,13 @@ import type {
 
 export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
   if (isTrainingEnv()) {
+    const excludeIds = `(${TRAINING_DEMO_COMMITTEE_IDS.join(',')})`;
     const [totalC, activeC, termC, totalComm, trainedComm, estAss, annAss] = await Promise.all([
       supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE),
       supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE).or('termination_order_no.is.null,termination_order_no.eq.'),
       supabase.from('mediation_centers').select('id', { count: 'exact', head: true }).neq('center_code', TRAINING_DEMO_UNIT_CODE).not('termination_order_no', 'is', null).neq('termination_order_no', ''),
-      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).neq('center_id', TRAINING_DEMO_CENTER_ID),
-      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).neq('center_id', TRAINING_DEMO_CENTER_ID).or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true'),
+      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).not('id', 'in', excludeIds),
+      supabase.from('mediation_center_committees').select('id', { count: 'exact', head: true }).not('id', 'in', excludeIds).or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true'),
       supabase.from('mediation_center_assessments').select('id', { count: 'exact', head: true }).eq('assessment_type', 'establishment').neq('center_code', TRAINING_DEMO_UNIT_CODE),
       supabase.from('mediation_center_assessments').select('id', { count: 'exact', head: true }).eq('assessment_type', 'annual').neq('center_code', TRAINING_DEMO_UNIT_CODE),
     ]);

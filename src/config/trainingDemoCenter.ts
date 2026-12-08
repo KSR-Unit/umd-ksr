@@ -9,11 +9,26 @@ export const TRAINING_DEMO_LEGACY_EMAIL = 'center000000@skc.com';
 export const TRAINING_DEMO_PRES_EMAIL = 'demo-president@umd.ksr.local';
 export const TRAINING_DEMO_MEM_EMAIL = 'demo-member@umd.ksr.local';
 export const TRAINING_DEMO_CENTER_NAME = 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชนสาธิต';
+export const TRAINING_DEMO_COMMITTEE_IDS = [
+  '00000000-0000-4000-8000-000000000101',
+  '00000000-0000-4000-8000-000000000102',
+  '00000000-0000-4000-8000-000000000103',
+  '00000000-0000-4000-8000-000000000104',
+  '00000000-0000-4000-8000-000000000105',
+  '00000000-0000-4000-8000-000000000106',
+  '00000000-0000-4000-8000-000000000107',
+  '00000000-0000-4000-8000-000000000108',
+  '00000000-0000-4000-8000-000000000109',
+];
 
-export function buildDemoCommittees(presUserId: string | null, memUserId: string | null) {
+export function buildDemoCommittees(
+  centerUuid: string | null,
+  presUserId: string | null,
+  memUserId: string | null
+) {
   const base = {
     legacy_center_key: TRAINING_DEMO_ROWKEY,
-    center_id: TRAINING_DEMO_CENTER_ID,
+    center_id: centerUuid,
     province: 'กรุงเทพมหานคร',
     district: 'จตุจักร',
     subdistrict: 'ลาดยาว',
@@ -23,15 +38,15 @@ export function buildDemoCommittees(presUserId: string | null, memUserId: string
   };
 
   return [
-    { ...base, legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: presUserId, address_no: '99/1' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_02', title: 'นาย', first_name: 'สมปอง', last_name: 'รักสงบ', committee_role: 'รองประธานคณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/2' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_03', title: 'นางสาว', first_name: 'สมหญิง', last_name: 'รักยุติธรรม', committee_role: 'คณะทำงานและเลขานุการ', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/3' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: memUserId, address_no: '99/4' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_05', title: 'นาง', first_name: 'สมศรี', last_name: 'มีเมตตา', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/5' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_06', title: 'นาย', first_name: 'สมบูรณ์', last_name: 'ร่วมใจ', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/6' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_07', title: 'นางสาว', first_name: 'สมฤทัย', last_name: 'ใฝ่ธรรม', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/7' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_08', title: 'นาย', first_name: 'สมหมาย', last_name: 'เที่ยงธรรม', committee_role: 'ที่ปรึกษา', phone: '0800000008', citizen_id: null, auth_user_id: null, address_no: '99/8' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_09', title: 'นาง', first_name: 'สมพร', last_name: 'เปี่ยมสุข', committee_role: 'ที่ปรึกษา', phone: '0800000009', citizen_id: null, auth_user_id: null, address_no: '99/9' },
+    { ...base, id: '00000000-0000-4000-8000-000000000101', legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: presUserId, address_no: '99/1' },
+    { ...base, id: '00000000-0000-4000-8000-000000000102', legacy_committee_key: 'DEMO_CMT_02', title: 'นาย', first_name: 'สมปอง', last_name: 'รักสงบ', committee_role: 'รองประธานคณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/2' },
+    { ...base, id: '00000000-0000-4000-8000-000000000103', legacy_committee_key: 'DEMO_CMT_03', title: 'นางสาว', first_name: 'สมหญิง', last_name: 'รักยุติธรรม', committee_role: 'คณะทำงานและเลขานุการ', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/3' },
+    { ...base, id: '00000000-0000-4000-8000-000000000104', legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: memUserId, address_no: '99/4' },
+    { ...base, id: '00000000-0000-4000-8000-000000000105', legacy_committee_key: 'DEMO_CMT_05', title: 'นาง', first_name: 'สมศรี', last_name: 'มีเมตตา', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/5' },
+    { ...base, id: '00000000-0000-4000-8000-000000000106', legacy_committee_key: 'DEMO_CMT_06', title: 'นาย', first_name: 'สมบูรณ์', last_name: 'ร่วมใจ', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/6' },
+    { ...base, id: '00000000-0000-4000-8000-000000000107', legacy_committee_key: 'DEMO_CMT_07', title: 'นางสาว', first_name: 'สมฤทัย', last_name: 'ใฝ่ธรรม', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/7' },
+    { ...base, id: '00000000-0000-4000-8000-000000000108', legacy_committee_key: 'DEMO_CMT_08', title: 'นาย', first_name: 'สมหมาย', last_name: 'เที่ยงธรรม', committee_role: 'ที่ปรึกษา', phone: '0800000008', citizen_id: null, auth_user_id: null, address_no: '99/8' },
+    { ...base, id: '00000000-0000-4000-8000-000000000109', legacy_committee_key: 'DEMO_CMT_09', title: 'นาง', first_name: 'สมพร', last_name: 'เปี่ยมสุข', committee_role: 'ที่ปรึกษา', phone: '0800000009', citizen_id: null, auth_user_id: null, address_no: '99/9' },
   ];
 }
 
@@ -77,10 +92,13 @@ async function ensureDemoAccount(
     phone,
   };
 
-  await admin.from('app_user_profiles').upsert(
+  const { error: upErr } = await admin.from('app_user_profiles').upsert(
     { ...row, center_code: TRAINING_DEMO_UNIT_CODE, legacy_center_key: TRAINING_DEMO_ROWKEY },
     { onConflict: 'id' }
   );
+  if (upErr) {
+    await admin.from('app_user_profiles').upsert(row, { onConflict: 'id' });
+  }
   return row;
 }
 
@@ -94,50 +112,70 @@ export async function ensureTrainingDemoCenter(
 } | null> {
   if (!isTrainingEnv() && !opts.resetVerifyState) return null;
 
-  const [centerProfile, presidentProfile, memberProfile] = await Promise.all([
+  const [centerProfile, presidentProfile, memberProfile, { data: sampleCenter }] = await Promise.all([
     ensureDemoAccount(admin, TRAINING_DEMO_LEGACY_EMAIL, TRAINING_DEMO_CENTER_NAME, '0800000000'),
     ensureDemoAccount(admin, TRAINING_DEMO_PRES_EMAIL, 'นายสมชาย ใจดี', '0800000001'),
     ensureDemoAccount(admin, TRAINING_DEMO_MEM_EMAIL, 'นายสมศักดิ์ มั่นคง', '0800000000'),
+    admin.from('mediation_centers').select('fiscal_year, type, region, status').limit(1).maybeSingle(),
   ]);
 
-  await admin.from('mediation_centers').upsert(
-    {
-      id: TRAINING_DEMO_CENTER_ID,
-      legacy_rowkey: TRAINING_DEMO_ROWKEY,
-      center_code: TRAINING_DEMO_UNIT_CODE,
-      name: TRAINING_DEMO_CENTER_NAME,
-      province: 'กรุงเทพมหานคร',
-      district: 'จตุจักร',
-      subdistrict: 'ลาดยาว',
-      postcode: '10900',
-      phone: '0800000000',
-      status: 'ดำเนินการอยู่',
-    },
-    { onConflict: 'id' }
-  );
+  let resolvedCenterId: string | null = null;
+  const { data: exCenter } = await admin
+    .from('mediation_centers')
+    .select('id')
+    .eq('center_code', TRAINING_DEMO_UNIT_CODE)
+    .limit(1)
+    .maybeSingle();
+
+  if (exCenter?.id) {
+    resolvedCenterId = exCenter.id;
+  } else {
+    const { data: insCenter } = await admin
+      .from('mediation_centers')
+      .upsert(
+        {
+          id: TRAINING_DEMO_CENTER_ID,
+          legacy_rowkey: TRAINING_DEMO_ROWKEY,
+          center_code: TRAINING_DEMO_UNIT_CODE,
+          name: TRAINING_DEMO_CENTER_NAME,
+          fiscal_year: sampleCenter?.fiscal_year || '2568',
+          type: sampleCenter?.type || 'community',
+          region: sampleCenter?.region || 'กรุงเทพมหานคร',
+          status: sampleCenter?.status || 'ขึ้นทะเบียนแล้ว',
+          province: 'กรุงเทพมหานคร',
+          district: 'จตุจักร',
+          subdistrict: 'ลาดยาว',
+          postcode: '10900',
+          phone: '0800000000',
+        },
+        { onConflict: 'id' }
+      )
+      .select('id')
+      .maybeSingle();
+    resolvedCenterId = insCenter?.id || null;
+  }
 
   const { count } = await admin
     .from('mediation_center_committees')
     .select('id', { count: 'exact', head: true })
-    .eq('center_id', TRAINING_DEMO_CENTER_ID);
+    .eq('legacy_center_key', TRAINING_DEMO_ROWKEY);
 
   if (opts.resetVerifyState || (count || 0) < 9) {
-    const rawMembers = buildDemoCommittees(presidentProfile?.id || null, memberProfile?.id || null);
-    const withTokens = rawMembers.map((m) => ({ ...m, verify_token: null, verify_token_used_at: null }));
-    const { error: e1 } = await admin
-      .from('mediation_center_committees')
-      .upsert(withTokens, { onConflict: 'legacy_committee_key' });
+    const trySeed = async (cid: string | null) => {
+      const raw = buildDemoCommittees(cid, presidentProfile?.id || null, memberProfile?.id || null);
+      const withTokens = raw.map((m) => ({ ...m, verify_token: null, verify_token_used_at: null }));
+      const r1 = await admin.from('mediation_center_committees').upsert(withTokens, { onConflict: 'id' });
+      if (!r1.error) return true;
+      const r2 = await admin.from('mediation_center_committees').upsert(raw, { onConflict: 'id' });
+      if (!r2.error) return true;
+      const basic = raw.map(({ auth_user_id: _a, ...rest }) => rest);
+      const r3 = await admin.from('mediation_center_committees').upsert(basic, { onConflict: 'id' });
+      return !r3.error;
+    };
 
-    if (e1) {
-      const { error: e2 } = await admin
-        .from('mediation_center_committees')
-        .upsert(rawMembers, { onConflict: 'legacy_committee_key' });
-      if (e2) {
-        const basicMembers = rawMembers.map(({ auth_user_id: _a, ...rest }) => rest);
-        await admin
-          .from('mediation_center_committees')
-          .upsert(basicMembers, { onConflict: 'legacy_committee_key' });
-      }
+    const ok = await trySeed(resolvedCenterId);
+    if (!ok && resolvedCenterId !== null) {
+      await trySeed(null);
     }
   }
 

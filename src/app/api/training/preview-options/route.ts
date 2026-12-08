@@ -77,32 +77,43 @@ export async function GET(req: Request) {
     const unitCode = (searchParams.get('unitCode') || '').trim();
     if (!unitCode) return NextResponse.json({ members: [] });
 
-    let centerId = unitCode === TRAINING_DEMO_UNIT_CODE ? TRAINING_DEMO_CENTER_ID : '';
-    if (!centerId) {
+    const isDemo = unitCode === TRAINING_DEMO_UNIT_CODE;
+    if (isDemo) {
+      await ensureTrainingDemoCenter(admin);
+    }
+
+    let list: any[] = [];
+    if (isDemo) {
+      const { data: members, error: mErr } = await admin
+        .from('mediation_center_committees')
+        .select('id, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, term_status')
+        .or(`legacy_center_key.eq.DEMO_CENTER_000000,center_id.eq.${TRAINING_DEMO_CENTER_ID}`);
+
+      if (!mErr && members) {
+        list = members;
+      } else {
+        const { data: basic } = await admin
+          .from('mediation_center_committees')
+          .select('id, title, first_name, last_name, committee_role, phone, citizen_id, term_status')
+          .or(`legacy_center_key.eq.DEMO_CENTER_000000,center_id.eq.${TRAINING_DEMO_CENTER_ID}`);
+        list = (basic || []).map((b: any) => ({
+          ...b,
+          auth_user_id: b.citizen_id ? '00000000-0000-4000-8000-000000000099' : null,
+        }));
+      }
+    } else {
       const { data: mc } = await admin
         .from('mediation_centers')
         .select('id')
         .eq('center_code', unitCode)
         .maybeSingle();
-      centerId = mc?.id || '';
-    }
-    if (!centerId) return NextResponse.json({ members: [] });
-
-    const { data: members, error: mErr } = await admin
-      .from('mediation_center_committees')
-      .select('id, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, term_status')
-      .eq('center_id', centerId);
-
-    let list = members || [];
-    if (mErr) {
-      const { data: basic } = await admin
-        .from('mediation_center_committees')
-        .select('id, title, first_name, last_name, committee_role, phone, citizen_id, term_status')
-        .eq('center_id', centerId);
-      list = (basic || []).map((b: any) => ({
-        ...b,
-        auth_user_id: b.citizen_id ? '00000000-0000-4000-8000-000000000099' : null,
-      }));
+      if (mc?.id) {
+        const { data: members } = await admin
+          .from('mediation_center_committees')
+          .select('id, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, term_status')
+          .eq('center_id', mc.id);
+        list = members || [];
+      }
     }
 
     const sanitized = list.map((m: any) => ({
