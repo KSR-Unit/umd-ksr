@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { Search, RefreshCw, CheckCircle2, AlertTriangle, Clock, Download } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useAuth } from '@/context/AuthContext';
 import { fetchCenterTrackingList } from '@/services/trackingService';
@@ -23,6 +23,7 @@ export default function TrackingPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [centers, setCenters] = useState<CenterTrackingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   const currentYearBE = new Date().getFullYear() + 543;
   const yearOptions = Array.from({ length: 4 }, (_, i) => String(currentYearBE - i));
@@ -96,6 +97,46 @@ export default function TrackingPage() {
     });
   }, [scoped, statusFilter, searchTerm]);
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/tracking/ems-breakdown?month=${month}&year=${year}`);
+      const json = await res.json();
+      const breakdown: Record<string, { success: number; fail: number }> = json.breakdown || {};
+
+      const statusLabel = (s: CenterTrackingItem['status']) =>
+        s === 'green' ? 'ส่งรายงานแล้ว' : s === 'yellow' ? 'ไม่มีผลงาน' : 'ยังไม่รายงาน';
+      const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+      const headers = [
+        'ลำดับ', 'รหัสศูนย์', 'ชื่อศูนย์', 'จังหวัด', 'อำเภอ/เขต', 'ตำบล/แขวง',
+        'เบอร์โทรศัพท์', 'สถานะการส่งรายงาน', 'จำนวนรายงานรวม',
+        'คดีตกลงกันได้ (เรื่อง)', 'คดีตกลงกันไม่ได้ (เรื่อง)',
+      ];
+      const rows = filtered.map((c, idx) => {
+        const b = breakdown[c.id] || { success: 0, fail: 0 };
+        return [
+          idx + 1, c.unit_code, c.name, c.province, c.district, c.subdistrict,
+          c.phone, statusLabel(c.status), c.reportCount, b.success, b.fail,
+        ].map(esc).join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `รายงานติดตามศูนย์_${THAI_MONTHS[parseInt(month, 10) - 1]}_${year}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('ส่งออกไฟล์ Excel / CSV เรียบร้อยแล้ว');
+    } catch {
+      toast('ส่งออกข้อมูลไม่สำเร็จ', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (!profile || profile.role === 'user') {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm font-semibold text-red-800">
@@ -111,10 +152,16 @@ export default function TrackingPage() {
           <h1 className="text-2xl font-bold text-slate-900">ติดตามการส่งรายงานประจำเดือน</h1>
           <p className="text-sm text-slate-600">ประจำเดือน{THAI_MONTHS[parseInt(month, 10) - 1]} {year}</p>
         </div>
-        <button type="button" onClick={loadTracking} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          <span>รีเฟรชข้อมูล</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleExportCsv} disabled={exporting || loading} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{exporting ? 'กำลังส่งออก...' : 'ส่งออก Excel / CSV'}</span>
+          </button>
+          <button type="button" onClick={loadTracking} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <span>รีเฟรชข้อมูล</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
