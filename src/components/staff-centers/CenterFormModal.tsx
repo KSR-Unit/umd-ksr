@@ -21,6 +21,8 @@ interface GeoRow {
   district: string;
   subdistrict: string;
   postcode: string | null;
+  center_code?: string | null;
+  province_abbr?: string | null;
 }
 
 export function CenterFormModal({
@@ -96,6 +98,25 @@ export function CenterFormModal({
     if (form.postcode && !list.includes(form.postcode)) list.unshift(form.postcode);
     return list;
   }, [geoRows, form.district, form.subdistrict, form.postcode]);
+
+  // คำนวณรหัสศูนย์อัตโนมัติ (ศกช.[ย่อจังหวัด] [อำเภอ 2][ตำบล 2][ลำดับ 2]) เมื่อเลือกพื้นที่ครบ
+  useEffect(() => {
+    if (!open || editing || !form.province || !form.district || !form.subdistrict) return;
+    const matched = geoRows.filter(
+      (r) => r.district === form.district && r.subdistrict === form.subdistrict && r.center_code
+    );
+    if (matched.length === 0) return;
+
+    const parsed = matched
+      .map((r) => String(r.center_code || '').trim().match(/^(ศกช\.\S+\s+\d{4})(\d{2})$/))
+      .filter(Boolean) as RegExpMatchArray[];
+    if (parsed.length === 0) return;
+
+    const prefix = parsed[0][1];
+    const maxSeq = Math.max(...parsed.map((m) => parseInt(m[2], 10) || 0));
+    const nextSeq = String(maxSeq + 1).padStart(2, '0');
+    setForm((p) => ({ ...p, center_code: `${prefix}${nextSeq}` }));
+  }, [open, editing, form.province, form.district, form.subdistrict, geoRows]);
 
   const orgOptions = useMemo(() => {
     const matched = VENUE_CATEGORIES.find((c) => c.venueType === form.venue_type);
@@ -217,21 +238,21 @@ export function CenterFormModal({
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
-            <label htmlFor="mc-sub" className="block text-xs font-semibold text-slate-800">ตำบล/แขวง</label>
-            <input id="mc-sub" list="mc-sub-list" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <datalist id="mc-sub-list">{subdistricts.map((s) => <option key={s} value={s} />)}</datalist>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="mc-dist" className="block text-xs font-semibold text-slate-800">อำเภอ/เขต</label>
-            <input id="mc-dist" list="mc-dist-list" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <datalist id="mc-dist-list">{districts.map((d) => <option key={d} value={d} />)}</datalist>
-          </div>
-          <div className="space-y-1">
             <label htmlFor="mc-prov" className="block text-xs font-semibold text-slate-800">จังหวัด <span className="text-red-600">*</span></label>
             <select id="mc-prov" required value={form.province || ''} onChange={(e) => setForm((p) => ({ ...p, province: e.target.value, district: '', subdistrict: '', postcode: '' }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
               <option value="">-- เลือกจังหวัด --</option>
               {THAI_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-dist" className="block text-xs font-semibold text-slate-800">อำเภอ/เขต</label>
+            <input id="mc-dist" list="mc-dist-list" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value, subdistrict: '', postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <datalist id="mc-dist-list">{districts.map((d) => <option key={d} value={d} />)}</datalist>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-sub" className="block text-xs font-semibold text-slate-800">ตำบล/แขวง</label>
+            <input id="mc-sub" list="mc-sub-list" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value, postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <datalist id="mc-sub-list">{subdistricts.map((s) => <option key={s} value={s} />)}</datalist>
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>

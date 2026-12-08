@@ -41,7 +41,7 @@ export async function GET(req: Request) {
 
     const { data: geoRows } = await admin
       .from('mediation_centers')
-      .select('district, subdistrict, postcode')
+      .select('district, subdistrict, postcode, center_code, province_abbr')
       .eq('province', province)
       .limit(1500);
 
