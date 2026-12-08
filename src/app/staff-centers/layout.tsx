@@ -46,9 +46,9 @@ export default function StaffCentersLayout({ children }: { children: React.React
   };
 
   return (
-    <div className="flex min-h-dvh bg-slate-50 text-slate-900">
+    <div className="flex min-h-dvh flex-1 bg-slate-50 text-slate-900 lg:min-h-0 lg:overflow-hidden">
       <DesktopSidebar profile={profile} onOpenProfile={() => setProfileModalOpen(true)} onSignOut={handleSignOut} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 lg:hidden">
