@@ -161,26 +161,29 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
-      {tab === 'assessments' && (
+      {tab === 'assessments' && (() => {
+        const hasEstablishmentScore = assessments.some((a) => a.assessment_type === 'establishment');
+        const isRegistered = center.status !== 'รอตรวจตั้ง' && !terminated;
+        const canAnnual = hasEstablishmentScore && isRegistered;
+        const btnType: 'establishment' | 'annual' = canAnnual ? 'annual' : 'establishment';
+        return (
         <div className="space-y-3">
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              {canAnnual
+                ? 'ศูนย์ได้รับการขึ้นทะเบียนและมีผลตรวจตั้งแล้ว พร้อมประเมินมาตรฐานประจำปี'
+                : 'ต้องมีผลประเมินตรวจตั้งและได้รับการอนุมัติขึ้นทะเบียนแล้ว จึงจะประเมินประจำปีได้'}
+            </p>
             <button
               type="button"
-              onClick={() => { setAssDefaultType('establishment'); setAssModalOpen(true); }}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>ประเมินตรวจตั้ง (8 ตัวชี้วัด)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAssDefaultType('annual'); setAssModalOpen(true); }}
+              onClick={() => { setAssDefaultType(btnType); setAssModalOpen(true); }}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>ประเมินประจำปี (28 ตัวชี้วัด)</span>
+              <span>{canAnnual ? 'ประเมินประจำปี (28 ตัวชี้วัด)' : 'ประเมินตรวจตั้ง (8 ตัวชี้วัด)'}</span>
             </button>
           </div>
           {assessments.length === 0 ? (
@@ -201,7 +204,8 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {tab === 'account' && <CenterAccountCard center={center} account={account} onUpdated={loadDetail} />}
 

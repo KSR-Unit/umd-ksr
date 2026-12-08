@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Save, Loader2, AlertCircle } from 'lucide-react';
 import { COMMITTEE_ROLE_OPTIONS } from '@/config/centerStandards';
+import { THAI_PROVINCES } from '@/config/provinces';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 
@@ -212,6 +213,15 @@ export function CommitteeFormModal({
           <input aria-label="หมู่ที่" placeholder="หมู่ที่" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <input aria-label="ตรอก/ซอย/ถนน" placeholder="ตรอก/ซอย/ถนน" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <input aria-label="รหัสไปรษณีย์" maxLength={5} inputMode="numeric" placeholder="รหัสไปรษณีย์" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <input aria-label="ตำบล/แขวง" placeholder="ตำบล/แขวง" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="อำเภอ/เขต" placeholder="อำเภอ/เขต" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <select aria-label="จังหวัด" value={form.province || ''} onChange={(e) => setForm((p) => ({ ...p, province: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">-- เลือกจังหวัด --</option>
+            {THAI_PROVINCES.map((prov) => <option key={prov} value={prov}>{prov}</option>)}
+          </select>
         </div>
 
         <div className="space-y-1">
