@@ -58,7 +58,7 @@ async function loadDashboardSummaryFromDb(
   const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const targetMonth = filterMonth ? parseInt(filterMonth, 10) : prevMonthDate.getMonth() + 1;
   const targetYear = filterYearBE ? parseInt(filterYearBE, 10) : prevMonthDate.getFullYear() + 543;
-  const isGracePeriod = !filterMonth && !filterYearBE && now.getDate() < 3;
+  const isGracePeriod = false;
   const range = buildDateRange(filterMonth, filterYearBE);
 
   const fetchRecent = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
