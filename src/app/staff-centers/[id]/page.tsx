@@ -2,8 +2,9 @@
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Pencil, Plus, MapPin, Phone, UserCheck, FileCheck2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, MapPin, Phone, UserCheck, FileCheck2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { checkCenterReadiness } from '@/config/centerStandards';
 import type { CenterAssessment, CenterCommittee, LinkedCenterAccount, MasterCenter } from '@/types/staffCenters';
 import {
   fetchMasterCenterDetail,
@@ -34,6 +35,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
   const [commModalOpen, setCommModalOpen] = useState(false);
   const [editingComm, setEditingComm] = useState<CenterCommittee | null>(null);
   const [assModalOpen, setAssModalOpen] = useState(false);
+  const [assDefaultType, setAssDefaultType] = useState<'establishment' | 'annual'>('establishment');
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -58,6 +60,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
   if (loading || !center) return <RlpdLoadingIndicator message="กำลังเปิดแฟ้มข้อมูลศูนย์ไกล่เกลี่ย..." />;
 
   const terminated = Boolean(center.termination_order_no?.trim());
+  const readiness = checkCenterReadiness(center, committees);
 
   return (
     <div className="space-y-5">
@@ -80,6 +83,42 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
           <Pencil className="h-4 w-4 text-blue-600" aria-hidden="true" />
           <span>แก้ไขข้อมูล / คำสั่ง</span>
         </button>
+      </div>
+
+      <div className={`rounded-2xl border p-4 ${readiness.isReady ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            {readiness.isReady ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="h-5 w-5 text-amber-600" aria-hidden="true" />
+            )}
+            <span>การตรวจสอบความถูกต้องของศูนย์ก่อนประเมินมาตรฐาน</span>
+          </div>
+          <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${readiness.isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+            {readiness.isReady ? 'ข้อมูลครบถ้วน พร้อมตรวจประเมิน' : 'กรุณาตรวจสอบข้อมูลให้ครบถ้วน'}
+          </span>
+        </div>
+        <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+          <div className="rounded-xl bg-white/80 px-3 py-2">
+            <strong>1. ที่ตั้งศูนย์:</strong>{' '}
+            <span className={readiness.hasAddress ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+              {readiness.hasAddress ? 'ครบถ้วน' : 'ยังไม่ครบ (จังหวัด/อำเภอ/ตำบล)'}
+            </span>
+          </div>
+          <div className="rounded-xl bg-white/80 px-3 py-2">
+            <strong>2. โควตาคณะทำงาน:</strong>{' '}
+            <span className={readiness.withinQuota ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+              {readiness.activeCount} / 15 คน (ไม่นับที่ปรึกษา)
+            </span>
+          </div>
+          <div className="rounded-xl bg-white/80 px-3 py-2">
+            <strong>3. องค์ประกอบ 5 ตำแหน่ง:</strong>{' '}
+            <span className={readiness.hasAll5Roles ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+              {readiness.hasAll5Roles ? 'ครบทั้ง 5 ตำแหน่ง' : `ยังขาด ${readiness.missingRoles.join(', ')}`}
+            </span>
+          </div>
+        </div>
       </div>
 
       <div role="tablist" aria-label="หมวดแฟ้มข้อมูลศูนย์" className="tablist-scroller border-b border-slate-200">
@@ -126,8 +165,23 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
 
       {tab === 'assessments' && (
         <div className="space-y-3">
-          <div className="flex justify-end">
-            <button type="button" onClick={() => setAssModalOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"><Plus className="h-4 w-4" aria-hidden="true" /><span>บันทึกผลประเมินใหม่</span></button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => { setAssDefaultType('establishment'); setAssModalOpen(true); }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>ประเมินตรวจตั้ง (8 ตัวชี้วัด)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAssDefaultType('annual'); setAssModalOpen(true); }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>ประเมินประจำปี (28 ตัวชี้วัด)</span>
+            </button>
           </div>
           {assessments.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500"><FileCheck2 className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" /><p className="mt-2">ยังไม่มีประวัติการตรวจประเมิน</p></div>
@@ -152,8 +206,8 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
       {tab === 'account' && <CenterAccountCard center={center} account={account} onUpdated={loadDetail} />}
 
       <CenterFormModal open={editCenterOpen} onClose={() => setEditCenterOpen(false)} editing={center} userId={profile.id} onSave={async (p, cid) => { await saveMasterCenter(p, cid); toast('บันทึกข้อมูลศูนย์เรียบร้อยแล้ว'); loadDetail(); }} />
-      <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); loadDetail(); }} />
-      <AssessmentFormModal open={assModalOpen} onClose={() => setAssModalOpen(false)} center={center} defaultType="annual" onSave={async (p) => { await saveCenterAssessment(p); toast('บันทึกผลการประเมินเรียบร้อยแล้ว'); loadDetail(); }} />
+      <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} activeQuotaCount={readiness.activeCount} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); loadDetail(); }} />
+      <AssessmentFormModal open={assModalOpen} onClose={() => setAssModalOpen(false)} center={center} defaultType={assDefaultType} onSave={async (p) => { await saveCenterAssessment(p); toast('บันทึกผลการประเมินเรียบร้อยแล้ว'); loadDetail(); }} />
     </div>
   );
 }

@@ -89,6 +89,7 @@ export interface CenterAssessment {
   fiscal_year: string | null;
   assessment_result: string | null;
   grade_tier: string | null;
+  raw_data?: Record<string, any> | null;
   created_at: string;
 }
 

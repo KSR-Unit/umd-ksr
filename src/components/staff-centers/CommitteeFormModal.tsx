@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Save, Loader2 } from 'lucide-react';
+import { Save, Loader2, AlertCircle } from 'lucide-react';
+import { COMMITTEE_ROLE_OPTIONS } from '@/config/centerStandards';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 
@@ -10,15 +11,25 @@ interface CommitteeFormModalProps {
   onClose: () => void;
   center: MasterCenter;
   editing: CenterCommittee | null;
+  activeQuotaCount?: number;
   onSave: (payload: Partial<CenterCommittee>, id?: string) => Promise<void>;
 }
 
-export function CommitteeFormModal({ open, onClose, center, editing, onSave }: CommitteeFormModalProps) {
+export function CommitteeFormModal({
+  open,
+  onClose,
+  center,
+  editing,
+  activeQuotaCount = 0,
+  onSave,
+}: CommitteeFormModalProps) {
   const [form, setForm] = useState<Partial<CenterCommittee>>({});
+  const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setErrorMsg('');
     if (editing) {
       setForm({ ...editing });
     } else {
@@ -50,18 +61,61 @@ export function CommitteeFormModal({ open, onClose, center, editing, onSave }: C
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
     setSaving(true);
     try {
-      await onSave(form, editing?.id);
+      const valRes = await fetch('/api/staff-centers/validate-committee', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          centerId: center.id,
+          legacyCenterKey: center.legacy_rowkey,
+          editingId: editing?.id,
+          committeeRole: form.committee_role,
+          termStatus: form.term_status,
+          citizenId: form.citizen_id,
+        }),
+      });
+      const valJson = await valRes.json();
+      if (!valRes.ok) {
+        setErrorMsg(valJson.error || 'ข้อมูลไม่ผ่านเกณฑ์การตรวจสอบ');
+        return;
+      }
+
+      const cleanCid = (form.citizen_id || '').replace(/\D/g, '');
+      const cleanPhone = (form.phone || '').replace(/\D/g, '');
+      await onSave(
+        {
+          ...form,
+          citizen_id: cleanCid || null,
+          phone: cleanPhone || null,
+        },
+        editing?.id
+      );
       onClose();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <ModalDialog open={open} onClose={onClose} title={editing ? 'แก้ไขข้อมูลคณะทำงาน' : 'เพิ่มคณะทำงานประจำศูนย์'} subtitle={center.name} maxWidthClass="max-w-xl">
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title={editing ? 'แก้ไขข้อมูลคณะทำงาน' : 'เพิ่มคณะทำงานประจำศูนย์'}
+      subtitle={`${center.name} • โควตาปัจจุบัน ${activeQuotaCount} / 15 คน (ไม่นับรวมที่ปรึกษา)`}
+      maxWidthClass="max-w-xl"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="cm-title" className="block text-sm font-semibold text-slate-800">คำนำหน้า</label>
@@ -79,12 +133,30 @@ export function CommitteeFormModal({ open, onClose, center, editing, onSave }: C
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <label htmlFor="cm-cid" className="block text-sm font-semibold text-slate-800">เลขประจำตัวประชาชน</label>
-            <input id="cm-cid" inputMode="numeric" maxLength={17} value={form.citizen_id || ''} onChange={(e) => setForm((p) => ({ ...p, citizen_id: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <label htmlFor="cm-cid" className="block text-sm font-semibold text-slate-800">เลขประจำตัวประชาชน 13 หลัก</label>
+            <input
+              id="cm-cid"
+              inputMode="numeric"
+              maxLength={13}
+              placeholder="ตัวเลข 13 หลัก"
+              value={form.citizen_id || ''}
+              onChange={(e) => setForm((p) => ({ ...p, citizen_id: e.target.value.replace(/\D/g, '') }))}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base"
+            />
           </div>
           <div className="space-y-1">
-            <label htmlFor="cm-ph" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์</label>
-            <input id="cm-ph" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <label htmlFor="cm-ph" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์มือถือ (10 หลัก)</label>
+            <input
+              id="cm-ph"
+              type="tel"
+              maxLength={10}
+              pattern="0[0-9]{9}"
+              placeholder="เช่น 0812345678"
+              inputMode="tel"
+              value={form.phone || ''}
+              onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value.replace(/\D/g, '') }))}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base"
+            />
           </div>
         </div>
 
@@ -92,12 +164,14 @@ export function CommitteeFormModal({ open, onClose, center, editing, onSave }: C
           <div className="space-y-1">
             <label htmlFor="cm-role" className="block text-sm font-semibold text-slate-800">ตำแหน่งในคณะทำงาน</label>
             <select id="cm-role" value={form.committee_role || 'คณะทำงาน'} onChange={(e) => setForm((p) => ({ ...p, committee_role: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base">
-              <option value="ประธานคณะทำงาน">ประธานคณะทำงาน</option>
-              <option value="รองประธานคณะทำงาน">รองประธานคณะทำงาน</option>
-              <option value="คณะทำงาน">คณะทำงาน</option>
-              <option value="เลขานุการ">เลขานุการ</option>
-              <option value="ผู้ช่วยเลขานุการ">ผู้ช่วยเลขานุการ</option>
+              {COMMITTEE_ROLE_OPTIONS.map((role) => (
+                <option key={role} value={role}>{role}</option>
+              ))}
+              {form.committee_role && !COMMITTEE_ROLE_OPTIONS.includes(form.committee_role as any) && (
+                <option value={form.committee_role}>{form.committee_role}</option>
+              )}
             </select>
+            <p className="text-[11px] text-slate-500">4 ตำแหน่งหลัก (ประธาน/รอง/เหรัญญิก/เลขาฯ) เป็นได้เพียงศูนย์เดียว</p>
           </div>
           <div className="space-y-1">
             <label htmlFor="cm-term" className="block text-sm font-semibold text-slate-800">สถานะวาระ</label>
@@ -118,14 +192,14 @@ export function CommitteeFormModal({ open, onClose, center, editing, onSave }: C
           <input aria-label="รุ่นที่อบรม" placeholder="รุ่นที่อบรม" value={form.training_batch || ''} onChange={(e) => setForm((p) => ({ ...p, training_batch: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           <input aria-label="เลขวุฒิบัตร" placeholder="เลขที่วุฒิบัตร" value={form.certificate_no || ''} onChange={(e) => setForm((p) => ({ ...p, certificate_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           <input aria-label="เลขคำสั่งแต่งตั้ง" placeholder="เลขคำสั่งแต่งตั้ง" value={form.order_no || ''} onChange={(e) => setForm((p) => ({ ...p, order_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-          <input aria-label="เลขคำสั่งต่อวาระ" placeholder="เลขคำสั่งต่อวาระ (ถ้ามี)" value={form.extension_order_no || ''} onChange={(e) => setForm((p) => ({ ...p, extension_order_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          <input aria-label="ปีคำสั่ง" placeholder="ปีคำสั่ง พ.ศ." value={form.order_year || ''} onChange={(e) => setForm((p) => ({ ...p, order_year: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>
 
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
-          <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
+          <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
+          <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-            <span>บันทึกคณะทำงาน</span>
+            <span>บันทึกข้อมูลคณะทำงาน</span>
           </button>
         </div>
       </form>
