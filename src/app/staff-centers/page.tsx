@@ -55,7 +55,11 @@ export default function StaffCentersPage() {
   const runSyncWithPolling = async (endpoint: string, label: string) => {
     setSyncingMsg(label);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      let { data: { session } } = await supabase.auth.getSession();
+      if (session?.refresh_token) {
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        if (refreshed.session) session = refreshed.session;
+      }
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session?.access_token || ''}` },
