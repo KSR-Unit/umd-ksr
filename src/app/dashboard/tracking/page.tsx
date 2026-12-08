@@ -92,12 +92,17 @@ export default function TrackingPage() {
   const handleExportCsv = async () => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/tracking/ems-breakdown?month=${month}&year=${year}`);
+      const effProv = profile?.role === 'subadmin' && profile.province ? profile.province : provinceFilter;
+      const params = new URLSearchParams({
+        month,
+        year,
+        province: effProv,
+        district: districtFilter,
+        status: statusFilter,
+      });
+      const res = await fetch(`/api/tracking/export-centers?${params.toString()}`);
       const json = await res.json();
-      const breakdown: Record<string, { success: number; fail: number }> = json.breakdown || {};
-
-      const statusLabel = (s: CenterTrackingItem['status']) =>
-        s === 'green' ? 'ส่งรายงานแล้ว' : s === 'yellow' ? 'ไม่มีผลงาน' : 'ยังไม่รายงาน';
+      const exportRows: any[] = json.rows || [];
       const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
       const headers = [
@@ -105,13 +110,12 @@ export default function TrackingPage() {
         'เบอร์โทรศัพท์', 'สถานะการส่งรายงาน', 'จำนวนรายงานรวม',
         'คดีตกลงกันได้ (เรื่อง)', 'คดีตกลงกันไม่ได้ (เรื่อง)',
       ];
-      const rows = filtered.map((c, idx) => {
-        const b = breakdown[c.id] || { success: 0, fail: 0 };
-        return [
-          idx + 1, c.unit_code, c.name, c.province, c.district, c.subdistrict,
-          c.phone, statusLabel(c.status), c.reportCount, b.success, b.fail,
-        ].map(esc).join(',');
-      });
+      const rows = exportRows.map((c, idx) =>
+        [
+          idx + 1, c.center_code, c.name, c.province, c.district, c.subdistrict,
+          c.phone, c.statusLabel, c.reportCount, c.successCount, c.failCount,
+        ].map(esc).join(',')
+      );
 
       const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
