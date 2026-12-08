@@ -29,7 +29,7 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
   const badge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
 
   return (
-    <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+    <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex lg:h-full lg:min-h-0">
       <div className="flex h-18 items-center gap-3 border-b border-slate-100 px-5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
           <img
@@ -71,7 +71,7 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
         </div>
       )}
 
-      <nav aria-label="เมนูหลัก" className="space-y-5 px-4 py-5">
+      <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {sections.map((section) => {
           const visibleItems = section.items.filter(
             (it) => !it.adminOrSubadminOnly || canSeeAdmin
