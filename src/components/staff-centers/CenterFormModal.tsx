@@ -115,6 +115,25 @@ export function CenterFormModal({
           </select>
         </div>
 
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="space-y-1">
+            <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">ที่ตั้งเลขที่</label>
+            <input id="mc-addr" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่ที่</label>
+            <input id="mc-moo" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย/ถนน</label>
+            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>
+            <input id="mc-post" maxLength={5} inputMode="numeric" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="mc-prov" className="block text-sm font-semibold text-slate-800">จังหวัด <span className="text-red-600">*</span></label>
@@ -162,7 +181,26 @@ export function CenterFormModal({
 
         <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 space-y-3">
           <p className="text-xs font-bold text-rose-800">กรณีคำสั่งยุบ / ยกเลิกศูนย์ (เว้นว่างหากยังเปิดใช้งาน)</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="space-y-1">
+            <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">ที่ตั้งเลขที่</label>
+            <input id="mc-addr" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่ที่</label>
+            <input id="mc-moo" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย/ถนน</label>
+            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>
+            <input id="mc-post" maxLength={5} inputMode="numeric" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input aria-label="เลขคำสั่งยุติ" placeholder="เลขคำสั่งยุติ" value={form.termination_order_no || ''} onChange={(e) => setForm((p) => ({ ...p, termination_order_no: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />
             <input aria-label="ปีคำสั่งยุติ" placeholder="ปี พ.ศ." value={form.termination_order_year || ''} onChange={(e) => setForm((p) => ({ ...p, termination_order_year: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />
             <input aria-label="วันที่ยุติ" placeholder="วันที่คำสั่งยุติ" value={form.termination_date || ''} onChange={(e) => setForm((p) => ({ ...p, termination_date: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />

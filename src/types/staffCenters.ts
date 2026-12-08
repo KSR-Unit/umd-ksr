@@ -52,6 +52,12 @@ export interface CenterCommittee {
   title: string | null;
   first_name: string;
   last_name: string;
+  ethnicity?: string | null;
+  nationality?: string | null;
+  address_no?: string | null;
+  moo?: string | null;
+  road_soi?: string | null;
+  postcode?: string | null;
   province: string | null;
   district: string | null;
   subdistrict: string | null;

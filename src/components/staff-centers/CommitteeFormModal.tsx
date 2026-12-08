@@ -44,11 +44,21 @@ export function CommitteeFormModal({
         last_name: '',
         citizen_id: '',
         phone: '',
+        email: '',
+        ethnicity: 'ไทย',
+        nationality: 'ไทย',
+        address_no: '',
+        moo: '',
+        road_soi: '',
+        postcode: center.postcode || '',
+        social_position: '',
         committee_role: 'คณะทำงาน',
         term_status: 'active',
         is_establishment_applicant: false,
         is_trained_mediator: false,
         is_trained_center_committee: false,
+        is_competent: true,
+        has_no_imprisonment: true,
         training_batch: '',
         certificate_no: '',
         order_no: center.order_no || '',
@@ -182,10 +192,39 @@ export function CommitteeFormModal({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <label htmlFor="cm-eth" className="block text-xs font-semibold text-slate-800">เชื้อชาติ</label>
+            <input id="cm-eth" value={form.ethnicity || ''} onChange={(e) => setForm((p) => ({ ...p, ethnicity: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="cm-nat" className="block text-xs font-semibold text-slate-800">สัญชาติ</label>
+            <input id="cm-nat" value={form.nationality || ''} onChange={(e) => setForm((p) => ({ ...p, nationality: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="cm-email" className="block text-xs font-semibold text-slate-800">อีเมล</label>
+            <input id="cm-email" type="email" value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <input aria-label="ที่อยู่เลขที่" placeholder="ที่อยู่เลขที่" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="หมู่ที่" placeholder="หมู่ที่" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="ตรอก/ซอย/ถนน" placeholder="ตรอก/ซอย/ถนน" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="รหัสไปรษณีย์" maxLength={5} inputMode="numeric" placeholder="รหัสไปรษณีย์" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="cm-soc" className="block text-xs font-semibold text-slate-800">ตำแหน่งทางสังคม (เช่น กำนัน ผู้ใหญ่บ้าน)</label>
+          <input id="cm-soc" value={form.social_position || ''} onChange={(e) => setForm((p) => ({ ...p, social_position: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_establishment_applicant)} onChange={(e) => setForm((p) => ({ ...p, is_establishment_applicant: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผู้ร่วมยื่นคำขอจัดตั้งศูนย์</span></label>
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_trained_mediator)} onChange={(e) => setForm((p) => ({ ...p, is_trained_mediator: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผ่านการอบรมผู้ไกล่เกลี่ยตาม พ.ร.บ. 2562</span></label>
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_trained_center_committee)} onChange={(e) => setForm((p) => ({ ...p, is_trained_center_committee: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผ่านการอบรมคณะทำงานบริหารศูนย์ฯ</span></label>
+          <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={form.is_competent !== false} onChange={(e) => setForm((p) => ({ ...p, is_competent: e.target.checked }))} className="h-4 w-4 rounded" /><span>ไม่เป็นคนไร้ความสามารถ / เสมือนไร้ความสามารถ / วิกลจริต</span></label>
+          <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={form.has_no_imprisonment !== false} onChange={(e) => setForm((p) => ({ ...p, has_no_imprisonment: e.target.checked }))} className="h-4 w-4 rounded" /><span>ไม่เคยรับโทษจำคุกโดยคำพิพากษาถึงที่สุดให้จำคุก</span></label>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
