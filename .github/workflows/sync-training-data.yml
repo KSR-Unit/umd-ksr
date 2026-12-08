@@ -12,6 +12,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
+      - name: Sync Training Schema
+        env:
+          TRAINING_DATABASE_URL: ${{ secrets.TRAINING_DATABASE_URL }}
+        run: node scripts/sync-training-schema.mjs
       - name: Run seed-or-reset-training.mjs
         env:
           PROD_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

@@ -51,7 +51,7 @@ export async function GET(req: Request) {
   }
 
   if (action === 'options') {
-    const [demoProfile, { data: masterCenters }] = await Promise.all([
+    const [demoSet, { data: masterCenters }] = await Promise.all([
       ensureTrainingDemoCenter(admin),
       admin
         .from('mediation_centers')
@@ -66,8 +66,11 @@ export async function GET(req: Request) {
     }
     const provinces = [...provinceSet].sort((a, b) => a.localeCompare(b, 'th'));
 
-    const centers = demoProfile ? [{ ...demoProfile, hasCommittees: true }] : [];
-    return NextResponse.json({ centers, provinces });
+    return NextResponse.json({
+      presidentProfile: demoSet?.presidentProfile || demoSet?.centerProfile || null,
+      memberProfile: demoSet?.memberProfile || demoSet?.centerProfile || null,
+      provinces,
+    });
   }
 
   if (action === 'committees') {
@@ -85,12 +88,24 @@ export async function GET(req: Request) {
     }
     if (!centerId) return NextResponse.json({ members: [] });
 
-    const { data: members } = await admin
+    const { data: members, error: mErr } = await admin
       .from('mediation_center_committees')
       .select('id, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, term_status')
       .eq('center_id', centerId);
 
-    const sanitized = (members || []).map((m: any) => ({
+    let list = members || [];
+    if (mErr) {
+      const { data: basic } = await admin
+        .from('mediation_center_committees')
+        .select('id, title, first_name, last_name, committee_role, phone, citizen_id, term_status')
+        .eq('center_id', centerId);
+      list = (basic || []).map((b: any) => ({
+        ...b,
+        auth_user_id: b.citizen_id ? '00000000-0000-4000-8000-000000000099' : null,
+      }));
+    }
+
+    const sanitized = list.map((m: any) => ({
       ...m,
       citizen_id:
         m.citizen_id && String(m.citizen_id).replace(/\D/g, '').length === 13 ? '1000000000009' : null,
@@ -106,10 +121,11 @@ export async function GET(req: Request) {
     const endDate = searchParams.get('endDate') || '';
     const yearBE = searchParams.get('yearBE') || '';
 
+    const isDemoUser = searchParams.get('unitCode') === TRAINING_DEMO_UNIT_CODE;
     let targetUserIds: string[] | null = null;
-    if (userId) {
+    if (userId && !isDemoUser) {
       targetUserIds = [userId];
-    } else if (province) {
+    } else if (!isDemoUser && province) {
       const { data: provUsers } = await admin
         .from('app_user_profiles')
         .select('id')
@@ -128,7 +144,9 @@ export async function GET(req: Request) {
 
     const countTable = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
       let q = admin.from(table).select(selectCols).eq('status', 'Active');
-      if (targetUserIds) {
+      if (isDemoUser) {
+        q = q.eq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      } else if (targetUserIds) {
         q = q.in('user_id', targetUserIds);
       } else {
         // มุมมองแอดมินส่วนกลาง: ไม่นับข้อมูลที่กรอกซ้อมในศูนย์สาธิต

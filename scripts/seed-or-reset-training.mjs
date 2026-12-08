@@ -104,38 +104,43 @@ async function main() {
   const DEMO_CODE = 'ศกช.กท 000000';
   const DEMO_CENTER_ID = '00000000-0000-4000-8000-000000000001';
   const DEMO_ROWKEY = 'DEMO_CENTER_000000';
-  const DEMO_EMAIL = 'demo-center000000@umd.ksr.local';
-  const DEMO_NAME = 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชนสาธิต (ชุดข้อมูลฝึกอบรม)';
+  const DEMO_NAME = 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชนสาธิต';
 
-  let demoUserId = '';
-  const { data: exProf } = await trainDb.from('app_user_profiles').select('id').eq('unit_code', DEMO_CODE).maybeSingle();
-  if (exProf?.id) {
-    demoUserId = exProf.id;
-  } else {
-    const { data: created } = await trainDb.auth.admin.createUser({
-      email: DEMO_EMAIL,
-      password: 'ksr-demo-center-000000',
-      email_confirm: true,
-      user_metadata: { full_name: DEMO_NAME, unit_code: DEMO_CODE, role: 'user' },
-    });
-    demoUserId = created?.user?.id || '';
-    if (!demoUserId) {
-      const { data: listRes } = await trainDb.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      demoUserId = listRes?.users?.find((u) => u.email?.toLowerCase() === DEMO_EMAIL)?.id || '';
+  const ensureDemoUser = async (email, displayName, phone) => {
+    const { data: ex } = await trainDb.from('app_user_profiles').select('id').ilike('email', email).maybeSingle();
+    let uid = ex?.id || '';
+    if (!uid) {
+      const { data: created } = await trainDb.auth.admin.createUser({
+        email, password: '123456', email_confirm: true,
+        user_metadata: { full_name: displayName, unit_code: DEMO_CODE, role: 'user' },
+      });
+      uid = created?.user?.id || '';
+      if (!uid) {
+        const { data: listRes } = await trainDb.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        uid = listRes?.users?.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.id || '';
+      }
     }
-  }
+    if (uid) {
+      await trainDb.from('app_user_profiles').upsert({
+        id: uid, unit_code: DEMO_CODE, center_code: DEMO_CODE, legacy_center_key: DEMO_ROWKEY,
+        email, role: 'user', status: 'เปิด', name: displayName,
+        province: 'กรุงเทพมหานคร', district: 'จตุจักร', subdistrict: 'ลาดยาว', phone,
+      }, { onConflict: 'id' });
+    }
+    return uid;
+  };
 
-  if (demoUserId) {
-    await trainDb.from('app_user_profiles').upsert({
-      id: demoUserId, unit_code: DEMO_CODE, center_code: DEMO_CODE, legacy_center_key: DEMO_ROWKEY,
-      email: DEMO_EMAIL, role: 'user', status: 'เปิด', name: DEMO_NAME,
-      province: 'กรุงเทพมหานคร', district: 'จตุจักร', subdistrict: 'ลาดยาว', phone: '0800000000',
-    }, { onConflict: 'id' });
+  const [centerUid, presUid, memUid] = await Promise.all([
+    ensureDemoUser('center000000@skc.com', DEMO_NAME, '0800000000'),
+    ensureDemoUser('demo-president@umd.ksr.local', 'นายสมชาย ใจดี', '0800000001'),
+    ensureDemoUser('demo-member@umd.ksr.local', 'นายสมศักดิ์ มั่นคง', '0800000000'),
+  ]);
 
+  if (presUid || centerUid) {
     await trainDb.from('mediation_centers').upsert({
       id: DEMO_CENTER_ID, legacy_rowkey: DEMO_ROWKEY, center_code: DEMO_CODE, name: DEMO_NAME,
       province: 'กรุงเทพมหานคร', district: 'จตุจักร', subdistrict: 'ลาดยาว',
-      zip_code: '10900', phone: '0800000000', status: 'ดำเนินการอยู่',
+      postcode: '10900', phone: '0800000000', status: 'ดำเนินการอยู่',
     }, { onConflict: 'id' });
 
     const base = {
@@ -144,10 +149,10 @@ async function main() {
       term_status: 'active', is_trained_center_committee: true, verify_token: null, verify_token_used_at: null,
     };
     const demoMembers = [
-      { ...base, legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: demoUserId, address_no: '99/1' },
+      { ...base, legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: presUid || null, address_no: '99/1' },
       { ...base, legacy_committee_key: 'DEMO_CMT_02', title: 'นาย', first_name: 'สมปอง', last_name: 'รักสงบ', committee_role: 'รองประธานคณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/2' },
       { ...base, legacy_committee_key: 'DEMO_CMT_03', title: 'นางสาว', first_name: 'สมหญิง', last_name: 'รักยุติธรรม', committee_role: 'คณะทำงานและเลขานุการ', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/3' },
-      { ...base, legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: demoUserId, address_no: '99/4' },
+      { ...base, legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: memUid || null, address_no: '99/4' },
       { ...base, legacy_committee_key: 'DEMO_CMT_05', title: 'นาง', first_name: 'สมศรี', last_name: 'มีเมตตา', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/5' },
       { ...base, legacy_committee_key: 'DEMO_CMT_06', title: 'นาย', first_name: 'สมบูรณ์', last_name: 'ร่วมใจ', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/6' },
       { ...base, legacy_committee_key: 'DEMO_CMT_07', title: 'นางสาว', first_name: 'สมฤทัย', last_name: 'ใฝ่ธรรม', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/7' },
@@ -157,8 +162,8 @@ async function main() {
     await upsertChunks('mediation_center_committees', demoMembers, 'legacy_committee_key');
 
     await trainDb.from('mediation_center_grades').upsert([
-      { user_id: demoUserId, unit_code: DEMO_CODE, year: '2568', grade: 'A', score: 88 },
-      { user_id: demoUserId, unit_code: DEMO_CODE, year: '2569', grade: 'A', score: 88 },
+      { user_id: presUid || centerUid, unit_code: DEMO_CODE, year: '2568', grade: 'A', score: 88 },
+      { user_id: presUid || centerUid, unit_code: DEMO_CODE, year: '2569', grade: 'A', score: 88 },
     ], { onConflict: 'unit_code,year' });
     console.log(`  ✓ เตรียมศูนย์สาธิตถาวร (${DEMO_CODE}) และคณะทำงานสมมติ 9 ท่านเรียบร้อยแล้ว`);
   }

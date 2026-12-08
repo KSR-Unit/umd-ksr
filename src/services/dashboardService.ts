@@ -68,7 +68,11 @@ async function loadDashboardSummaryFromDb(
     const cols = useProvJoin ? `${selectCols}, app_user_profiles!inner(province)` : selectCols;
     let q = supabase.from(table).select(cols).eq('status', 'Active');
     if (profile.role === 'user') {
-      q = q.eq('user_id', profile.id);
+      if (isTrainingEnv() && profile.unit_code === TRAINING_DEMO_UNIT_CODE) {
+        q = q.eq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      } else {
+        q = q.eq('user_id', profile.id);
+      }
     } else {
       if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       if (useProvJoin) q = q.eq('app_user_profiles.province', profile.province);
@@ -85,6 +89,7 @@ async function loadDashboardSummaryFromDb(
       const params = new URLSearchParams({
         action: 'summary',
         userId: profile.role === 'user' ? profile.id : '',
+        unitCode: profile.unit_code || '',
         province: profile.role === 'subadmin' ? profile.province || '' : '',
         startDate: range?.start || '',
         endDate: range?.end || '',

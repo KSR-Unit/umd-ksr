@@ -39,8 +39,11 @@ export default function MeetingsPage() {
         .select('*, app_user_profiles(name, province)', { count: 'exact' })
         .eq('status', 'Active');
 
-      if (profile.role === 'user') q = q.eq('user_id', profile.id);
-      else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      if (profile.role === 'user') {
+        q = isTrainingEnv() && profile.unit_code === TRAINING_DEMO_UNIT_CODE
+          ? q.eq('unit_code', TRAINING_DEMO_UNIT_CODE)
+          : q.eq('user_id', profile.id);
+      } else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       const term = searchTerm.trim();
       if (term) {
         q = q.or(`meeting_name.ilike.%${term}%,location.ilike.%${term}%,summary.ilike.%${term}%`);

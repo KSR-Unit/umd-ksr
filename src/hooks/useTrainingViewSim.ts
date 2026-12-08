@@ -22,7 +22,7 @@ export interface TrainingViewSimController {
   resetToAdmin: () => void;
 }
 
-const STORAGE_KEY = 'umd_training_view_sim_v2';
+const STORAGE_KEY = 'umd_training_view_sim_v3';
 
 export function useTrainingViewSim(realProfile: UserProfile | null): {
   effectiveProfile: UserProfile | null;
@@ -30,12 +30,11 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
 } {
   const enabled = Boolean(isTrainingEnv() && realProfile?.role === 'admin');
   const [mode, setModeState] = useState<TrainingViewMode>('admin');
-  const [centers, setCenters] = useState<PreviewCenterOption[]>([]);
+  const [presidentProfile, setPresidentProfile] = useState<UserProfile | null>(null);
+  const [memberProfile, setMemberProfile] = useState<UserProfile | null>(null);
   const [provinces, setProvinces] = useState<string[]>([]);
-  const [selectedCenterId, setCenterIdState] = useState<string>('');
   const [selectedProvince, setProvinceState] = useState<string>('');
 
-  // โหลดสถานะที่เลือกค้างไว้ใน sessionStorage
   useEffect(() => {
     if (!enabled) return;
     try {
@@ -43,26 +42,21 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.mode) setModeState(parsed.mode);
-        if (parsed.centerId) setCenterIdState(parsed.centerId);
         if (parsed.province) setProvinceState(parsed.province);
       }
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [enabled]);
 
-  const persist = useCallback((nextMode: TrainingViewMode, nextCenterId: string, nextProv: string) => {
+  const persist = useCallback((nextMode: TrainingViewMode, nextProv: string) => {
     try {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ mode: nextMode, centerId: nextCenterId, province: nextProv })
-      );
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: nextMode, province: nextProv }));
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, []);
 
-  // โหลดรายชื่อศูนย์และจังหวัดจริงในฐานข้อมูลฝึกอบรม
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -75,15 +69,13 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
         if (!res.ok) return;
         const json = await res.json();
         if (!active) return;
-        const loadedCenters: PreviewCenterOption[] = json.centers || [];
+        setPresidentProfile(json.presidentProfile || null);
+        setMemberProfile(json.memberProfile || null);
         const loadedProvinces: string[] = json.provinces || [];
-        setCenters(loadedCenters);
         setProvinces(loadedProvinces);
-
-        setCenterIdState((prev) => prev || loadedCenters[0]?.id || '');
-        setProvinceState((prev) => prev || loadedCenters[0]?.province || loadedProvinces[0] || 'กรุงเทพมหานคร');
+        setProvinceState((prev) => prev || loadedProvinces[0] || 'กรุงเทพมหานคร');
       } catch {
-        // ignore fetch errors
+        // ignore
       }
     });
     return () => {
@@ -94,37 +86,27 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
   const setMode = useCallback(
     (nextMode: TrainingViewMode) => {
       setModeState(nextMode);
-      persist(nextMode, selectedCenterId, selectedProvince);
+      persist(nextMode, selectedProvince);
     },
-    [persist, selectedCenterId, selectedProvince]
-  );
-
-  const setSelectedCenterId = useCallback(
-    (id: string) => {
-      setCenterIdState(id);
-      persist(mode, id, selectedProvince);
-    },
-    [mode, persist, selectedProvince]
+    [persist, selectedProvince]
   );
 
   const setSelectedProvince = useCallback(
     (prov: string) => {
       setProvinceState(prov);
-      persist(mode, selectedCenterId, prov);
+      persist(mode, prov);
     },
-    [mode, persist, selectedCenterId]
+    [mode, persist]
   );
 
   const resetToAdmin = useCallback(() => {
     setModeState('admin');
-    persist('admin', selectedCenterId, selectedProvince);
-  }, [persist, selectedCenterId, selectedProvince]);
+    persist('admin', selectedProvince);
+  }, [persist, selectedProvince]);
 
   const effectiveProfile = useMemo<UserProfile | null>(() => {
     if (!realProfile) return null;
-    if (!enabled || mode === 'admin') {
-      return realProfile;
-    }
+    if (!enabled || mode === 'admin') return realProfile;
 
     if (mode === 'subadmin') {
       const prov = selectedProvince || provinces[0] || 'กรุงเทพมหานคร';
@@ -141,31 +123,31 @@ export function useTrainingViewSim(realProfile: UserProfile | null): {
       };
     }
 
-    const targetCenter = centers.find((c) => c.id === selectedCenterId) || centers[0];
-    if (!targetCenter) return realProfile;
+    const base = mode === 'president' ? presidentProfile : memberProfile;
+    if (!base) return realProfile;
 
     return {
-      ...targetCenter,
+      ...base,
       role: 'user',
       can_manage_registry: false,
       central_group: null,
       trainingViewMode: mode,
-      trainingMemberRole: mode === 'president' ? 'ประธานคณะทำงาน' : 'คณะทำงาน',
+      trainingMemberRole: mode === 'president' ? 'ประธานคณะทำงาน' : 'คณะทำงานและเหรัญญิก',
       trainingReporterName: mode === 'president' ? 'นายสมชาย ใจดี' : 'นายสมศักดิ์ มั่นคง',
     };
-  }, [realProfile, enabled, mode, selectedProvince, provinces, centers, selectedCenterId]);
+  }, [realProfile, enabled, mode, selectedProvince, provinces, presidentProfile, memberProfile]);
 
   return {
     effectiveProfile,
     trainingSim: {
       enabled,
       mode,
-      centers,
+      centers: [],
       provinces,
-      selectedCenterId: selectedCenterId || centers[0]?.id || '',
+      selectedCenterId: '',
       selectedProvince: selectedProvince || provinces[0] || '',
       setMode,
-      setSelectedCenterId,
+      setSelectedCenterId: () => {},
       setSelectedProvince,
       resetToAdmin,
     },

@@ -61,8 +61,11 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
         : '*, app_user_profiles(name, province)';
       let query = supabase.from(config.table).select(selectJoin, { count: 'exact' }).eq('status', 'Active');
 
-      if (profile.role === 'user') query = query.eq('user_id', profile.id);
-      else if (isTrainingEnv()) query = query.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      if (profile.role === 'user') {
+        query = isTrainingEnv() && profile.unit_code === TRAINING_DEMO_UNIT_CODE
+          ? query.eq('unit_code', TRAINING_DEMO_UNIT_CODE)
+          : query.eq('user_id', profile.id);
+      } else if (isTrainingEnv()) query = query.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       if (effectiveProvince) query = query.eq('app_user_profiles.province', effectiveProvince);
       if (filters.caseFinal && config.slug === 'ems-reports') query = query.eq('case_final', filters.caseFinal);
       if (filters.dateFrom) query = query.gte(config.dateColumn, filters.dateFrom);

@@ -1,13 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { UserProfile } from '@/types/domain';
 import { isTrainingEnv } from '@/utils/env';
 
 export const TRAINING_DEMO_UNIT_CODE = 'ศกช.กท 000000';
 export const TRAINING_DEMO_CENTER_ID = '00000000-0000-4000-8000-000000000001';
 export const TRAINING_DEMO_ROWKEY = 'DEMO_CENTER_000000';
-export const TRAINING_DEMO_EMAIL = 'demo-center000000@umd.ksr.local';
-export const TRAINING_DEMO_CENTER_NAME = 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชนสาธิต (ชุดข้อมูลฝึกอบรม)';
+export const TRAINING_DEMO_LEGACY_EMAIL = 'center000000@skc.com';
+export const TRAINING_DEMO_PRES_EMAIL = 'demo-president@umd.ksr.local';
+export const TRAINING_DEMO_MEM_EMAIL = 'demo-member@umd.ksr.local';
+export const TRAINING_DEMO_CENTER_NAME = 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชนสาธิต';
 
-export function buildDemoCommittees(demoAuthUserId: string) {
+export function buildDemoCommittees(presUserId: string | null, memUserId: string | null) {
   const base = {
     legacy_center_key: TRAINING_DEMO_ROWKEY,
     center_id: TRAINING_DEMO_CENTER_ID,
@@ -20,10 +23,10 @@ export function buildDemoCommittees(demoAuthUserId: string) {
   };
 
   return [
-    { ...base, legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: demoAuthUserId, address_no: '99/1' },
+    { ...base, legacy_committee_key: 'DEMO_CMT_01', title: 'นาย', first_name: 'สมชาย', last_name: 'ใจดี', committee_role: 'ประธานคณะทำงาน', phone: '0800000001', citizen_id: '1000000000009', auth_user_id: presUserId, address_no: '99/1' },
     { ...base, legacy_committee_key: 'DEMO_CMT_02', title: 'นาย', first_name: 'สมปอง', last_name: 'รักสงบ', committee_role: 'รองประธานคณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/2' },
     { ...base, legacy_committee_key: 'DEMO_CMT_03', title: 'นางสาว', first_name: 'สมหญิง', last_name: 'รักยุติธรรม', committee_role: 'คณะทำงานและเลขานุการ', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/3' },
-    { ...base, legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: demoAuthUserId, address_no: '99/4' },
+    { ...base, legacy_committee_key: 'DEMO_CMT_04', title: 'นาย', first_name: 'สมศักดิ์', last_name: 'มั่นคง', committee_role: 'คณะทำงานและเหรัญญิก', phone: '0800000000', citizen_id: '1000000000017', auth_user_id: memUserId, address_no: '99/4' },
     { ...base, legacy_committee_key: 'DEMO_CMT_05', title: 'นาง', first_name: 'สมศรี', last_name: 'มีเมตตา', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/5' },
     { ...base, legacy_committee_key: 'DEMO_CMT_06', title: 'นาย', first_name: 'สมบูรณ์', last_name: 'ร่วมใจ', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/6' },
     { ...base, legacy_committee_key: 'DEMO_CMT_07', title: 'นางสาว', first_name: 'สมฤทัย', last_name: 'ใฝ่ธรรม', committee_role: 'คณะทำงาน', phone: null, citizen_id: null, auth_user_id: null, address_no: '99/7' },
@@ -32,51 +35,71 @@ export function buildDemoCommittees(demoAuthUserId: string) {
   ];
 }
 
-export async function ensureTrainingDemoCenter(
+async function ensureDemoAccount(
   admin: SupabaseClient,
-  opts: { resetVerifyState?: boolean } = {}
-) {
-  if (!isTrainingEnv() && !opts.resetVerifyState) return null;
-
-  const { data: existingProf } = await admin
+  email: string,
+  displayName: string,
+  phone: string
+): Promise<UserProfile | null> {
+  const { data: existing } = await admin
     .from('app_user_profiles')
-    .select('id, unit_code, email, role, status, name, province, district, subdistrict, phone')
-    .eq('unit_code', TRAINING_DEMO_UNIT_CODE)
+    .select('id')
+    .ilike('email', email)
     .maybeSingle();
 
-  let demoUserId = existingProf?.id || '';
-  if (!demoUserId) {
+  let uid = existing?.id || '';
+  if (!uid) {
     const { data: created } = await admin.auth.admin.createUser({
-      email: TRAINING_DEMO_EMAIL,
-      password: 'ksr-demo-center-000000',
+      email,
+      password: '123456',
       email_confirm: true,
-      user_metadata: { full_name: TRAINING_DEMO_CENTER_NAME, unit_code: TRAINING_DEMO_UNIT_CODE, role: 'user' },
+      user_metadata: { full_name: displayName, unit_code: TRAINING_DEMO_UNIT_CODE, role: 'user' },
     });
     if (created?.user?.id) {
-      demoUserId = created.user.id;
+      uid = created.user.id;
     } else {
       const { data: listRes } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      demoUserId = listRes?.users?.find((u) => u.email?.toLowerCase() === TRAINING_DEMO_EMAIL)?.id || '';
+      uid = listRes?.users?.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.id || '';
     }
   }
-  if (!demoUserId) return null;
+  if (!uid) return null;
 
-  const profileRow = {
-    id: demoUserId,
+  const row: UserProfile = {
+    id: uid,
     unit_code: TRAINING_DEMO_UNIT_CODE,
-    center_code: TRAINING_DEMO_UNIT_CODE,
-    legacy_center_key: TRAINING_DEMO_ROWKEY,
-    email: TRAINING_DEMO_EMAIL,
-    role: 'user' as const,
-    status: 'เปิด' as const,
-    name: TRAINING_DEMO_CENTER_NAME,
+    email,
+    role: 'user',
+    status: 'เปิด',
+    name: displayName,
     province: 'กรุงเทพมหานคร',
     district: 'จตุจักร',
     subdistrict: 'ลาดยาว',
-    phone: '0800000000',
+    phone,
   };
 
-  await admin.from('app_user_profiles').upsert(profileRow, { onConflict: 'id' });
+  await admin.from('app_user_profiles').upsert(
+    { ...row, center_code: TRAINING_DEMO_UNIT_CODE, legacy_center_key: TRAINING_DEMO_ROWKEY },
+    { onConflict: 'id' }
+  );
+  return row;
+}
+
+export async function ensureTrainingDemoCenter(
+  admin: SupabaseClient,
+  opts: { resetVerifyState?: boolean } = {}
+): Promise<{
+  centerProfile: UserProfile | null;
+  presidentProfile: UserProfile | null;
+  memberProfile: UserProfile | null;
+} | null> {
+  if (!isTrainingEnv() && !opts.resetVerifyState) return null;
+
+  const [centerProfile, presidentProfile, memberProfile] = await Promise.all([
+    ensureDemoAccount(admin, TRAINING_DEMO_LEGACY_EMAIL, TRAINING_DEMO_CENTER_NAME, '0800000000'),
+    ensureDemoAccount(admin, TRAINING_DEMO_PRES_EMAIL, 'นายสมชาย ใจดี', '0800000001'),
+    ensureDemoAccount(admin, TRAINING_DEMO_MEM_EMAIL, 'นายสมศักดิ์ มั่นคง', '0800000000'),
+  ]);
+
   await admin.from('mediation_centers').upsert(
     {
       id: TRAINING_DEMO_CENTER_ID,
@@ -86,30 +109,48 @@ export async function ensureTrainingDemoCenter(
       province: 'กรุงเทพมหานคร',
       district: 'จตุจักร',
       subdistrict: 'ลาดยาว',
-      zip_code: '10900',
+      postcode: '10900',
       phone: '0800000000',
       status: 'ดำเนินการอยู่',
     },
     { onConflict: 'id' }
   );
 
-  const demoMembers = buildDemoCommittees(demoUserId).map((m) => ({
-    ...m,
-    verify_token: null,
-    verify_token_used_at: null,
-  }));
-  await admin.from('mediation_center_committees').upsert(demoMembers, {
-    onConflict: 'legacy_committee_key',
-    ignoreDuplicates: !opts.resetVerifyState,
-  });
+  const { count } = await admin
+    .from('mediation_center_committees')
+    .select('id', { count: 'exact', head: true })
+    .eq('center_id', TRAINING_DEMO_CENTER_ID);
 
-  await admin.from('mediation_center_grades').upsert(
-    [
-      { user_id: demoUserId, unit_code: TRAINING_DEMO_UNIT_CODE, year: '2568', grade: 'A', score: 88 },
-      { user_id: demoUserId, unit_code: TRAINING_DEMO_UNIT_CODE, year: '2569', grade: 'A', score: 88 },
-    ],
-    { onConflict: 'unit_code,year' }
-  );
+  if (opts.resetVerifyState || (count || 0) < 9) {
+    const rawMembers = buildDemoCommittees(presidentProfile?.id || null, memberProfile?.id || null);
+    const withTokens = rawMembers.map((m) => ({ ...m, verify_token: null, verify_token_used_at: null }));
+    const { error: e1 } = await admin
+      .from('mediation_center_committees')
+      .upsert(withTokens, { onConflict: 'legacy_committee_key' });
 
-  return profileRow;
+    if (e1) {
+      const { error: e2 } = await admin
+        .from('mediation_center_committees')
+        .upsert(rawMembers, { onConflict: 'legacy_committee_key' });
+      if (e2) {
+        const basicMembers = rawMembers.map(({ auth_user_id: _a, ...rest }) => rest);
+        await admin
+          .from('mediation_center_committees')
+          .upsert(basicMembers, { onConflict: 'legacy_committee_key' });
+      }
+    }
+  }
+
+  const gradeUid = presidentProfile?.id || centerProfile?.id || null;
+  if (gradeUid) {
+    await admin.from('mediation_center_grades').upsert(
+      [
+        { user_id: gradeUid, unit_code: TRAINING_DEMO_UNIT_CODE, year: '2568', grade: 'A', score: 88 },
+        { user_id: gradeUid, unit_code: TRAINING_DEMO_UNIT_CODE, year: '2569', grade: 'A', score: 88 },
+      ],
+      { onConflict: 'unit_code,year' }
+    );
+  }
+
+  return { centerProfile, presidentProfile, memberProfile };
 }

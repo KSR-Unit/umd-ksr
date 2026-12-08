@@ -43,6 +43,17 @@ async function main() {
 
     await pool.query(schemaSql);
 
+    // รันไฟล์ migrations ทั้งหมดตามลำดับชื่อไฟล์ (เช่น auth_user_id, verify_token, get_my_center_committees)
+    const migDir = path.join(process.cwd(), 'supabase/migrations');
+    if (fs.existsSync(migDir)) {
+      const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
+      for (const file of files) {
+        console.log(`  Applying migration: ${file}...`);
+        const sql = fs.readFileSync(path.join(migDir, file), 'utf8');
+        await pool.query(sql);
+      }
+    }
+
     // คงสิทธิ์อ่านของ All_KSR บนตารางทะเบียนศูนย์ที่ใช้ร่วมกันในเว็บอบรม
     await pool.query(`
       DROP POLICY IF EXISTS "all_ksr_training_read_centers" ON public.mediation_centers;

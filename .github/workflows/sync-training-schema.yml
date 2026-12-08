@@ -2,7 +2,7 @@ name: Sync Training Database Schema
 
 on:
   push:
-    branches: [main]
+    branches: [main, training]
     paths:
       - 'supabase/**'
       - 'scripts/sync-training-schema.mjs'

@@ -38,8 +38,11 @@ export default function JusticeFundPage() {
     setLoading(true);
     try {
       let q = supabase.from('mediation_fund_requests').select('*').order('created_at', { ascending: false });
-      if (profile.role === 'user') q = q.eq('user_id', profile.id);
-      else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
+      if (profile.role === 'user') {
+        q = isTrainingEnv() && profile.unit_code === TRAINING_DEMO_UNIT_CODE
+          ? q.eq('unit_code', TRAINING_DEMO_UNIT_CODE)
+          : q.eq('user_id', profile.id);
+      } else if (isTrainingEnv()) q = q.neq('unit_code', TRAINING_DEMO_UNIT_CODE);
       const { data, error } = await q;
       if (error) throw error;
       setRows(data || []);
