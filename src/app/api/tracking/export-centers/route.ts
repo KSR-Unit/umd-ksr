@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { TRAINING_DEMO_UNIT_CODE } from '@/config/trainingDemoCenter';
 import { isTrainingEnv } from '@/utils/env';
+
+const DEMO_UNIT_CODE = 'ศกช.กท 000000';
 
 /**
  * ส่งออกรายงานติดตามการส่งรายงานประจำเดือนระดับ "ศูนย์จริง" (อ้างอิงจาก mediation_centers)
@@ -119,7 +120,7 @@ export async function GET(req: Request) {
     const out = [];
     for (const c of centers) {
       if (c.termination_order_no && String(c.termination_order_no).trim() !== '') continue;
-      if (isTrain && c.center_code === TRAINING_DEMO_UNIT_CODE) continue;
+      if (isTrain && c.center_code === DEMO_UNIT_CODE) continue;
 
       const st = statsMap.get(c.center_code) || { total: 0, success: 0, fail: 0, hasZero: false };
       const status = st.total > 0 ? 'green' : st.hasZero ? 'yellow' : 'red';
