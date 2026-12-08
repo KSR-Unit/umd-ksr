@@ -161,8 +161,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             </div>
           )}
         </div>
-        );
-      })()}
+      )}
 
       {tab === 'assessments' && (() => {
         const hasEstablishmentScore = assessments.some((a) => a.assessment_type === 'establishment');
