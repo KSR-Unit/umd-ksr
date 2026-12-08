@@ -16,6 +16,7 @@ export interface MasterCenter {
   abbreviation: string | null;
   center_type_current: string | null;
   venue_type?: string | null;
+  organization_type?: string | null;
   address_no: string | null;
   moo: string | null;
   village_or_building: string | null;
