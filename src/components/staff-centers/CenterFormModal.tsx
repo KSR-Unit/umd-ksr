@@ -103,6 +103,16 @@ export function CenterFormModal({
     return list;
   }, [geoRows, form.district, form.subdistrict, form.postcode]);
 
+  const parsedCoords = useMemo(() => {
+    const raw = (form.raw_lat_long || '').trim();
+    const m = raw.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const lat = Number(m[1]);
+    const lng = Number(m[2]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng };
+  }, [form.raw_lat_long]);
+
   const handleGetGps = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -223,6 +233,28 @@ export function CenterFormModal({
             </div>
           </div>
         </div>
+
+        {parsedCoords && (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div className="flex items-center justify-between border-b border-slate-200 px-3 py-1.5 text-xs">
+              <span className="font-semibold text-slate-700">ตัวอย่างตำแหน่งพิกัดบนแผนที่</span>
+              <a
+                href={`https://www.google.com/maps?q=${parsedCoords.lat},${parsedCoords.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-blue-700 hover:underline"
+              >
+                เปิดดูใน Google Maps ↗
+              </a>
+            </div>
+            <iframe
+              title="ตัวอย่างตำแหน่งพิกัดศูนย์บนแผนที่"
+              className="h-44 w-full border-0"
+              loading="lazy"
+              src={`https://www.openstreetmap.org/export/embed.html?bbox=${parsedCoords.lng - 0.004}%2C${parsedCoords.lat - 0.003}%2C${parsedCoords.lng + 0.004}%2C${parsedCoords.lat + 0.003}&layer=mapnik&marker=${parsedCoords.lat}%2C${parsedCoords.lng}`}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
