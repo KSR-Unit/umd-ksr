@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Save, Loader2, MapPin } from 'lucide-react';
 import { THAI_PROVINCES } from '@/config/provinces';
+import { VENUE_CATEGORIES } from '@/config/venueOptions';
 import type { MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { HybridFileField } from '@/components/ui/HybridFileField';
@@ -31,19 +32,11 @@ export function CenterFormModal({
   onSave,
 }: CenterFormModalProps) {
   const [form, setForm] = useState<Partial<MasterCenter>>({});
-  const [venues, setVenues] = useState<string[]>([]);
   const [geoRows, setGeoRows] = useState<GeoRow[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    fetch('/api/staff-centers/geo-options')
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.venues)) setVenues(d.venues);
-      })
-      .catch(() => {});
-
     if (editing) {
       setForm({ ...editing });
     } else {
@@ -52,6 +45,7 @@ export function CenterFormModal({
         center_code: '',
         name: '',
         venue_type: '',
+        organization_type: '',
         address_no: '',
         moo: '',
         village_or_building: '',
@@ -102,6 +96,15 @@ export function CenterFormModal({
     if (form.postcode && !list.includes(form.postcode)) list.unshift(form.postcode);
     return list;
   }, [geoRows, form.district, form.subdistrict, form.postcode]);
+
+  const orgOptions = useMemo(() => {
+    const matched = VENUE_CATEGORIES.find((c) => c.venueType === form.venue_type);
+    const list = matched ? [...matched.organizations] : [];
+    if (form.organization_type && !list.includes(form.organization_type)) {
+      list.unshift(form.organization_type);
+    }
+    return list;
+  }, [form.venue_type, form.organization_type]);
 
   const parsedCoords = useMemo(() => {
     const raw = (form.raw_lat_long || '').trim();
@@ -162,13 +165,35 @@ export function CenterFormModal({
           <input id="mc-name" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="mc-venue" className="block text-sm font-semibold text-slate-800">สถานที่ตั้ง</label>
-          <select id="mc-venue" value={form.venue_type || ''} onChange={(e) => setForm((p) => ({ ...p, venue_type: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base">
-            <option value="">-- เลือกสถานที่ตั้ง --</option>
-            {venues.map((v) => <option key={v} value={v}>{v}</option>)}
-            {form.venue_type && !venues.includes(form.venue_type) && <option value={form.venue_type}>{form.venue_type}</option>}
-          </select>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="mc-venue" className="block text-sm font-semibold text-slate-800">ประเภทสถานที่ตั้ง</label>
+            <select
+              id="mc-venue"
+              value={form.venue_type || ''}
+              onChange={(e) => setForm((p) => ({ ...p, venue_type: e.target.value, organization_type: '' }))}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base"
+            >
+              <option value="">-- เลือกประเภทสถานที่ --</option>
+              {VENUE_CATEGORIES.map((c) => <option key={c.venueType} value={c.venueType}>{c.venueType}</option>)}
+              {form.venue_type && !VENUE_CATEGORIES.some((c) => c.venueType === form.venue_type) && (
+                <option value={form.venue_type}>{form.venue_type}</option>
+              )}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-org" className="block text-sm font-semibold text-slate-800">ลักษณะสถานที่</label>
+            <select
+              id="mc-org"
+              disabled={!form.venue_type}
+              value={form.organization_type || ''}
+              onChange={(e) => setForm((p) => ({ ...p, organization_type: e.target.value }))}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base disabled:bg-slate-100 disabled:text-slate-400"
+            >
+              <option value="">{form.venue_type ? '-- เลือกลักษณะสถานที่ --' : '-- เลือกประเภทสถานที่ก่อน --'}</option>
+              {orgOptions.map((org) => <option key={org} value={org}>{org}</option>)}
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
