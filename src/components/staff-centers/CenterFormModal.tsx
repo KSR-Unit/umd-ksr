@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Save, Loader2, MapPin } from 'lucide-react';
+import { THAI_PROVINCES } from '@/config/provinces';
 import type { MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { HybridFileField } from '@/components/ui/HybridFileField';
@@ -15,12 +16,11 @@ interface CenterFormModalProps {
   onSave: (payload: Partial<MasterCenter>, id?: string) => Promise<void>;
 }
 
-const CENTER_TYPES = [
-  'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน',
-  'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน (สถานีตำรวจ)',
-  'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน (องค์กรปกครองส่วนท้องถิ่น)',
-  'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน (หน่วยงานอื่น)',
-];
+interface GeoRow {
+  district: string;
+  subdistrict: string;
+  postcode: string | null;
+}
 
 export function CenterFormModal({
   open,
@@ -31,10 +31,19 @@ export function CenterFormModal({
   onSave,
 }: CenterFormModalProps) {
   const [form, setForm] = useState<Partial<MasterCenter>>({});
+  const [venues, setVenues] = useState<string[]>([]);
+  const [geoRows, setGeoRows] = useState<GeoRow[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    fetch('/api/staff-centers/geo-options')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.venues)) setVenues(d.venues);
+      })
+      .catch(() => {});
+
     if (editing) {
       setForm({ ...editing });
     } else {
@@ -42,10 +51,15 @@ export function CenterFormModal({
         fiscal_year: String(new Date().getFullYear() + 543),
         center_code: '',
         name: '',
-        center_type_current: CENTER_TYPES[0],
-        province: defaultProvince || '',
-        district: '',
+        venue_type: '',
+        address_no: '',
+        moo: '',
+        village_or_building: '',
+        road_soi: '',
         subdistrict: '',
+        district: '',
+        province: defaultProvince || '',
+        postcode: '',
         phone: '',
         status: 'รอตรวจตั้ง',
         raw_lat_long: '',
@@ -58,6 +72,36 @@ export function CenterFormModal({
       });
     }
   }, [open, editing, defaultProvince]);
+
+  useEffect(() => {
+    if (!open || !form.province) {
+      setGeoRows([]);
+      return;
+    }
+    fetch(`/api/staff-centers/geo-options?province=${encodeURIComponent(form.province)}`)
+      .then((r) => r.json())
+      .then((d) => setGeoRows(Array.isArray(d.rows) ? d.rows : []))
+      .catch(() => setGeoRows([]));
+  }, [open, form.province]);
+
+  const districts = useMemo(
+    () => [...new Set(geoRows.map((r) => r.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')),
+    [geoRows]
+  );
+
+  const subdistricts = useMemo(() => {
+    const filtered = form.district ? geoRows.filter((r) => r.district === form.district) : geoRows;
+    return [...new Set(filtered.map((r) => r.subdistrict).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+  }, [geoRows, form.district]);
+
+  const postcodes = useMemo(() => {
+    let filtered = geoRows;
+    if (form.district) filtered = filtered.filter((r) => r.district === form.district);
+    if (form.subdistrict) filtered = filtered.filter((r) => r.subdistrict === form.subdistrict);
+    const list = [...new Set(filtered.map((r) => (r.postcode || '').trim()).filter(Boolean))].sort();
+    if (form.postcode && !list.includes(form.postcode)) list.unshift(form.postcode);
+    return list;
+  }, [geoRows, form.district, form.subdistrict, form.postcode]);
 
   const handleGetGps = () => {
     if (!navigator.geolocation) return;
@@ -109,50 +153,64 @@ export function CenterFormModal({
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="mc-type" className="block text-sm font-semibold text-slate-800">ประเภทที่ตั้งศูนย์</label>
-          <select id="mc-type" value={form.center_type_current || CENTER_TYPES[0]} onChange={(e) => setForm((p) => ({ ...p, center_type_current: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base">
-            {CENTER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          <label htmlFor="mc-venue" className="block text-sm font-semibold text-slate-800">สถานที่ตั้ง</label>
+          <select id="mc-venue" value={form.venue_type || ''} onChange={(e) => setForm((p) => ({ ...p, venue_type: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base">
+            <option value="">-- เลือกสถานที่ตั้ง --</option>
+            {venues.map((v) => <option key={v} value={v}>{v}</option>)}
+            {form.venue_type && !venues.includes(form.venue_type) && <option value={form.venue_type}>{form.venue_type}</option>}
           </select>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
-            <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">ที่ตั้งเลขที่</label>
+            <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">เลขที่</label>
             <input id="mc-addr" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
-            <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่ที่</label>
+            <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่</label>
             <input id="mc-moo" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
-            <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย/ถนน</label>
-            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <label htmlFor="mc-soi" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย</label>
+            <input id="mc-soi" value={form.village_or_building || ''} onChange={(e) => setForm((p) => ({ ...p, village_or_building: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
-            <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>
-            <input id="mc-post" maxLength={5} inputMode="numeric" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ถนน</label>
+            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
-            <label htmlFor="mc-prov" className="block text-sm font-semibold text-slate-800">จังหวัด <span className="text-red-600">*</span></label>
-            <input id="mc-prov" required value={form.province || ''} onChange={(e) => setForm((p) => ({ ...p, province: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <label htmlFor="mc-sub" className="block text-xs font-semibold text-slate-800">ตำบล/แขวง</label>
+            <input id="mc-sub" list="mc-sub-list" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <datalist id="mc-sub-list">{subdistricts.map((s) => <option key={s} value={s} />)}</datalist>
           </div>
           <div className="space-y-1">
-            <label htmlFor="mc-dist" className="block text-sm font-semibold text-slate-800">อำเภอ/เขต</label>
-            <input id="mc-dist" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <label htmlFor="mc-dist" className="block text-xs font-semibold text-slate-800">อำเภอ/เขต</label>
+            <input id="mc-dist" list="mc-dist-list" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <datalist id="mc-dist-list">{districts.map((d) => <option key={d} value={d} />)}</datalist>
           </div>
           <div className="space-y-1">
-            <label htmlFor="mc-sub" className="block text-sm font-semibold text-slate-800">ตำบล/แขวง</label>
-            <input id="mc-sub" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <label htmlFor="mc-prov" className="block text-xs font-semibold text-slate-800">จังหวัด <span className="text-red-600">*</span></label>
+            <select id="mc-prov" required value={form.province || ''} onChange={(e) => setForm((p) => ({ ...p, province: e.target.value, district: '', subdistrict: '', postcode: '' }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">-- เลือกจังหวัด --</option>
+              {THAI_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>
+            <select id="mc-post" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">-- เลือก --</option>
+              {postcodes.map((pc) => <option key={pc} value={pc}>{pc}</option>)}
+            </select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <label htmlFor="mc-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ติดต่อ</label>
-            <input id="mc-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+            <label htmlFor="mc-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ของศูนย์ฯ</label>
+            <input id="mc-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value.replace(/\D/g, '') }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-gps" className="block text-sm font-semibold text-slate-800">พิกัดสถานที่</label>
@@ -181,26 +239,7 @@ export function CenterFormModal({
 
         <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 space-y-3">
           <p className="text-xs font-bold text-rose-800">กรณีคำสั่งยุบ / ยกเลิกศูนย์ (เว้นว่างหากยังเปิดใช้งาน)</p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="space-y-1">
-            <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">ที่ตั้งเลขที่</label>
-            <input id="mc-addr" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่ที่</label>
-            <input id="mc-moo" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย/ถนน</label>
-            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="mc-post" className="block text-xs font-semibold text-slate-800">รหัสไปรษณีย์</label>
-            <input id="mc-post" maxLength={5} inputMode="numeric" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input aria-label="เลขคำสั่งยุติ" placeholder="เลขคำสั่งยุติ" value={form.termination_order_no || ''} onChange={(e) => setForm((p) => ({ ...p, termination_order_no: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />
             <input aria-label="ปีคำสั่งยุติ" placeholder="ปี พ.ศ." value={form.termination_order_year || ''} onChange={(e) => setForm((p) => ({ ...p, termination_order_year: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />
             <input aria-label="วันที่ยุติ" placeholder="วันที่คำสั่งยุติ" value={form.termination_date || ''} onChange={(e) => setForm((p) => ({ ...p, termination_date: e.target.value }))} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm" />
