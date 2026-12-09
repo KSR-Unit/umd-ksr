@@ -37,7 +37,7 @@ export async function fetchMasterCentersPage(opts: {
     });
   const term = (opts.search || '').trim();
   if (term) {
-    q = q.or(`name.ilike.%${term}%,center_code.ilike.%${term}%,district.ilike.%${term}%,order_no.ilike.%${term}%`);
+    q = q.or(`name.ilike.%${term}%,center_code.ilike.%${term}%,subdistrict.ilike.%${term}%,district.ilike.%${term}%,province.ilike.%${term}%,order_no.ilike.%${term}%`);
   }
   if (opts.province) q = q.eq('province', opts.province);
   if (opts.statusFilter === 'active') q = q.or('termination_order_no.is.null,termination_order_no.eq.');
