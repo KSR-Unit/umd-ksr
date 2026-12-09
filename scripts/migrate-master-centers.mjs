@@ -234,29 +234,72 @@ async function main() {
     console.log(`4. Upserting mediation_center_committees (${committees.length})...`);
     await batchUpsert(pool, 'mediation_center_committees', Object.keys(committees[0]), committees, ['legacy_committee_key'], 300);
 
-    // --- คะแนนตรวจตั้ง & คะแนนประจำปี -> mediation_center_assessments ---
+    // --- คะแนนตรวจตั้ง & คะแนนประจำปี & การประเมินศูนย์(เก่า) -> mediation_center_assessments ---
     const assMap = new Map();
-    const collectAssessments = (rows, type) => {
+    const normIndCode = (h) => {
+      const m = String(h || '').trim().match(/^(\d+\.\d+)(?:\.(\d+))?$/);
+      if (!m) return null;
+      if (m[2] !== undefined) return `${m[1]}.${m[2]}`;
+      // แปลง 1.10 -> 1.1, 2.20 -> 2.2
+      return m[1].replace(/\.([1-9])0$/, '.$1');
+    };
+    const collectAssessments = (rows, forcedType) => {
+      if (!rows || rows.length < 2) return;
+      const headers = rows[0].map((h) => String(h || '').trim());
+      const col = (r, name) => {
+        const i = headers.indexOf(name);
+        return i >= 0 ? cell(r, i) : '';
+      };
       let idx = 0;
       for (const r of rows.slice(1)) {
         idx++;
-        const k = cell(r, 1) || `${type}-${idx}`;
+        const k = cell(r, 1) || `${forcedType || 'legacy'}-${idx}`;
+        const roundText = col(r, 'รอบการประเมิน');
+        const type = forcedType || (roundText.includes('ตั้ง') ? 'establishment' : 'annual');
+        const scores = {};
+        const photos = {};
+        headers.forEach((h, i) => {
+          const code = normIndCode(h);
+          if (code) {
+            const v = Number(cell(r, i));
+            if (!Number.isNaN(v) && cell(r, i) !== '') scores[code] = v;
+          } else if (h.startsWith('LM ')) {
+            const pCode = normIndCode(h.slice(3));
+            const link = cell(r, i);
+            if (pCode && link) photos[pCode] = link;
+          }
+        });
+        const totalRaw = col(r, 'คะแนนรวมทั้งสิ้น');
+        const totalScore = totalRaw !== '' && !Number.isNaN(Number(totalRaw)) ? Number(totalRaw) : null;
+        const fiscalYear = col(r, 'ปีการประเมิน') || col(r, 'ปีตั้งศูนย์') || null;
+        const rawData = JSON.stringify({
+          total_score: totalScore,
+          scores,
+          photos,
+          round: roundText || null,
+          assessed_at: col(r, 'วันที่ตรวจ') || null,
+          legacy_format: forcedType ? 'new' : 'old',
+        });
+
         assMap.set(`${type}::${k}`, {
           legacy_assessment_key: k,
-          legacy_center_key: cell(r, 2),
-          center_code: cell(r, 3),
+          legacy_center_key: col(r, 'อ้างอิงเลขรหัสศูนย์') || cell(r, 2),
+          center_code: col(r, 'เลขรหัสศูนย์') || cell(r, 1),
           assessment_type: type,
-          center_name: cell(r, 4),
-          province: cell(r, 5) || 'ไม่ระบุ',
-          district: cell(r, 6),
-          subdistrict: cell(r, 7),
-          assessment_result: cell(r, 8),
-          grade_tier: cell(r, 9) || 'ไม่ระบุ',
+          center_name: col(r, 'ชื่อศูนย์'),
+          province: col(r, 'จังหวัด') || 'ไม่ระบุ',
+          district: col(r, 'อำเภอ'),
+          subdistrict: col(r, 'ตำบล'),
+          fiscal_year: fiscalYear,
+          assessment_result: col(r, 'ผลการประเมิน'),
+          grade_tier: col(r, 'ระดับผลการประเมิน') || col(r, 'ระดับผลการตรวจ') || 'ไม่ระบุ',
+          raw_data: rawData,
         });
       }
     };
-    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนตรวจตั้ง!A:J'), 'establishment');
-    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนประจำปี!A:J'), 'annual');
+    collectAssessments(await fetchSheet(token, SHEET1_ID, 'การประเมินศูนย์!A:DZ'), null);
+    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนตรวจตั้ง!A:BZ'), 'establishment');
+    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนประจำปี!A:DN'), 'annual');
     const assessments = [...assMap.values()];
     console.log(`5. Upserting mediation_center_assessments (${assessments.length})...`);
     await batchUpsert(pool, 'mediation_center_assessments', Object.keys(assessments[0]), assessments, ['assessment_type', 'legacy_assessment_key']);
