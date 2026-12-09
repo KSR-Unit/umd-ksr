@@ -96,7 +96,7 @@ export default function StaffCentersPage() {
 
   const handleSaveNew = async (payload: Partial<MasterCenter>) => {
     const saved = await saveMasterCenter(payload);
-    toast('ขึ้นทะเบียนศูนย์ใหม่เรียบร้อยแล้ว');
+    toast('บันทึกคำขอจัดตั้งศูนย์แล้ว');
     loadCenters();
     fetchStaffCentersSummary().then(setSummary).catch(() => {});
     return saved;

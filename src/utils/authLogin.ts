@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { isTrainingEnv } from '@/utils/env';
 
@@ -21,6 +22,28 @@ export async function performUmdSignIn(
       return { ok: false, error: 'บัญชีของคุณถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ' };
     }
     loginEmail = resolved.email;
+  } else if (isTraining && process.env.NODE_ENV === 'development' && res.status === 500 && rawId.includes('@')) {
+    // Verify the profile before establishing a session in the application's client.
+    const trainingAuth = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+    );
+    const { data, error } = await trainingAuth.auth.signInWithPassword({ email: rawId, password });
+    if (error || !data.session) {
+      return { ok: false, error: 'เข้าสู่บัญชี Training ไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่านของบัญชีที่เปิดใช้งานใน Training แล้ว' };
+    }
+    const { data: profile } = await trainingAuth.from('app_user_profiles')
+      .select('status').eq('id', data.session.user.id).maybeSingle();
+    if (!profile || profile.status === 'ปิด') {
+      return { ok: false, error: 'ไม่พบโปรไฟล์ Training ที่เปิดใช้งานสำหรับบัญชีนี้' };
+    }
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+    if (sessionError) return { ok: false, error: 'เริ่มเซสชัน Training ไม่สำเร็จ กรุณาลองอีกครั้ง' };
+    return { ok: true };
   } else if (isTraining) {
     const syncRes = await fetch('/api/auth/training-sync-login', {
       method: 'POST',

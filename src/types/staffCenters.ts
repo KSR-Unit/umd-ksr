@@ -33,6 +33,10 @@ export interface MasterCenter {
   order_date_day: string | null;
   order_date_month: string | null;
   order_date_year: string | null;
+  area_code?: string | null;
+  province_abbr?: string | null;
+  center_seq?: string | null;
+  co_applicants_count?: number | null;
   application_day: string | null;
   application_month: string | null;
   application_year: string | null;
