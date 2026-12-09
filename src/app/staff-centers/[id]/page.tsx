@@ -15,6 +15,7 @@ import {
 import { CenterFormModal } from '@/components/staff-centers/CenterFormModal';
 import { CommitteeFormModal } from '@/components/staff-centers/CommitteeFormModal';
 import { AssessmentFormModal } from '@/components/staff-centers/AssessmentFormModal';
+import { AssessmentAccordionList } from '@/components/staff-centers/AssessmentAccordionList';
 import { CenterAccountCard } from '@/components/staff-centers/CenterAccountCard';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -209,23 +210,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
               <span>{canAnnual ? 'ประเมินประจำปี (28 ตัวชี้วัด)' : 'ประเมินตรวจตั้ง (8 ตัวชี้วัด)'}</span>
             </button>
           </div>
-          {assessments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500"><FileCheck2 className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" /><p className="mt-2">ยังไม่มีประวัติการตรวจประเมิน</p></div>
-          ) : (
-            <div className="space-y-2.5">
-              {assessments.map((a) => (
-                <div key={a.id} className="flex flex-col justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-                  <div>
-                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                      {a.assessment_type === 'establishment' ? 'ประเมินตรวจตั้ง' : 'ประเมินประจำปี'} {a.fiscal_year ? `พ.ศ. ${a.fiscal_year}` : ''}
-                    </span>
-                    <p className="mt-1.5 text-sm font-bold text-slate-900">{a.grade_tier || '-'}</p>
-                    {a.assessment_result && <p className="text-xs text-slate-600">{a.assessment_result}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <AssessmentAccordionList assessments={assessments} />
         </div>
         );
       })()}
