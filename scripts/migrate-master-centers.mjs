@@ -254,8 +254,8 @@ async function main() {
       for (const r of rows.slice(1)) {
         idx++;
         const k = cell(r, 1) || `${forcedType || 'legacy'}-${idx}`;
-        const roundText = col(r, 'รอบการประเมิน');
-        const actionText = col(r, 'Action');
+        const roundText = col(r, 'รอบการประเมิน') || '';
+        const actionText = col(r, 'Action') || '';
         const type = forcedType || (actionText.includes('การตรวจ') || roundText.includes('ตั้ง') ? 'establishment' : 'annual');
         const scores = {};
         const photos = {};
