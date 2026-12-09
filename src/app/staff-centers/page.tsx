@@ -13,6 +13,7 @@ import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { formatThaiArea } from '@/utils/formatThaiArea';
 
 const PAGE_SIZE_OPTIONS = [20, 30, 50, 100] as const;
 
@@ -194,7 +195,7 @@ export default function StaffCentersPage() {
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
                       <h2 className="text-base font-bold text-slate-900">
-                        ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}
+                        {formatThaiArea(c.subdistrict, c.district, c.province)}
                       </h2>
                     </div>
                     <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
