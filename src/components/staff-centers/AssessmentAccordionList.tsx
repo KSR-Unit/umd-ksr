@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ClipboardCheck } from 'lucide-react';
 import { ESTABLISHMENT_DOMAINS, ANNUAL_DOMAINS } from '@/config/centerStandards';
+import { LEGACY_35_DOMAINS } from '@/config/legacyAssessmentStandards';
 import type { CenterAssessment } from '@/types/staffCenters';
 
 interface AssessmentAccordionListProps {
@@ -39,8 +40,8 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
       {sorted.map((a) => {
         const isEst = a.assessment_type === 'establishment';
         const isOpen = expandedId === a.id;
-        const domains = isEst ? ESTABLISHMENT_DOMAINS : ANNUAL_DOMAINS;
         const raw = (a.raw_data || {}) as Record<string, any>;
+        const domains = raw.legacy_format === 'old' ? LEGACY_35_DOMAINS : (isEst ? ESTABLISHMENT_DOMAINS : ANNUAL_DOMAINS);
         const scores = (raw.scores || {}) as Record<string, number>;
         const totalScore = typeof raw.total_score === 'number' ? raw.total_score : null;
         const notes = typeof raw.notes === 'string' ? raw.notes : '';
