@@ -272,7 +272,19 @@ async function main() {
         });
         const totalRaw = col(r, 'คะแนนรวมทั้งสิ้น');
         const totalScore = totalRaw !== '' && !Number.isNaN(Number(totalRaw)) ? Number(totalRaw) : null;
-        const fiscalYear = col(r, 'ปีการประเมิน') || col(r, 'ปีตั้งศูนย์') || null;
+        const extractYear = (txt) => {
+          const m = String(txt || '').match(/(25\d{2}|20\d{2})/);
+          if (!m) return null;
+          const y = Number(m[1]);
+          return String(y < 2400 ? y + 543 : y);
+        };
+        const fiscalYear =
+          col(r, 'ปีการประเมิน') ||
+          col(r, 'ปีตั้งศูนย์') ||
+          extractYear(roundText) ||
+          extractYear(col(r, 'วันที่ตรวจ')) ||
+          extractYear(col(r, 'วันที่ลงข้อมูล')) ||
+          null;
         const rawData = JSON.stringify({
           total_score: totalScore,
           scores,
