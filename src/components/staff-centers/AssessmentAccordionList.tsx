@@ -11,6 +11,11 @@ interface AssessmentAccordionListProps {
 
 export function AssessmentAccordionList({ assessments }: AssessmentAccordionListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openDomains, setOpenDomains] = useState<Record<string, boolean>>({});
+
+  const toggleDomain = (key: string) => {
+    setOpenDomains((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const sorted = useMemo(() => {
     return [...assessments].sort((a, b) => {
@@ -76,36 +81,50 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
 
             {isOpen && (
               <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4">
+                {Object.keys(scores).length === 0 && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    ข้อมูลนำเข้าจากระบบเดิม (มีเฉพาะระดับผลประเมิน ยังไม่มีคะแนนรายตัวชี้วัด)
+                  </p>
+                )}
                 {domains.map((dom) => {
                   const rawSum = dom.indicators.reduce((sum, ind) => sum + (Number(scores[ind.code]) || 0), 0);
                   const maxSum = dom.indicators.reduce((sum, ind) => sum + ind.maxScore, 0);
                   const weighted = maxSum > 0 ? (rawSum * dom.weight) / maxSum : 0;
+                  const domKey = `${a.id}:${dom.id}`;
+                  const isDomOpen = Boolean(openDomains[domKey]);
 
                   return (
-                    <div key={dom.id} className="rounded-xl border border-slate-200 bg-white p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                        <p className="text-xs font-bold text-slate-900">
-                          {dom.title}
-                        </p>
-                        <span className="text-xs font-bold text-blue-700">
-                          {Number.isInteger(weighted) ? weighted : weighted.toFixed(2)} / {dom.weight} คะแนน
-                        </span>
-                      </div>
-                      <div className="mt-2 divide-y divide-slate-100">
-                        {dom.indicators.map((ind) => {
-                          const val = scores[ind.code];
-                          return (
-                            <div key={ind.code} className="flex items-start justify-between gap-3 py-1.5 text-xs">
-                              <span className="text-slate-700">
-                                <span className="font-semibold text-slate-900">{ind.code}</span> {ind.label}
-                              </span>
-                              <span className="shrink-0 font-bold text-slate-900">
-                                {typeof val === 'number' ? `${val} / ${ind.maxScore}` : '-'}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
+                    <div key={dom.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <button
+                        type="button"
+                        onClick={() => toggleDomain(domKey)}
+                        className="flex w-full items-center justify-between gap-2 p-3 text-left hover:bg-slate-50"
+                      >
+                        <p className="text-xs font-bold text-slate-900">{dom.title}</p>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-xs font-bold text-blue-700">
+                            {Number.isInteger(weighted) ? weighted : weighted.toFixed(2)} / {dom.weight} คะแนน
+                          </span>
+                          {isDomOpen ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                        </div>
+                      </button>
+                      {isDomOpen && (
+                        <div className="divide-y divide-slate-100 border-t border-slate-100 px-3 py-2">
+                          {dom.indicators.map((ind) => {
+                            const val = scores[ind.code];
+                            return (
+                              <div key={ind.code} className="flex items-start justify-between gap-3 py-1.5 text-xs">
+                                <span className="text-slate-700">
+                                  <span className="font-semibold text-slate-900">{ind.code}</span> {ind.label}
+                                </span>
+                                <span className="shrink-0 font-bold text-slate-900">
+                                  {typeof val === 'number' ? `${val} / ${ind.maxScore}` : '-'}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
