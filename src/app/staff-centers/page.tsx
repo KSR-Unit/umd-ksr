@@ -193,15 +193,17 @@ export default function StaffCentersPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
-                      <h2 className="text-base font-bold text-slate-900">{c.name}</h2>
+                      <h2 className="text-base font-bold text-slate-900">
+                        ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}
+                      </h2>
                     </div>
                     <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
                       {terminated ? 'ยุติ' : c.status || 'ขึ้นทะเบียนแล้ว'}
                     </span>
                   </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-600">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <span>ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}</span>
+                    <span className="truncate">{c.name}</span>
                   </p>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
