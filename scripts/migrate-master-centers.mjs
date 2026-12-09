@@ -327,7 +327,13 @@ async function main() {
       UPDATE public.mediation_center_assessments a
       SET center_id = m.id
       FROM public.mediation_centers m
-      WHERE (a.legacy_center_key = m.legacy_rowkey OR a.center_code = m.center_code)
+      WHERE (
+        (trim(coalesce(a.legacy_center_key, '')) <> '' AND trim(a.legacy_center_key) = trim(coalesce(m.legacy_rowkey, '')))
+        OR (
+          replace(lower(trim(coalesce(a.center_code, ''))), ' ', '') <> ''
+          AND replace(lower(trim(a.center_code)), ' ', '') = replace(lower(trim(coalesce(m.center_code, ''))), ' ', '')
+        )
+      )
         AND (a.center_id IS NULL OR a.center_id <> m.id);
 
       UPDATE public.app_user_profiles p
