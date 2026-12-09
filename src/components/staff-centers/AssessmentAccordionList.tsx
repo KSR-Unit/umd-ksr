@@ -45,6 +45,8 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
         const scores = (raw.scores || {}) as Record<string, number>;
         const totalScore = typeof raw.total_score === 'number' ? raw.total_score : null;
         const notes = typeof raw.notes === 'string' ? raw.notes : '';
+        const yearMatch = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
+        const displayYear = a.fiscal_year || (yearMatch ? String(Number(yearMatch[1]) < 2400 ? Number(yearMatch[1]) + 543 : yearMatch[1]) : '-');
 
         return (
           <div key={a.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-blue-300">
@@ -63,7 +65,7 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
                     {isEst ? 'ตรวจตั้ง' : 'ประเมินประจำปี'}
                   </span>
                   <span className="text-xs font-semibold text-slate-600">
-                    ปีงบประมาณ พ.ศ. {a.fiscal_year || '-'}
+                    ปีงบประมาณ พ.ศ. {displayYear}
                   </span>
                 </div>
                 <p className="text-sm font-bold text-slate-900">
