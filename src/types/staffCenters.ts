@@ -69,6 +69,7 @@ export interface CenterCommittee {
   is_trained_mediator: boolean;
   is_trained_center_committee: boolean;
   training_batch: string | null;
+  training_organizer?: string | null;
   certificate_no: string | null;
   social_position: string | null;
   committee_role: string;

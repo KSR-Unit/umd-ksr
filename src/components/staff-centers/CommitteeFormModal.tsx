@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Save, Loader2, AlertCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Save, Loader2, AlertCircle, Upload, CheckCircle2 } from 'lucide-react';
 import { COMMITTEE_ROLE_OPTIONS } from '@/config/centerStandards';
 import { THAI_PROVINCES } from '@/config/provinces';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
@@ -27,6 +27,112 @@ export function CommitteeFormModal({
   const [form, setForm] = useState<Partial<CenterCommittee>>({});
   const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
+  const [geoRows, setGeoRows] = useState<Array<{ district: string; subdistrict: string; postcode: string }>>([]);
+  const [mediatorCheck, setMediatorCheck] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
+  const [ocrLoading, setOcrLoading] = useState(false);
+
+  useEffect(() => {
+    if (!open || !form.province) {
+      setGeoRows([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/staff-centers/geo-options?province=${encodeURIComponent(form.province)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled && Array.isArray(d.rows)) setGeoRows(d.rows);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [open, form.province]);
+
+  const districtOptions = useMemo(() => {
+    const set = new Set(geoRows.map((r) => r.district).filter(Boolean));
+    if (form.district && !set.has(form.district)) set.add(form.district);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
+  }, [geoRows, form.district]);
+
+  const subdistrictOptions = useMemo(() => {
+    const filtered = form.district ? geoRows.filter((r) => r.district === form.district) : geoRows;
+    const set = new Set(filtered.map((r) => r.subdistrict).filter(Boolean));
+    if (form.subdistrict && !set.has(form.subdistrict)) set.add(form.subdistrict);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
+  }, [geoRows, form.district, form.subdistrict]);
+
+  const postcodeOptions = useMemo(() => {
+    const filtered = geoRows.filter(
+      (r) => (!form.district || r.district === form.district) && (!form.subdistrict || r.subdistrict === form.subdistrict)
+    );
+    const set = new Set(filtered.map((r) => r.postcode).filter(Boolean));
+    if (form.postcode && !set.has(form.postcode)) set.add(form.postcode);
+    return Array.from(set).sort();
+  }, [geoRows, form.district, form.subdistrict, form.postcode]);
+
+  const handleTrainedMediatorChange = async (checked: boolean) => {
+    setForm((p) => ({ ...p, is_trained_mediator: checked }));
+    if (!checked) {
+      setMediatorCheck('idle');
+      return;
+    }
+    setMediatorCheck('checking');
+    try {
+      const qs = new URLSearchParams({
+        citizen_id: form.citizen_id || '',
+        first_name: form.first_name || '',
+        last_name: form.last_name || '',
+      });
+      const res = await fetch(`/api/staff-centers/check-mediator?${qs.toString()}`);
+      const data = await res.json();
+      if (data.found) {
+        setMediatorCheck('found');
+        setForm((p) => ({
+          ...p,
+          training_batch: data.training_batch || p.training_batch || '',
+          certificate_no: data.certificate_no || p.certificate_no || '',
+          training_organizer: data.training_organizer || p.training_organizer || '',
+        }));
+      } else {
+        setMediatorCheck('not_found');
+      }
+    } catch {
+      setMediatorCheck('not_found');
+    }
+  };
+
+  const handleCertUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setOcrLoading(true);
+    setErrorMsg('');
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch('/api/ai/ocr-certificate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileBase64: base64, mimeType: file.type }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error || 'ไม่สามารถอ่านข้อมูลจากวุฒิบัตรได้');
+        return;
+      }
+      setForm((p) => ({
+        ...p,
+        training_batch: json.data.training_batch || p.training_batch || '',
+        certificate_no: json.data.certificate_no || p.certificate_no || '',
+        training_organizer: json.data.unit_training || p.training_organizer || '',
+      }));
+    } catch {
+      setErrorMsg('เกิดข้อผิดพลาดในการสแกนวุฒิบัตร');
+    } finally {
+      setOcrLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -208,19 +314,55 @@ export function CommitteeFormModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <input aria-label="ที่อยู่เลขที่" placeholder="ที่อยู่เลขที่" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <input aria-label="หมู่ที่" placeholder="หมู่ที่" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <input aria-label="ตรอก/ซอย/ถนน" placeholder="ตรอก/ซอย/ถนน" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <input aria-label="รหัสไปรษณีย์" maxLength={5} inputMode="numeric" placeholder="รหัสไปรษณีย์" value={form.postcode || ''} onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value.replace(/\D/g, '') }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input aria-label="ตำบล/แขวง" placeholder="ตำบล/แขวง" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <input aria-label="อำเภอ/เขต" placeholder="อำเภอ/เขต" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <select aria-label="จังหวัด" value={form.province || ''} onChange={(e) => setForm((p) => ({ ...p, province: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <select
+            aria-label="จังหวัด"
+            value={form.province || ''}
+            onChange={(e) => setForm((p) => ({ ...p, province: e.target.value, district: '', subdistrict: '', postcode: '' }))}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+          >
             <option value="">-- เลือกจังหวัด --</option>
             {THAI_PROVINCES.map((prov) => <option key={prov} value={prov}>{prov}</option>)}
+          </select>
+          <select
+            aria-label="อำเภอ/เขต"
+            value={form.district || ''}
+            disabled={!form.province}
+            onChange={(e) => setForm((p) => ({ ...p, district: e.target.value, subdistrict: '', postcode: '' }))}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+          >
+            <option value="">-- อำเภอ/เขต --</option>
+            {districtOptions.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select
+            aria-label="ตำบล/แขวง"
+            value={form.subdistrict || ''}
+            disabled={!form.district}
+            onChange={(e) => {
+              const sub = e.target.value;
+              const match = geoRows.find((r) => r.district === form.district && r.subdistrict === sub);
+              setForm((p) => ({ ...p, subdistrict: sub, postcode: match?.postcode || p.postcode || '' }));
+            }}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+          >
+            <option value="">-- ตำบล/แขวง --</option>
+            {subdistrictOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select
+            aria-label="รหัสไปรษณีย์"
+            value={form.postcode || ''}
+            disabled={!form.subdistrict}
+            onChange={(e) => setForm((p) => ({ ...p, postcode: e.target.value }))}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+          >
+            <option value="">-- รหัสไปรษณีย์ --</option>
+            {postcodeOptions.map((pc) => <option key={pc} value={pc}>{pc}</option>)}
           </select>
         </div>
 
@@ -230,16 +372,37 @@ export function CommitteeFormModal({
         </div>
 
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
-          <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_establishment_applicant)} onChange={(e) => setForm((p) => ({ ...p, is_establishment_applicant: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผู้ร่วมยื่นคำขอจัดตั้งศูนย์</span></label>
-          <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_trained_mediator)} onChange={(e) => setForm((p) => ({ ...p, is_trained_mediator: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผ่านการอบรมผู้ไกล่เกลี่ยตาม พ.ร.บ. 2562</span></label>
+          <label className="flex items-center gap-2.5 font-medium text-slate-800">
+            <input type="checkbox" checked={Boolean(form.is_trained_mediator)} onChange={(e) => handleTrainedMediatorChange(e.target.checked)} className="h-4 w-4 rounded" />
+            <span>ผ่านการอบรมผู้ไกล่เกลี่ยตาม พ.ร.บ. การไกล่เกลี่ยข้อพิพาท พ.ศ. 2562</span>
+          </label>
+          {form.is_trained_mediator && mediatorCheck === 'checking' && (
+            <p className="flex items-center gap-1.5 pl-6 text-xs text-blue-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />กำลังตรวจสอบจากฐานข้อมูลผู้ไกล่เกลี่ย...</p>
+          )}
+          {form.is_trained_mediator && mediatorCheck === 'found' && (
+            <p className="flex items-center gap-1.5 pl-6 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />พบข้อมูลในฐานข้อมูลผู้ไกล่เกลี่ย (ดึงข้อมูลอัตโนมัติแล้ว)</p>
+          )}
+          {form.is_trained_mediator && mediatorCheck === 'not_found' && (
+            <div className="ml-6 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-semibold">ไม่พบรายชื่อในฐานข้อมูลผู้ไกล่เกลี่ย กรุณาแนบรูปวุฒิบัตรเพื่ออ่านข้อมูลอัตโนมัติ (OCR)</p>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 font-bold text-amber-900 hover:bg-amber-100">
+                {ocrLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                <span>{ocrLoading ? 'กำลังสแกนวุฒิบัตร...' : 'แนบรูปวุฒิบัตร / PDF'}</span>
+                <input type="file" accept="image/*,application/pdf" onChange={handleCertUpload} className="hidden" disabled={ocrLoading} />
+              </label>
+            </div>
+          )}
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={Boolean(form.is_trained_center_committee)} onChange={(e) => setForm((p) => ({ ...p, is_trained_center_committee: e.target.checked }))} className="h-4 w-4 rounded" /><span>ผ่านการอบรมคณะทำงานบริหารศูนย์ฯ</span></label>
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={form.is_competent !== false} onChange={(e) => setForm((p) => ({ ...p, is_competent: e.target.checked }))} className="h-4 w-4 rounded" /><span>ไม่เป็นคนไร้ความสามารถ / เสมือนไร้ความสามารถ / วิกลจริต</span></label>
           <label className="flex items-center gap-2.5 font-medium text-slate-800"><input type="checkbox" checked={form.has_no_imprisonment !== false} onChange={(e) => setForm((p) => ({ ...p, has_no_imprisonment: e.target.checked }))} className="h-4 w-4 rounded" /><span>ไม่เคยรับโทษจำคุกโดยคำพิพากษาถึงที่สุดให้จำคุก</span></label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <input aria-label="รุ่นที่อบรม" placeholder="รุ่นที่อบรม" value={form.training_batch || ''} onChange={(e) => setForm((p) => ({ ...p, training_batch: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           <input aria-label="เลขวุฒิบัตร" placeholder="เลขที่วุฒิบัตร" value={form.certificate_no || ''} onChange={(e) => setForm((p) => ({ ...p, certificate_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          <input aria-label="ผู้จัดอบรม" placeholder="ผู้จัดอบรม" value={form.training_organizer || ''} onChange={(e) => setForm((p) => ({ ...p, training_organizer: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <input aria-label="เลขคำสั่งแต่งตั้ง" placeholder="เลขคำสั่งแต่งตั้ง" value={form.order_no || ''} onChange={(e) => setForm((p) => ({ ...p, order_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           <input aria-label="ปีคำสั่ง" placeholder="ปีคำสั่ง พ.ศ." value={form.order_year || ''} onChange={(e) => setForm((p) => ({ ...p, order_year: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>

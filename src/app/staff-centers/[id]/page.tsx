@@ -139,29 +139,53 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
         </div>
       )}
 
-      {tab === 'committees' && (
-        <div className="space-y-3">
-          <div className="flex justify-end">
-            <button type="button" onClick={() => { setEditingComm(null); setCommModalOpen(true); }} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"><Plus className="h-4 w-4" aria-hidden="true" /><span>เพิ่มคณะทำงาน</span></button>
-          </div>
-          {committees.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500"><UserCheck className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" /><p className="mt-2">ยังไม่มีรายชื่อคณะทำงานในศูนย์นี้</p></div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {committees.map((cm) => (
-                <div key={cm.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-bold text-slate-900">{cm.title || ''}{cm.first_name} {cm.last_name}</p>
-                    <p className="text-xs font-semibold text-blue-700">{cm.committee_role} {cm.term_status === 'expired' ? '(หมดวาระ)' : ''}</p>
-                    <p className="text-xs text-slate-500">โทร: {cm.phone || '-'} • วุฒิบัตร: {cm.certificate_no || '-'}</p>
-                  </div>
-                  <button type="button" onClick={() => { setEditingComm(cm); setCommModalOpen(true); }} aria-label="แก้ไขคณะทำงาน" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                </div>
-              ))}
+      {tab === 'committees' && (() => {
+        const roleOrder: Record<string, number> = {
+          'ประธานคณะทำงาน': 1,
+          'รองประธานคณะทำงาน': 2,
+          'คณะทำงานและเหรัญญิก': 3,
+          'คณะทำงานและเลขานุการ': 4,
+          'คณะทำงาน': 5,
+          'ที่ปรึกษา': 6,
+        };
+        const sorted = [...committees].sort((a, b) => (roleOrder[a.committee_role] ?? 99) - (roleOrder[b.committee_role] ?? 99));
+        const mainMembers = sorted.filter((cm) => cm.committee_role !== 'ที่ปรึกษา');
+        const advisors = sorted.filter((cm) => cm.committee_role === 'ที่ปรึกษา');
+        const renderCard = (cm: CenterCommittee) => (
+          <div key={cm.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="min-w-0 space-y-1">
+              <p className="font-bold text-slate-900">{cm.title || ''}{cm.first_name} {cm.last_name}</p>
+              <p className="text-xs font-semibold text-blue-700">{cm.committee_role} {cm.term_status === 'expired' ? '(หมดวาระ)' : ''}</p>
+              <p className="text-xs text-slate-500">โทร: {cm.phone || '-'} • วุฒิบัตร: {cm.certificate_no || '-'}</p>
             </div>
-          )}
-        </div>
-      )}
+            <button type="button" onClick={() => { setEditingComm(cm); setCommModalOpen(true); }} aria-label="แก้ไขคณะทำงาน" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+          </div>
+        );
+        return (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button type="button" onClick={() => { setEditingComm(null); setCommModalOpen(true); }} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"><Plus className="h-4 w-4" aria-hidden="true" /><span>เพิ่มคณะทำงาน</span></button>
+            </div>
+            {committees.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500"><UserCheck className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" /><p className="mt-2">ยังไม่มีรายชื่อคณะทำงานในศูนย์นี้</p></div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {mainMembers.map(renderCard)}
+                </div>
+                {advisors.length > 0 && (
+                  <div className="space-y-2.5 border-t border-slate-200 pt-4">
+                    <h3 className="text-sm font-bold text-slate-700">ที่ปรึกษา ({advisors.length} คน)</h3>
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      {advisors.map(renderCard)}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === 'assessments' && (() => {
         const hasEstablishmentScore = assessments.some((a) => a.assessment_type === 'establishment');
