@@ -294,10 +294,16 @@ async function main() {
           legacy_format: forcedType ? 'new' : 'old',
         });
 
+        const rawCode = col(r, 'เลขรหัสศูนย์') || cell(r, 2);
+        const rawRef = col(r, 'อ้างอิงเลขรหัสศูนย์') || cell(r, 3);
+        const isCenterCode = (s) => String(s || '').trim().startsWith('ศกช.');
+        const resolvedCenterCode = isCenterCode(rawCode) ? rawCode : (isCenterCode(rawRef) ? rawRef : rawCode);
+        const resolvedLegacyKey = isCenterCode(rawCode) ? rawRef : (isCenterCode(rawRef) ? rawCode : rawRef);
+
         assMap.set(`${type}::${k}`, {
           legacy_assessment_key: k,
-          legacy_center_key: col(r, 'อ้างอิงเลขรหัสศูนย์') || cell(r, 2),
-          center_code: col(r, 'เลขรหัสศูนย์') || cell(r, 1),
+          legacy_center_key: resolvedLegacyKey,
+          center_code: resolvedCenterCode,
           assessment_type: type,
           center_name: col(r, 'ชื่อศูนย์'),
           province: col(r, 'จังหวัด') || 'ไม่ระบุ',
