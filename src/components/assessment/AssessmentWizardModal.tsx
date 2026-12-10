@@ -138,8 +138,8 @@ export function AssessmentWizardModal({
                       onClick={() => { setStepIdx(idx); setTopicIdx(0); }}
                       className={`whitespace-nowrap rounded-t-xl border px-3.5 py-2 text-xs font-bold transition ${
                         idx === stepIdx
-                          ? 'border-slate-200 border-b-white bg-white text-blue-700 shadow-2xs'
-                          : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                          ? 'relative z-10 -mb-px border-slate-300 border-t-2 border-t-blue-600 border-b-white bg-white text-blue-700'
+                          : 'border-slate-300 bg-slate-200/80 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       {sec.title}
@@ -159,7 +159,7 @@ export function AssessmentWizardModal({
             </div>
           </div>
 
-          <div className="rounded-b-2xl rounded-tr-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+          <div className="rounded-b-2xl rounded-tr-2xl border border-slate-300 bg-white p-3.5 shadow-xs">
             <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-2.5">
               {topicGroups.map((tg, tIdx) => {
                 const doneInTopic = tg.items.filter((it) => {
@@ -172,8 +172,8 @@ export function AssessmentWizardModal({
                     key={tg.grp}
                     type="button"
                     onClick={() => setTopicIdx(tIdx)}
-                    className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
-                      tIdx === topicIdx ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    className={`whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      tIdx === topicIdx ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
                     {topicLabel} ({tg.maxPts} คะแนน) • {doneInTopic}/{tg.items.length}
