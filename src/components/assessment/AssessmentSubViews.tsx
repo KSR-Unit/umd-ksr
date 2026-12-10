@@ -55,29 +55,42 @@ export function AssessmentCriterionCard({
             ))}
           </select>
           {!readOnly && (
-            <div className="grid grid-cols-2 gap-1.5 pt-1.5">
-              <button
-                type="button"
-                onClick={() => setFileMode('upload')}
-                className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                  fileMode === 'upload'
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                อัปโหลดรูป / PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => setFileMode('cloud')}
-                className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                  fileMode === 'cloud'
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                วางลิงก์คลาวด์
-              </button>
+            <div className="space-y-1.5 pt-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setFileMode('upload')}
+                  className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    fileMode === 'upload'
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  อัปโหลดรูป / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFileMode('cloud')}
+                  className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    fileMode === 'cloud'
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  วางลิงก์คลาวด์
+                </button>
+              </div>
+              <HybridFileField
+                label={`หลักฐานข้อ ${item.id.replace('_', '.')}`}
+                value={ans.file_url || ''}
+                onChange={(url) => onUpdate({ file_url: url })}
+                folderPrefix={`award_${item.id}`}
+                userId={userId}
+                disabled={readOnly}
+                externalMode={fileMode}
+                hideModeToggle
+                compact
+              />
             </div>
           )}
         </div>
@@ -88,7 +101,7 @@ export function AssessmentCriterionCard({
           </label>
           <textarea
             id={`ds-${item.id}`}
-            rows={3}
+            rows={4}
             disabled={readOnly}
             value={ans.desc || ''}
             onChange={(e) => onUpdate({ desc: e.target.value })}
@@ -98,16 +111,17 @@ export function AssessmentCriterionCard({
         </div>
       </div>
 
-      <HybridFileField
-        label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`}
-        value={ans.file_url || ''}
-        onChange={(url) => onUpdate({ file_url: url })}
-        folderPrefix={`award_${item.id}`}
-        userId={userId}
-        disabled={readOnly}
-        externalMode={fileMode}
-        hideModeToggle
-      />
+      {readOnly && ans.file_url && (
+        <HybridFileField
+          label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`}
+          value={ans.file_url}
+          onChange={() => {}}
+          folderPrefix={`award_${item.id}`}
+          userId={userId}
+          disabled
+          compact
+        />
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ interface HybridFileFieldProps {
   scanningCert?: boolean;
   externalMode?: 'upload' | 'cloud';
   hideModeToggle?: boolean;
+  compact?: boolean;
 }
 
 /**
@@ -34,6 +35,7 @@ export function HybridFileField({
   scanningCert = false,
   externalMode,
   hideModeToggle = false,
+  compact = false,
 }: HybridFileFieldProps) {
   const [mode, setMode] = useState<'upload' | 'cloud'>('upload');
   const activeMode = externalMode ?? mode;
@@ -72,32 +74,34 @@ export function HybridFileField({
   };
 
   return (
-    <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-slate-800">{label}</span>
-        {!disabled && !hideModeToggle && (
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setMode('upload')}
-              className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                activeMode === 'upload' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              อัปโหลดรูป / PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('cloud')}
-              className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                activeMode === 'cloud' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              วางลิงก์คลาวด์
-            </button>
-          </div>
-        )}
-      </div>
+    <div className={compact ? 'space-y-1.5 pt-1' : 'space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4'}>
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-800">{label}</span>
+          {!disabled && !hideModeToggle && (
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setMode('upload')}
+                className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                  activeMode === 'upload' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                อัปโหลดรูป / PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('cloud')}
+                className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                  activeMode === 'cloud' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                วางลิงก์คลาวด์
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {value && value.startsWith('http') && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5">
