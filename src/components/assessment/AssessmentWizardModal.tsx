@@ -122,10 +122,17 @@ export function AssessmentWizardModal({
       open={open}
       onClose={onClose}
       title={`แบบประเมินตนเององค์กรต้นแบบ ประจำปี ${targetYear}`}
-      subtitle={currentSection.title}
       maxWidthClass="max-w-4xl"
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
+        <div className="flex justify-end gap-2 text-xs font-bold">
+          <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
+            กรอกแล้ว {completedCount} / 16 ข้อ
+          </span>
+          <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">
+            รวม {totalScore} / 100 คะแนน
+          </span>
+        </div>
         <div>
           <div className="flex flex-wrap items-end justify-between gap-2">
             <nav aria-label="ขั้นตอนการประเมิน" className="min-w-0 flex-1">
@@ -148,15 +155,6 @@ export function AssessmentWizardModal({
                 ))}
               </ol>
             </nav>
-
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-bold">
-              <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
-                กรอกแล้ว {completedCount} / 16 ข้อ
-              </span>
-              <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">
-                รวม {totalScore} / 100 คะแนน
-              </span>
-            </div>
           </div>
 
           <div className="rounded-b-2xl rounded-tr-2xl border border-slate-300 bg-white p-3.5 shadow-xs">
