@@ -141,6 +141,7 @@ export function AssessmentEligibilityView({
   settings,
   gradeRecord,
   myAssessment,
+  isPresident = true,
   onStartWizard,
 }: {
   isOpen: boolean;
@@ -149,6 +150,7 @@ export function AssessmentEligibilityView({
   settings: { target_year: string; start_date: string; end_date: string; welcome_message: string; regulation_link: string };
   gradeRecord: { grade: string; score: number } | null;
   myAssessment: { status: string; total_score: number } | null;
+  isPresident?: boolean;
   onStartWizard: () => void;
 }) {
   if (!isOpen && myAssessment?.status !== 'Submitted') {
@@ -211,20 +213,28 @@ export function AssessmentEligibilityView({
             <span>อ่านหลักเกณฑ์และดาวน์โหลดเอกสาร</span>
           </a>
         )}
-        <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
-          <FileSignature className="h-4 w-4" aria-hidden="true" />
-          <span>
-            {myAssessment?.status === 'Submitted'
-              ? `ดูแบบประเมินที่ส่งแล้ว (${myAssessment.total_score}/100)`
-              : myAssessment?.status === 'Draft'
-                ? `ยื่นออนไลน์: ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
-                : 'ยื่นออนไลน์ (ทำแบบประเมินตนเอง 16 ข้อ)'}
-          </span>
-        </button>
-        <button type="button" onClick={() => setShowPrintModal(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 sm:w-auto">
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          <span>ยื่นเป็นรูปเล่ม (พิมพ์ที่อยู่ & แบบประเมิน)</span>
-        </button>
+        {isPresident ? (
+          <>
+            <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
+              <FileSignature className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {myAssessment?.status === 'Submitted'
+                  ? `ดูแบบประเมินที่ส่งแล้ว (${myAssessment.total_score}/100)`
+                  : myAssessment?.status === 'Draft'
+                    ? `ยื่นออนไลน์: ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
+                    : 'ยื่นออนไลน์ (ทำแบบประเมินตนเอง 16 ข้อ)'}
+              </span>
+            </button>
+            <button type="button" onClick={() => setShowPrintModal(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 sm:w-auto">
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>ยื่นเป็นรูปเล่ม (พิมพ์ที่อยู่ & แบบประเมิน)</span>
+            </button>
+          </>
+        ) : (
+          <p className="w-full rounded-xl border border-amber-300 bg-amber-100/70 px-4 py-2.5 text-center text-xs font-semibold text-amber-950">
+            เฉพาะประธานคณะทำงานเท่านั้นที่สามารถยื่นสมัครและส่งแบบประเมินองค์กรต้นแบบได้
+          </p>
+        )}
       </div>
       {showPrintModal && (
         <AssessmentPrintModal

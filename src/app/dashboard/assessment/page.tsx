@@ -108,7 +108,8 @@ export default function AssessmentPage() {
       gradeRecord!.score >= 81);
   const isEligible = isGradeA && establishedOk;
 
-  const pos = (profile as { committee_position?: string; position?: string }).committee_position || (profile as { position?: string }).position || '';
+  const p = profile as { committee_role?: string; committee_position?: string; position?: string; role_label?: string };
+  const pos = p.committee_role || p.committee_position || p.position || p.role_label || '';
   const isPresident = profile.role === 'admin' || !pos || pos.includes('ประธาน');
   const checkedYear = String((parseInt(settings.target_year, 10) || 2569) - 1);
 
@@ -164,6 +165,7 @@ export default function AssessmentPage() {
           settings={settings}
           gradeRecord={gradeRecord}
           myAssessment={myAssessment}
+          isPresident={isPresident}
           onStartWizard={() => setWizardOpen(true)}
         />
       )}
