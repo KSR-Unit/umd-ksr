@@ -8,6 +8,7 @@ interface ModalDialogProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  headerActions?: React.ReactNode;
   maxWidthClass?: string;
   closeOnBackdrop?: boolean;
   children: React.ReactNode;
@@ -24,6 +25,7 @@ export function ModalDialog({
   onClose,
   title,
   subtitle,
+  headerActions,
   maxWidthClass = 'max-w-2xl',
   closeOnBackdrop = false,
   children,
@@ -93,14 +95,17 @@ export function ModalDialog({
             </h1>
             {subtitle && <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-            aria-label="ปิดหน้าต่าง"
-            className="icon-button flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {headerActions}
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="ปิดหน้าต่าง"
+              className="icon-button flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
