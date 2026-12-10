@@ -38,12 +38,28 @@ export function AssessmentAdminPanel({
   }, [settings]);
 
   const loadAdminLists = async () => {
-    const [{ data: subs }, { data: grs }] = await Promise.all([
+    const targetYr = form.target_year || '2569';
+    const [{ data: subs }, { data: assRows }] = await Promise.all([
       supabase.from('mediation_self_assessments').select('*, app_user_profiles(name, province)').order('updated_at', { ascending: false }),
-      supabase.from('mediation_center_grades').select('*, app_user_profiles(name, province)').order('score', { ascending: false }).limit(200),
+      supabase
+        .from('mediation_center_assessments')
+        .select('id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
+        .eq('assessment_type', 'annual')
+        .eq('fiscal_year', targetYr)
+        .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%')
+        .limit(500),
     ]);
     setSubmissions(subs || []);
-    setGrades(grs || []);
+    setGrades(
+      (assRows || []).map((r) => ({
+        id: r.id,
+        unit_code: r.center_code || '-',
+        year: r.fiscal_year || targetYr,
+        grade: r.grade_tier || '-',
+        score: Number((r.raw_data as Record<string, any>)?.total_score ?? 0),
+        app_user_profiles: { name: r.center_name || '-', province: r.province || '' },
+      }))
+    );
   };
 
   useEffect(() => {
@@ -127,9 +143,19 @@ export function AssessmentAdminPanel({
       {subTab === 'grades' && (
         <div className="space-y-4">
           <form onSubmit={handleSaveGrade} className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-5">
-            <input type="text" required placeholder="รหัสศูนย์ เช่น U-0001158" value={gradeForm.unit_code} onChange={(e) => setGradeForm((g) => ({ ...g, unit_code: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            <input type="text" required placeholder="ปี พ.ศ." value={gradeForm.year} onChange={(e) => setGradeForm((g) => ({ ...g, year: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            <input type="text" required placeholder="เกรด เช่น ระดับดีเด่น A" value={gradeForm.grade} onChange={(e) => setGradeForm((g) => ({ ...g, grade: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            <input type="text" required placeholder="รหัสศูนย์ เช่น ศกช.กท 010101" value={gradeForm.unit_code} onChange={(e) => setGradeForm((g) => ({ ...g, unit_code: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            <select aria-label="ปี พ.ศ." value={gradeForm.year} onChange={(e) => setGradeForm((g) => ({ ...g, year: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+              <option value="2569">2569</option>
+              <option value="2568">2568</option>
+              <option value="2567">2567</option>
+            </select>
+            <select aria-label="ระดับเกรด" value={gradeForm.grade} onChange={(e) => setGradeForm((g) => ({ ...g, grade: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+              <option value="ระดับดีเด่น A">ระดับดีเด่น A</option>
+              <option value="ระดับดีมาก B">ระดับดีมาก B</option>
+              <option value="ระดับดี C">ระดับดี C</option>
+              <option value="ระดับพอใช้ D">ระดับพอใช้ D</option>
+              <option value="ระดับต้องพัฒนา E">ระดับต้องพัฒนา E</option>
+            </select>
             <input type="number" onFocus={(e) => e.target.select()} step="0.01" required placeholder="คะแนน" value={gradeForm.score} onChange={(e) => setGradeForm((g) => ({ ...g, score: Number(e.target.value) }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
             <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">บันทึกเกรด</button>
           </form>
