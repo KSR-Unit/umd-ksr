@@ -84,7 +84,11 @@ export default function AssessmentPage() {
   }, [profile]);
 
   useEffect(() => {
-    if (profile?.role === 'admin') setViewMode('admin');
+    if (profile?.role === 'admin' && profile?.unit_code !== 'ศกช.กท 000000') {
+      setViewMode('admin');
+    } else if (profile?.unit_code === 'ศกช.กท 000000') {
+      setViewMode('user');
+    }
     loadData();
   }, [profile, loadData]);
 
