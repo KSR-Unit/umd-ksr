@@ -42,9 +42,12 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [appliedFilter, setAppliedFilter] = useState({ year: 'all', grade: 'A', minScore: 81, search: '' });
   const [selected, setSelected] = useState<Record<string, boolean>>({});
 
+  const grantYear = appliedFilter.year !== 'all' ? appliedFilter.year : targetYear;
+
   const loadData = useCallback(async (yrFilter = appliedFilter.year) => {
     setLoading(true);
     try {
+      const activeGrantYear = yrFilter !== 'all' ? yrFilter : targetYear;
       let assQuery = supabase
         .from('mediation_center_assessments')
         .select('id, center_id, center_code, center_name, province, district, subdistrict, fiscal_year, grade_tier, raw_data')
@@ -60,7 +63,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         supabase
           .from('mediation_center_grades')
           .select('id, unit_code, year, grade, score')
-          .eq('year', targetYear)
+          .eq('year', activeGrantYear)
           .order('unit_code', { ascending: true }),
         supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(0, 999),
         supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(1000, 1999),
@@ -161,7 +164,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
       selectedCodes.forEach((c) => uniqueMap.set(c.center_code.toUpperCase(), c));
       const payload = Array.from(uniqueMap.values()).map((c) => ({
         unit_code: c.center_code.toUpperCase(),
-        year: targetYear,
+        year: grantYear,
         grade: c.grade_tier,
         score: c.score,
         updated_at: new Date().toISOString(),
@@ -173,7 +176,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         toast(error.message, 'error');
         return;
       }
-      toast(`เปิดสิทธิ์ยื่นสมัครปี ${targetYear} ให้ ${payload.length} ศูนย์เรียบร้อยแล้ว`);
+      toast(`เปิดสิทธิ์ยื่นสมัครปี ${grantYear} ให้ ${payload.length} ศูนย์เรียบร้อยแล้ว`);
       setSelected({});
       loadData();
     } finally {
@@ -186,10 +189,10 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
       .from('mediation_center_grades')
       .delete()
       .eq('unit_code', unitCode)
-      .eq('year', targetYear);
+      .eq('year', grantYear);
     if (error) toast(error.message, 'error');
     else {
-      toast(`ยกเลิกสิทธิ์ ${unitCode} ปี ${targetYear} แล้ว`);
+      toast(`ยกเลิกสิทธิ์ ${unitCode} ปี ${grantYear} แล้ว`);
       loadData();
     }
   };
@@ -253,7 +256,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
             innerTab === 'approved' ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
-          อนุมัติสิทธิ์ปี {targetYear} แล้ว ({granted.length})
+          อนุมัติสิทธิ์ปี {grantYear} แล้ว ({granted.length})
         </button>
       </div>
 
@@ -309,7 +312,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         </>
       ) : (
         granted.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">ยังไม่มีศูนย์ที่ได้รับอนุมัติสิทธิ์ในปี {targetYear}</p>
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">ยังไม่มีศูนย์ที่ได้รับอนุมัติสิทธิ์ในปี {grantYear}</p>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {granted.map((g) => (
@@ -319,7 +322,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
                   <span className="font-bold text-emerald-700">{g.grade} ({g.score})</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between border-t border-emerald-100 pt-1.5">
-                  <span className="font-bold text-emerald-700">✓ อนุมัติสิทธิ์ปี {targetYear}</span>
+                  <span className="font-bold text-emerald-700">✓ อนุมัติสิทธิ์ปี {grantYear}</span>
                   <button
                     type="button"
                     onClick={() => handleRevoke(g.unit_code)}
