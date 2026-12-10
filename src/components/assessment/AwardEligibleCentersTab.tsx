@@ -32,7 +32,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [saving, setSaving] = useState(false);
 
   const [innerTab, setInnerTab] = useState<'pending' | 'approved'>('pending');
-  const [filterYear, setFilterYear] = useState<string>(String((parseInt(targetYear, 10) || 2569) - 1));
+  const [filterYear, setFilterYear] = useState<string>('all');
   const [filterGrade, setFilterGrade] = useState<string>('A');
   const [minScore, setMinScore] = useState<number>(81);
   const [search, setSearch] = useState('');
@@ -47,7 +47,8 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
           .eq('assessment_type', 'annual')
           .ilike('center_code', 'ศกช.%')
-          .limit(3000),
+          .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%')
+          .limit(1000),
         supabase
           .from('mediation_center_grades')
           .select('id, unit_code, year, grade, score')
