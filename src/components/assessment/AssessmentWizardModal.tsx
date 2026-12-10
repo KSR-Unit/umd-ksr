@@ -38,12 +38,14 @@ export function AssessmentWizardModal({
   const [saving, setSaving] = useState(false);
   const { toast, confirm } = useFeedback();
 
+  const prevOpenRef = React.useRef(false);
   React.useEffect(() => {
-    if (open) {
+    if (open && !prevOpenRef.current) {
       setStepIdx(0);
       setTopicIdx(0);
       setAnswers(initialCriteria || {});
     }
+    prevOpenRef.current = open;
   }, [open, initialCriteria]);
 
   const currentSection = AWARD_CRITERIA_SECTIONS[stepIdx];
