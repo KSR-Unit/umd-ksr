@@ -111,6 +111,13 @@ export function AssessmentCriterionCard({
         </div>
       </div>
 
+      {!readOnly && (
+        <p className="truncate rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
+          {fileMode === 'upload'
+            ? 'คำแนะนำ: ไฟล์รูปภาพหรือ PDF ต้องไม่เกิน 3 MB หากเกินกรุณาอัปโหลดลง Google Drive แล้วใช้โหมด "วางลิงก์คลาวด์" แทน'
+            : 'ข้อควรระวัง: สำหรับไฟล์ใหญ่เกิน 3 MB หรือโฟลเดอร์รูปภาพ กรุณาตั้งค่าการแชร์ลิงก์เป็น “ทุกคนที่มีลิงก์สามารถดูได้” เพื่อให้เจ้าหน้าที่จังหวัดและผู้บริหารเปิดตรวจได้โดยไม่ติดสิทธิ์'}
+        </p>
+      )}
       {readOnly && ans.file_url && (
         <HybridFileField
           label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`}
