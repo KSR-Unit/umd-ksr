@@ -14,6 +14,8 @@ interface HybridFileFieldProps {
   disabled?: boolean;
   onCertificateScan?: (base64: string, mimeType: string) => Promise<void>;
   scanningCert?: boolean;
+  externalMode?: 'upload' | 'cloud';
+  hideModeToggle?: boolean;
 }
 
 /**
@@ -30,8 +32,11 @@ export function HybridFileField({
   disabled = false,
   onCertificateScan,
   scanningCert = false,
+  externalMode,
+  hideModeToggle = false,
 }: HybridFileFieldProps) {
   const [mode, setMode] = useState<'upload' | 'cloud'>('upload');
+  const activeMode = externalMode ?? mode;
   const [uploading, setUploading] = useState(false);
   const inputId = useId();
   const { toast } = useFeedback();
@@ -70,13 +75,13 @@ export function HybridFileField({
     <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold text-slate-800">{label}</span>
-        {!disabled && (
+        {!disabled && !hideModeToggle && (
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode('upload')}
               className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                mode === 'upload' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                activeMode === 'upload' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               อัปโหลดรูป / PDF
@@ -85,7 +90,7 @@ export function HybridFileField({
               type="button"
               onClick={() => setMode('cloud')}
               className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                mode === 'cloud' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                activeMode === 'cloud' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               วางลิงก์คลาวด์
@@ -118,7 +123,7 @@ export function HybridFileField({
         </div>
       )}
 
-      {!disabled && mode === 'upload' && (
+      {!disabled && activeMode === 'upload' && (
         <div>
           <label
             htmlFor={inputId}
@@ -162,7 +167,7 @@ export function HybridFileField({
         </div>
       )}
 
-      {!disabled && mode === 'cloud' && (
+      {!disabled && activeMode === 'cloud' && (
         <div className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex flex-1 items-center">

@@ -26,6 +26,7 @@ export function AssessmentCriterionCard({
   onUpdate: (patch: Partial<CriterionAnswer>) => void;
 }) {
   const scoreOptions = Array.from({ length: item.maxScore + 1 }, (_, i) => i);
+  const [fileMode, setFileMode] = React.useState<'upload' | 'cloud'>('upload');
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -53,6 +54,32 @@ export function AssessmentCriterionCard({
               <option key={n} value={String(n)}>{n} คะแนน</option>
             ))}
           </select>
+          {!readOnly && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1.5">
+              <button
+                type="button"
+                onClick={() => setFileMode('upload')}
+                className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                  fileMode === 'upload'
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                อัปโหลดรูป / PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setFileMode('cloud')}
+                className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                  fileMode === 'cloud'
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                วางลิงก์คลาวด์
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="space-y-1 md:col-span-8">
@@ -61,7 +88,7 @@ export function AssessmentCriterionCard({
           </label>
           <textarea
             id={`ds-${item.id}`}
-            rows={2}
+            rows={3}
             disabled={readOnly}
             value={ans.desc || ''}
             onChange={(e) => onUpdate({ desc: e.target.value })}
@@ -78,6 +105,8 @@ export function AssessmentCriterionCard({
         folderPrefix={`award_${item.id}`}
         userId={userId}
         disabled={readOnly}
+        externalMode={fileMode}
+        hideModeToggle
       />
     </div>
   );
