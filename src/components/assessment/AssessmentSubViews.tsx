@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Award, Lock, CalendarX, ExternalLink, FileSignature } from 'lucide-react';
+import { Award, Lock, CalendarX, ExternalLink, FileSignature, Printer } from 'lucide-react';
 import type { AwardCriterionItem } from '@/config/awardCriteria';
 import { HybridFileField } from '@/components/ui/HybridFileField';
 import { formatThaiDate } from '@/utils/formatters';
+import { AssessmentPrintModal } from './AssessmentPrintModal';
 
 export interface CriterionAnswer {
   score: number | null;
@@ -115,7 +116,7 @@ export function AssessmentCriterionCard({
         <p className="truncate rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
           {fileMode === 'upload'
             ? 'คำแนะนำ: ไฟล์รูปภาพหรือ PDF ต้องไม่เกิน 3 MB หากเกินกรุณาอัปโหลดลง Google Drive แล้วใช้โหมด "วางลิงก์คลาวด์" แทน'
-            : 'ข้อควรระวัง: สำหรับไฟล์ใหญ่เกิน 3 MB หรือโฟลเดอร์รูปภาพ กรุณาตั้งค่าการแชร์ลิงก์เป็น “ทุกคนที่มีลิงก์สามารถดูได้” เพื่อให้เจ้าหน้าที่จังหวัดและผู้บริหารเปิดตรวจได้โดยไม่ติดสิทธิ์'}
+            : 'ข้อควรระวัง: กรุณาตั้งค่าการแชร์ลิงก์เป็น “ทุกคนที่มีลิงก์สามารถดูได้” เพื่อให้คณะกรรมการเปิดตรวจได้ หากดูไม่ได้ถือว่าหลักฐานไม่สมบูรณ์'}
         </p>
       )}
       {readOnly && ans.file_url && (
@@ -182,6 +183,8 @@ export function AssessmentEligibilityView({
     );
   }
 
+  const [showPrintModal, setShowPrintModal] = React.useState(false);
+
   return (
     <div className="mx-auto max-w-3xl rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-yellow-50 p-6 shadow-md sm:p-8">
       <div className="flex flex-col items-center text-center">
@@ -201,24 +204,34 @@ export function AssessmentEligibilityView({
         </div>
       )}
 
-      <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
         {settings.regulation_link && (
           <a href={settings.regulation_link} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100 sm:w-auto">
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             <span>อ่านหลักเกณฑ์และดาวน์โหลดเอกสาร</span>
           </a>
         )}
-        <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-base font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
-          <FileSignature className="h-5 w-5" aria-hidden="true" />
+        <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
+          <FileSignature className="h-4 w-4" aria-hidden="true" />
           <span>
             {myAssessment?.status === 'Submitted'
               ? `ดูแบบประเมินที่ส่งแล้ว (${myAssessment.total_score}/100)`
               : myAssessment?.status === 'Draft'
-                ? `ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
-                : 'เริ่มทำแบบประเมินตนเอง 16 ข้อ'}
+                ? `ยื่นออนไลน์: ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
+                : 'ยื่นออนไลน์ (ทำแบบประเมินตนเอง 16 ข้อ)'}
           </span>
         </button>
+        <button type="button" onClick={() => setShowPrintModal(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 sm:w-auto">
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          <span>ยื่นเป็นรูปเล่ม (พิมพ์ที่อยู่ & แบบประเมิน)</span>
+        </button>
       </div>
+      {showPrintModal && (
+        <AssessmentPrintModal
+          targetYear={settings.target_year}
+          onClose={() => setShowPrintModal(false)}
+        />
+      )}
     </div>
   );
 }
