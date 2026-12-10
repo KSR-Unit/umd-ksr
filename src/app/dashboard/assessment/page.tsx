@@ -84,10 +84,11 @@ export default function AssessmentPage() {
   }, [profile]);
 
   useEffect(() => {
-    if (profile?.role === 'admin' && profile?.unit_code !== 'ศกช.กท 000000') {
+    const savedMode = typeof window !== 'undefined' ? sessionStorage.getItem('assessment_view_mode') : null;
+    if (savedMode === 'user' || savedMode === 'admin') {
+      setViewMode(savedMode);
+    } else if (profile?.role === 'admin') {
       setViewMode('admin');
-    } else if (profile?.unit_code === 'ศกช.กท 000000') {
-      setViewMode('user');
     }
     loadData();
   }, [profile, loadData]);
@@ -143,8 +144,8 @@ export default function AssessmentPage() {
 
         {profile.role === 'admin' && (
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-            <button type="button" onClick={() => setViewMode('admin')} className={`rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'admin' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>แผงจัดการผู้ดูแลระบบ</button>
-            <button type="button" onClick={() => setViewMode('user')} className={`rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'user' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>มุมมองของศูนย์</button>
+            <button type="button" onClick={() => { setViewMode('admin'); sessionStorage.setItem('assessment_view_mode', 'admin'); }} className={`rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'admin' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>แผงจัดการผู้ดูแลระบบ</button>
+            <button type="button" onClick={() => { setViewMode('user'); sessionStorage.setItem('assessment_view_mode', 'user'); }} className={`rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'user' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>มุมมองของศูนย์</button>
           </div>
         )}
       </div>
