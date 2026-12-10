@@ -206,7 +206,7 @@ export function AssessmentWizardModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white/95 pb-1 pt-3 backdrop-blur-xs">
           <div className="flex gap-2">
             <button type="button" disabled={stepIdx === 0} onClick={() => setStepIdx((i) => Math.max(0, i - 1))} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-40">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
