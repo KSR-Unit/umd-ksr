@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useId } from 'react';
-import { Upload, Link2, ExternalLink, Loader2, Trash2, Sparkles, AlertTriangle } from 'lucide-react';
+import { Upload, Link2, ExternalLink, Loader2, Trash2, Sparkles, AlertTriangle, Eye } from 'lucide-react';
 import { uploadHybridFile } from '@/utils/hybridStorage';
 import { useFeedback } from './ToastProvider';
 
@@ -107,30 +107,30 @@ export function HybridFileField({
       )}
 
       {value && value.startsWith('http') && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
           <a
             href={value}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"
           >
-            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>เปิดดูเอกสาร/หลักฐานที่แนบไว้</span>
+            <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>เปิดดูเอกสาร</span>
           </a>
           {!disabled && (
             <button
               type="button"
               onClick={() => onChange('')}
-              className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 border border-red-200 hover:bg-red-50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ลบไฟล์</span>
+              <span>ลบ</span>
             </button>
           )}
         </div>
       )}
 
-      {!disabled && activeMode === 'upload' && (
+      {!disabled && activeMode === 'upload' && !(compact && value && value.startsWith('http')) && (
         <div>
           <label
             htmlFor={inputId}
