@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { formatThaiDate } from '@/utils/formatters';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { AssessmentWizardModal, type CriterionAnswer } from './AssessmentWizardModal';
+import { AwardEligibleCentersTab } from './AwardEligibleCentersTab';
 
 interface AssessmentSettingsState {
   target_year: string;
@@ -148,33 +149,7 @@ export function AssessmentAdminPanel({
       )}
 
       {subTab === 'grades' && (
-        <div className="space-y-4">
-          <form onSubmit={handleSaveGrade} className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-5">
-            <input type="text" required placeholder="รหัสศูนย์ เช่น ศกช.กท 010101" value={gradeForm.unit_code} onChange={(e) => setGradeForm((g) => ({ ...g, unit_code: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            <select aria-label="ปี พ.ศ." value={gradeForm.year} onChange={(e) => setGradeForm((g) => ({ ...g, year: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
-              <option value="2569">2569</option>
-              <option value="2568">2568</option>
-              <option value="2567">2567</option>
-            </select>
-            <select aria-label="ระดับเกรด" value={gradeForm.grade} onChange={(e) => setGradeForm((g) => ({ ...g, grade: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
-              <option value="ระดับดีเด่น A">ระดับดีเด่น A</option>
-              <option value="ระดับดีมาก B">ระดับดีมาก B</option>
-              <option value="ระดับดี C">ระดับดี C</option>
-              <option value="ระดับพอใช้ D">ระดับพอใช้ D</option>
-              <option value="ระดับต้องพัฒนา E">ระดับต้องพัฒนา E</option>
-            </select>
-            <input type="number" onFocus={(e) => e.target.select()} step="0.01" required placeholder="คะแนน" value={gradeForm.score} onChange={(e) => setGradeForm((g) => ({ ...g, score: Number(e.target.value) }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">บันทึกเกรด</button>
-          </form>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {grades.map((g) => (
-              <div key={g.id} className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
-                <div className="flex justify-between font-bold text-slate-900"><span>{g.unit_code} (ปี {g.year})</span><span className="text-emerald-700">{g.grade} ({g.score})</span></div>
-                <p className="mt-1 truncate text-slate-500">{g.app_user_profiles?.name || '-'}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        <AwardEligibleCentersTab targetYear={form.target_year || '2569'} />
       )}
 
       {inspectRow && (
