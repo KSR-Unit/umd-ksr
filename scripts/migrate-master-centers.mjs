@@ -316,9 +316,9 @@ async function main() {
         });
       }
     };
-    collectAssessments(await fetchSheet(token, SHEET1_ID, 'การประเมินศูนย์!A:DZ'), null);
-    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนตรวจตั้ง!A:BZ'), 'establishment');
-    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนประจำปี!A:DN'), 'annual');
+    collectAssessments(await fetchSheet(token, SHEET1_ID, 'การประเมินศูนย์!A:GZ'), null);
+    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนตรวจตั้ง!A:DZ'), 'establishment');
+    collectAssessments(await fetchSheet(token, SHEET2_ID, 'คะแนนประจำปี!A:FZ'), 'annual');
     const assessments = [...assMap.values()];
     console.log(`5. Upserting mediation_center_assessments (${assessments.length})...`);
     await batchUpsert(pool, 'mediation_center_assessments', Object.keys(assessments[0]), assessments, ['assessment_type', 'legacy_assessment_key']);
