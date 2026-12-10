@@ -48,11 +48,12 @@ export default function AssessmentPage() {
         regulation_link: st?.regulation_link || '',
       });
 
-      const [{ data: centerRow }, { data: sa }] = await Promise.all([
+      const [{ data: grantedRow }, { data: sa }] = await Promise.all([
         supabase
-          .from('mediation_centers')
-          .select('id, center_code, order_date, order_year')
-          .eq('center_code', profile.unit_code)
+          .from('mediation_center_grades')
+          .select('grade, score, year')
+          .ilike('unit_code', (profile.unit_code || '').trim())
+          .eq('year', targetYear)
           .maybeSingle(),
         supabase
           .from('mediation_self_assessments')
@@ -62,57 +63,12 @@ export default function AssessmentPage() {
           .maybeSingle(),
       ]);
 
-      let bestGrade: { grade: string; score: number; year: string; establishedOk: boolean } | null = null;
-      if (centerRow?.id) {
-        const { data: assRows } = await supabase
-          .from('mediation_center_assessments')
-          .select('grade_tier, fiscal_year, raw_data')
-          .eq('center_id', centerRow.id)
-          .eq('assessment_type', 'annual');
-
-        const closingDate = st?.end_date ? new Date(`${st.end_date}T23:59:59`) : new Date();
-        let establishedOk = false;
-        if (centerRow.order_date) {
-          const estDate = new Date(centerRow.order_date);
-          const oneYearAfter = new Date(estDate);
-          oneYearAfter.setFullYear(oneYearAfter.getFullYear() + 1);
-          establishedOk = !Number.isNaN(estDate.getTime()) && closingDate >= oneYearAfter;
-        } else if (centerRow.order_year) {
-          const estYearBE = parseInt(String(centerRow.order_year), 10);
-          const closingYearBE = closingDate.getFullYear() + 543;
-          establishedOk = !Number.isNaN(estYearBE) && closingYearBE - estYearBE >= 1;
-        }
-
-        const requiredYear = st?.target_year || '2569';
-        const rowsForYear = (assRows || []).filter((r) => {
-          if (r.fiscal_year) return String(r.fiscal_year).includes(requiredYear);
-          const raw = (r.raw_data || {}) as Record<string, any>;
-          const m = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
-          if (!m) return true; // กรณีข้อมูลนำเข้าเดิมยังไม่ระบุปี
-          const y = Number(m[1]) < 2400 ? String(Number(m[1]) + 543) : m[1];
-          return y === requiredYear;
-        });
-
-        const gradeARow = rowsForYear.find((r) => {
-          const g = String(r.grade_tier || '').toUpperCase();
-          const sc = Number((r.raw_data as Record<string, any>)?.total_score ?? 0);
-          return g.includes('A') || g.includes('ดีเด่น') || sc >= 81;
-        }) || rowsForYear[0];
-
-        if (gradeARow) {
-          bestGrade = {
-            grade: gradeARow.grade_tier || '-',
-            score: Number((gradeARow.raw_data as Record<string, any>)?.total_score ?? 0),
-            year: gradeARow.fiscal_year || checkedYear,
-            establishedOk,
-          };
-        } else {
-          bestGrade = { grade: '-', score: 0, year: checkedYear, establishedOk };
-        }
-      }
-
-      setGradeRecord(bestGrade ? { grade: bestGrade.grade, score: bestGrade.score, year: bestGrade.year } : null);
-      setEstablishedOk(bestGrade?.establishedOk ?? false);
+      setGradeRecord(
+        grantedRow
+          ? { grade: grantedRow.grade, score: Number(grantedRow.score) || 0, year: grantedRow.year }
+          : null
+      );
+      setEstablishedOk(Boolean(grantedRow));
       setMyAssessment(
         sa
           ? {
