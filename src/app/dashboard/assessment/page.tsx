@@ -108,6 +108,8 @@ export default function AssessmentPage() {
       gradeRecord!.score >= 81);
   const isEligible = isGradeA && establishedOk;
 
+  const pos = (profile as { committee_position?: string; position?: string }).committee_position || (profile as { position?: string }).position || '';
+  const isPresident = profile.role === 'admin' || !pos || pos.includes('ประธาน');
   const checkedYear = String((parseInt(settings.target_year, 10) || 2569) - 1);
 
   const handleSaveAssessment = async (
@@ -171,7 +173,7 @@ export default function AssessmentPage() {
         onClose={() => setWizardOpen(false)}
         targetYear={settings.target_year}
         userId={profile.id}
-        readOnly={myAssessment?.status === 'Submitted'}
+        readOnly={myAssessment?.status === 'Submitted' || !isPresident}
         initialCriteria={myAssessment?.criteria || {}}
         onSaveAssessment={handleSaveAssessment}
       />
