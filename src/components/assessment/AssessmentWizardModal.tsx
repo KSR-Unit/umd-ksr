@@ -33,6 +33,7 @@ export function AssessmentWizardModal({
   onSaveAssessment,
 }: AssessmentWizardModalProps) {
   const [stepIdx, setStepIdx] = useState(0);
+  const [topicIdx, setTopicIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, CriterionAnswer>>(initialCriteria);
   const [saving, setSaving] = useState(false);
   const { toast, confirm } = useFeedback();
@@ -40,11 +41,28 @@ export function AssessmentWizardModal({
   React.useEffect(() => {
     if (open) {
       setStepIdx(0);
+      setTopicIdx(0);
       setAnswers(initialCriteria || {});
     }
   }, [open, initialCriteria]);
 
   const currentSection = AWARD_CRITERIA_SECTIONS[stepIdx];
+
+  const topicGroups = React.useMemo(() => {
+    const map = new Map<string, typeof currentSection.items>();
+    currentSection.items.forEach((item) => {
+      const grp = item.id.split('_')[0] || '1';
+      if (!map.has(grp)) map.set(grp, []);
+      map.get(grp)!.push(item);
+    });
+    return Array.from(map.entries()).map(([grp, items]) => ({
+      grp,
+      maxPts: items.reduce((s, x) => s + x.maxScore, 0),
+      items,
+    }));
+  }, [currentSection]);
+
+  const activeTopic = topicGroups[topicIdx] || topicGroups[0];
 
   const totalScore = ALL_CRITERIA_IDS.reduce((sum, id) => {
     const val = answers[id]?.score;
@@ -116,12 +134,12 @@ export function AssessmentWizardModal({
                   <button
                     type="button"
                     aria-current={idx === stepIdx ? 'step' : undefined}
-                    onClick={() => setStepIdx(idx)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    onClick={() => { setStepIdx(idx); setTopicIdx(0); }}
+                    className={`whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                       idx === stepIdx ? 'bg-blue-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                     }`}
                   >
-                    ส่วนที่ {sec.step}
+                    {sec.title}
                   </button>
                 </li>
               ))}
@@ -138,6 +156,27 @@ export function AssessmentWizardModal({
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {topicGroups.map((tg, tIdx) => {
+            const doneInTopic = tg.items.filter((it) => {
+              const v = answers[it.id]?.score;
+              return v !== null && v !== undefined && String(v) !== '';
+            }).length;
+            return (
+              <button
+                key={tg.grp}
+                type="button"
+                onClick={() => setTopicIdx(tIdx)}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  tIdx === topicIdx ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                หัวข้อ {tg.grp} ({tg.maxPts} คะแนน) • {doneInTopic}/{tg.items.length}
+              </button>
+            );
+          })}
+        </div>
+
         {readOnly && (
           <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
             <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
@@ -146,7 +185,7 @@ export function AssessmentWizardModal({
         )}
 
         <div className="space-y-4">
-          {currentSection.items.map((item) => (
+          {(activeTopic?.items || []).map((item) => (
             <AssessmentCriterionCard
               key={item.id}
               item={item}
