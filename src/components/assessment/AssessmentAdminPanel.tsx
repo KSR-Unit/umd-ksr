@@ -23,7 +23,7 @@ export function AssessmentAdminPanel({
   settings: AssessmentSettingsState;
   onSettingsSaved: () => void;
 }) {
-  const [subTab, setSubTab] = useState<'settings' | 'submissions' | 'grades'>('submissions');
+  const [subTab, setSubTab] = useState<'settings' | 'submissions' | 'grades'>('grades');
   const [form, setForm] = useState<AssessmentSettingsState>(settings);
   const [saving, setSaving] = useState(false);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -107,9 +107,9 @@ export function AssessmentAdminPanel({
   return (
     <div className="space-y-5">
       <div role="tablist" aria-label="จัดการระบบองค์กรต้นแบบ" className="tablist-scroller rounded-t-2xl border-b border-slate-200 bg-white px-2">
-        <button type="button" role="tab" aria-selected={subTab === 'submissions'} onClick={() => setSubTab('submissions')} className="px-4 py-3 text-sm font-bold text-slate-600">แบบประเมินที่ส่งแล้ว ({submissions.length})</button>
-        <button type="button" role="tab" aria-selected={subTab === 'settings'} onClick={() => setSubTab('settings')} className="px-4 py-3 text-sm font-bold text-slate-600">ตั้งค่ารอบปีและวันรับสมัคร</button>
-        <button type="button" role="tab" aria-selected={subTab === 'grades'} onClick={() => setSubTab('grades')} className="px-4 py-3 text-sm font-bold text-slate-600">ทะเบียนเกรดศูนย์ ({grades.length})</button>
+        <button type="button" role="tab" aria-selected={subTab === 'grades'} onClick={() => setSubTab('grades')} className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-bold ${subTab === 'grades' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>1. ทะเบียนเกรดศูนย์ ({grades.length})</button>
+        <button type="button" role="tab" aria-selected={subTab === 'settings'} onClick={() => setSubTab('settings')} className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-bold ${subTab === 'settings' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>2. ตั้งค่ารอบปีและวันรับสมัคร</button>
+        <button type="button" role="tab" aria-selected={subTab === 'submissions'} onClick={() => setSubTab('submissions')} className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-bold ${subTab === 'submissions' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>3. แบบประเมินที่ส่งแล้ว ({submissions.length})</button>
       </div>
 
       {subTab === 'settings' && (

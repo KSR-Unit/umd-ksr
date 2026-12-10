@@ -31,7 +31,8 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [filterYear, setFilterYear] = useState<string>('all');
+  const [innerTab, setInnerTab] = useState<'pending' | 'approved'>('pending');
+  const [filterYear, setFilterYear] = useState<string>(String((parseInt(targetYear, 10) || 2569) - 1));
   const [filterGrade, setFilterGrade] = useState<string>('A');
   const [minScore, setMinScore] = useState<number>(81);
   const [search, setSearch] = useState('');
@@ -112,19 +113,24 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
     });
   }, [candidates, filterYear, filterGrade, minScore, search]);
 
-  const selectedCodes = useMemo(
-    () => filtered.filter((c) => selected[c.center_code]),
-    [filtered, selected]
+  const pendingRows = useMemo(
+    () => filtered.filter((c) => !grantedSet.has(c.center_code.toUpperCase())),
+    [filtered, grantedSet]
   );
 
-  const allFilteredSelected = filtered.length > 0 && selectedCodes.length === filtered.length;
+  const selectedCodes = useMemo(
+    () => pendingRows.filter((c) => selected[c.center_code]),
+    [pendingRows, selected]
+  );
+
+  const allFilteredSelected = pendingRows.length > 0 && selectedCodes.length === pendingRows.length;
 
   const toggleAll = () => {
     if (allFilteredSelected) {
       setSelected({});
     } else {
       const next: Record<string, boolean> = {};
-      filtered.forEach((c) => { next[c.center_code] = true; });
+      pendingRows.forEach((c) => { next[c.center_code] = true; });
       setSelected(next);
     }
   };
@@ -205,64 +211,100 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <button type="button" onClick={toggleAll} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-blue-700">
-          {allFilteredSelected ? <CheckSquare className="h-4 w-4 text-blue-600" /> : <Square className="h-4 w-4" />}
-          <span>เลือกทั้งหมดที่กรอง ({filtered.length} ศูนย์)</span>
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+        <button
+          type="button"
+          onClick={() => setInnerTab('pending')}
+          className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+            innerTab === 'pending' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          รอคัดกรอง / ยังไม่อนุมัติ ({pendingRows.length})
         </button>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-emerald-700">เปิดสิทธิ์ปี {targetYear} แล้ว: {granted.length} ศูนย์</span>
-          <button
-            type="button"
-            disabled={saving || selectedCodes.length === 0}
-            onClick={handleGrantSelected}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            <span>เปิดสิทธิ์ยื่นสมัคร ({selectedCodes.length})</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setInnerTab('approved')}
+          className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+            innerTab === 'approved' ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          อนุมัติสิทธิ์ปี {targetYear} แล้ว ({granted.length})
+        </button>
       </div>
 
-      {loading ? (
-        <p className="py-8 text-center text-sm text-slate-500">กำลังโหลดรายชื่อศูนย์...</p>
+      {innerTab === 'pending' ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <button type="button" onClick={toggleAll} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-blue-700">
+              {allFilteredSelected ? <CheckSquare className="h-4 w-4 text-blue-600" /> : <Square className="h-4 w-4" />}
+              <span>เลือกทั้งหมดที่กรอง ({pendingRows.length} ศูนย์)</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving || selectedCodes.length === 0}
+              onClick={handleGrantSelected}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              <span>เปิดสิทธิ์ยื่นสมัคร ({selectedCodes.length})</span>
+            </button>
+          </div>
+
+          {loading ? (
+            <p className="py-8 text-center text-sm text-slate-500">กำลังโหลดรายชื่อศูนย์...</p>
+          ) : pendingRows.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">ไม่พบศูนย์ที่รอคัดกรองตามเงื่อนไขที่เลือก</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {pendingRows.map((c) => {
+                const isChecked = Boolean(selected[c.center_code]);
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => setSelected((p) => ({ ...p, [c.center_code]: !p[c.center_code] }))}
+                    className={`cursor-pointer rounded-xl border p-3.5 text-xs transition ${
+                      isChecked ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 font-bold text-slate-900">
+                        <input type="checkbox" checked={isChecked} onChange={() => {}} className="h-4 w-4 rounded" />
+                        <span>{c.center_code}</span>
+                      </div>
+                      <span className="font-bold text-emerald-700">{c.grade_tier} ({c.score})</span>
+                    </div>
+                    <p className="mt-1 truncate text-slate-600">{c.center_name}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => {
-            const isGranted = grantedSet.has(c.center_code.toUpperCase());
-            const isChecked = Boolean(selected[c.center_code]);
-            return (
-              <div
-                key={c.id}
-                onClick={() => setSelected((p) => ({ ...p, [c.center_code]: !p[c.center_code] }))}
-                className={`cursor-pointer rounded-xl border p-3.5 text-xs transition ${
-                  isChecked ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
+        granted.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">ยังไม่มีศูนย์ที่ได้รับอนุมัติสิทธิ์ในปี {targetYear}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {granted.map((g) => (
+              <div key={g.id} className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 font-bold text-slate-900">
-                    <input type="checkbox" checked={isChecked} onChange={() => {}} className="h-4 w-4 rounded" />
-                    <span>{c.center_code}</span>
-                  </div>
-                  <span className="font-bold text-emerald-700">{c.grade_tier} ({c.score})</span>
+                  <span className="font-bold text-slate-900">{g.unit_code}</span>
+                  <span className="font-bold text-emerald-700">{g.grade} ({g.score})</span>
                 </div>
-                <p className="mt-1 truncate text-slate-600">{c.center_name}</p>
-                {isGranted && (
-                  <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5">
-                    <span className="font-bold text-emerald-700">✓ เปิดสิทธิ์ปี {targetYear} แล้ว</span>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); handleRevoke(c.center_code.toUpperCase()); }}
-                      className="inline-flex items-center gap-1 text-rose-600 hover:underline"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> ยกเลิก
-                    </button>
-                  </div>
-                )}
+                <div className="mt-2 flex items-center justify-between border-t border-emerald-100 pt-1.5">
+                  <span className="font-bold text-emerald-700">✓ อนุมัติสิทธิ์ปี {targetYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRevoke(g.unit_code)}
+                    className="inline-flex items-center gap-1 text-rose-600 hover:underline"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> ยกเลิกสิทธิ์
+                  </button>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )
       )}
     </div>
   );
