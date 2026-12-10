@@ -35,11 +35,11 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [saving, setSaving] = useState(false);
 
   const [innerTab, setInnerTab] = useState<'pending' | 'approved'>('pending');
-  const [filterYear, setFilterYear] = useState<string>('all');
+  const [filterYear, setFilterYear] = useState<string>(targetYear);
   const [filterGrade, setFilterGrade] = useState<string>('A');
   const [minScore, setMinScore] = useState<number>(81);
   const [search, setSearch] = useState('');
-  const [appliedFilter, setAppliedFilter] = useState({ year: 'all', grade: 'A', minScore: 81, search: '' });
+  const [appliedFilter, setAppliedFilter] = useState({ year: targetYear, grade: 'A', minScore: 81, search: '' });
   const [selected, setSelected] = useState<Record<string, boolean>>({});
 
   const grantYear = appliedFilter.year !== 'all' ? appliedFilter.year : targetYear;
