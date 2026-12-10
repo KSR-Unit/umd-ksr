@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 const DEFAULT_GDRIVE_FOLDER_ID = '1wVwbI4I_5-90dycLVKANvqfjz4AZtK4I';
+const AWARD_GDRIVE_FOLDER_ID = '1ivYHhFnlyhMcKDS3jwAyKmwVt2LPruNk';
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,14 +36,22 @@ export async function POST(req: NextRequest) {
     }
 
     const subFolder = (body.folderPrefix || 'general').replace(/[^a-zA-Z0-9_-]/g, '');
+    const isAward = subFolder.startsWith('award');
+    const targetFolderId = isAward
+      ? AWARD_GDRIVE_FOLDER_ID
+      : process.env.GAS_DRIVE_FOLDER_ID || DEFAULT_GDRIVE_FOLDER_ID;
+    const driveSubFolder = isAward
+      ? subFolder.match(/\d{4}/)?.[0] || String(new Date().getFullYear() + 543)
+      : subFolder;
+
     const res = await fetch(bridgeUrl, {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         secret: bridgeSecret,
-        folderId: process.env.GAS_DRIVE_FOLDER_ID || DEFAULT_GDRIVE_FOLDER_ID,
-        subFolder,
+        folderId: targetFolderId,
+        subFolder: driveSubFolder,
         fileName: body.fileName,
         mimeType: body.mimeType,
         base64: body.base64,
