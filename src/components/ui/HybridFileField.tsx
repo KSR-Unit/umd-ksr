@@ -40,6 +40,7 @@ export function HybridFileField({
   const [mode, setMode] = useState<'upload' | 'cloud'>('upload');
   const activeMode = externalMode ?? mode;
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const inputId = useId();
   const { toast } = useFeedback();
 
@@ -48,6 +49,7 @@ export function HybridFileField({
     if (!file) return;
 
     setUploading(true);
+    setUploadError('');
     try {
       // หากมีฟีเจอร์สแกนใบเกียรติบัตร เตรียมข้อมูลส่งสแกนควบคู่กันได้
       if (onCertificateScan) {
@@ -65,6 +67,7 @@ export function HybridFileField({
       toast('แนบไฟล์เรียบร้อยแล้ว');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'อัปโหลดไม่สำเร็จ';
+      setUploadError(msg);
       toast(msg, 'error');
       if (msg.includes('3 MB') || msg.includes('5 MB')) setMode('cloud');
     } finally {
@@ -178,6 +181,12 @@ export function HybridFileField({
             </p>
           )}
         </div>
+      )}
+
+      {uploadError && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700">
+          {uploadError}
+        </p>
       )}
 
       {!disabled && activeMode === 'cloud' && (
