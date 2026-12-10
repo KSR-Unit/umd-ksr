@@ -88,7 +88,7 @@ export default function AssessmentPage() {
           if (r.fiscal_year) return String(r.fiscal_year).includes(requiredYear);
           const raw = (r.raw_data || {}) as Record<string, any>;
           const m = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
-          if (!m) return false;
+          if (!m) return true; // กรณีข้อมูลนำเข้าเดิมยังไม่ระบุปี
           const y = Number(m[1]) < 2400 ? String(Number(m[1]) + 543) : m[1];
           return y === requiredYear;
         });
