@@ -196,7 +196,7 @@ export function HybridFileField({
               {!compact && <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />}
               <input
                 type="url"
-                value={value}
+                value={value.includes('/storage/v1/object/') ? '' : value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={compact ? 'วางลิงก์...' : 'วางลิงก์ Google Drive หรือ OneDrive ที่นี่...'}
                 spellCheck={false}
