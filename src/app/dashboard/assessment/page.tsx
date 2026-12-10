@@ -25,6 +25,7 @@ export default function AssessmentPage() {
     regulation_link: '',
   });
   const [gradeRecord, setGradeRecord] = useState<{ grade: string; score: number; year: string } | null>(null);
+  const [establishedOk, setEstablishedOk] = useState(false);
   const [myAssessment, setMyAssessment] = useState<{
     status: string;
     total_score: number;
@@ -47,12 +48,11 @@ export default function AssessmentPage() {
         regulation_link: st?.regulation_link || '',
       });
 
-      const [{ data: gr }, { data: sa }] = await Promise.all([
+      const [{ data: centerRow }, { data: sa }] = await Promise.all([
         supabase
-          .from('mediation_center_grades')
-          .select('grade, score, year')
-          .or(`user_id.eq.${profile.id},unit_code.ilike.${profile.unit_code}`)
-          .eq('year', checkedYear)
+          .from('mediation_centers')
+          .select('id, center_code, order_date, order_year')
+          .eq('center_code', profile.unit_code)
           .maybeSingle(),
         supabase
           .from('mediation_self_assessments')
@@ -62,7 +62,47 @@ export default function AssessmentPage() {
           .maybeSingle(),
       ]);
 
-      setGradeRecord(gr ? { grade: gr.grade, score: Number(gr.score) || 0, year: gr.year } : null);
+      let bestGrade: { grade: string; score: number; year: string; establishedOk: boolean } | null = null;
+      if (centerRow?.id) {
+        const { data: assRows } = await supabase
+          .from('mediation_center_assessments')
+          .select('grade_tier, fiscal_year, raw_data')
+          .eq('center_id', centerRow.id)
+          .eq('assessment_type', 'annual');
+
+        const closingDate = st?.end_date ? new Date(`${st.end_date}T23:59:59`) : new Date();
+        let establishedOk = false;
+        if (centerRow.order_date) {
+          const estDate = new Date(centerRow.order_date);
+          const oneYearAfter = new Date(estDate);
+          oneYearAfter.setFullYear(oneYearAfter.getFullYear() + 1);
+          establishedOk = !Number.isNaN(estDate.getTime()) && closingDate >= oneYearAfter;
+        } else if (centerRow.order_year) {
+          const estYearBE = parseInt(String(centerRow.order_year), 10);
+          const closingYearBE = closingDate.getFullYear() + 543;
+          establishedOk = !Number.isNaN(estYearBE) && closingYearBE - estYearBE >= 1;
+        }
+
+        const gradeARow = (assRows || []).find((r) => {
+          const g = String(r.grade_tier || '').toUpperCase();
+          const sc = Number((r.raw_data as Record<string, any>)?.total_score ?? 0);
+          return g.includes('A') || g.includes('ดีเด่น') || sc >= 81;
+        }) || (assRows || [])[0];
+
+        if (gradeARow) {
+          bestGrade = {
+            grade: gradeARow.grade_tier || '-',
+            score: Number((gradeARow.raw_data as Record<string, any>)?.total_score ?? 0),
+            year: gradeARow.fiscal_year || checkedYear,
+            establishedOk,
+          };
+        } else {
+          bestGrade = { grade: '-', score: 0, year: checkedYear, establishedOk };
+        }
+      }
+
+      setGradeRecord(bestGrade ? { grade: bestGrade.grade, score: bestGrade.score, year: bestGrade.year } : null);
+      setEstablishedOk(bestGrade?.establishedOk ?? false);
       setMyAssessment(
         sa
           ? {
@@ -90,9 +130,12 @@ export default function AssessmentPage() {
     now >= new Date(`${settings.start_date}T00:00:00`) &&
     now <= new Date(`${settings.end_date}T23:59:59`);
 
-  const isEligible =
+  const isGradeA =
     Boolean(gradeRecord) &&
-    (gradeRecord!.grade.toUpperCase().includes('A') || gradeRecord!.score >= 81);
+    (gradeRecord!.grade.toUpperCase().includes('A') ||
+      gradeRecord!.grade.includes('ดีเด่น') ||
+      gradeRecord!.score >= 81);
+  const isEligible = isGradeA && establishedOk;
 
   const checkedYear = String((parseInt(settings.target_year, 10) || 2569) - 1);
 
