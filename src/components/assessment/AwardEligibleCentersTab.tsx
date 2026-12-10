@@ -33,6 +33,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [granted, setGranted] = useState<GrantedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [centerLocMap, setCenterLocMap] = useState<Map<string, string>>(new Map());
 
   const [innerTab, setInnerTab] = useState<'pending' | 'approved'>('pending');
   const [filterYear, setFilterYear] = useState<string>(targetYear);
@@ -65,13 +66,24 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           .select('id, unit_code, year, grade, score')
           .eq('year', activeGrantYear)
           .order('unit_code', { ascending: true }),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(0, 999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(1000, 1999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(2000, 2999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(3000, 3999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(0, 999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(1000, 1999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(2000, 2999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(3000, 3999),
       ]);
 
       const activeCenters = centerPages.flatMap((p) => p.data || []);
+
+      const locMap = new Map<string, string>();
+      activeCenters.forEach((c: { center_code?: string; subdistrict?: string; district?: string; province?: string }) => {
+        const code = String(c.center_code || '').trim().toUpperCase();
+        if (!code) return;
+        const loc = c.province === 'กรุงเทพมหานคร'
+          ? `แขวง${c.subdistrict || '-'} เขต${c.district || '-'} กรุงเทพมหานคร`
+          : `ต.${c.subdistrict || '-'} อ.${c.district || '-'} จ.${c.province || '-'}`;
+        locMap.set(code, loc);
+      });
+      setCenterLocMap(locMap);
 
       const activeCodeSet = new Set(
         activeCenters
@@ -319,14 +331,16 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
               <div key={g.id} className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-bold text-slate-900">{g.unit_code}</span>
-                  <span className="font-bold text-emerald-700">{g.grade} ({g.score})</span>
+                  <span className="font-bold text-emerald-700">อนุมัติ • {g.grade} ({g.score})</span>
                 </div>
-                <div className="mt-2 flex items-center justify-between border-t border-emerald-100 pt-1.5">
-                  <span className="font-bold text-emerald-700">✓ อนุมัติสิทธิ์ปี {grantYear}</span>
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-emerald-100 pt-1.5">
+                  <span className="truncate text-slate-600">
+                    {centerLocMap.get(String(g.unit_code || '').trim().toUpperCase()) || '-'}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleRevoke(g.unit_code)}
-                    className="inline-flex items-center gap-1 text-rose-600 hover:underline"
+                    className="inline-flex shrink-0 items-center gap-1 text-rose-600 hover:underline"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> ยกเลิกสิทธิ์
                   </button>
