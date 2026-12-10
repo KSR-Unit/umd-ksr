@@ -40,28 +40,29 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: assRows }, { data: grRows }, { data: activeCenters }] = await Promise.all([
+      const [{ data: assRows }, { data: grRows }, ...centerPages] = await Promise.all([
         supabase
           .from('mediation_center_assessments')
           .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
           .eq('assessment_type', 'annual')
           .ilike('center_code', 'ศกช.%')
-          .limit(1500),
+          .limit(3000),
         supabase
           .from('mediation_center_grades')
           .select('id, unit_code, year, grade, score')
           .eq('year', targetYear)
           .order('unit_code', { ascending: true }),
-        supabase
-          .from('mediation_centers')
-          .select('id, center_code, status, order_no, termination_order_no')
-          .or('termination_order_no.is.null,termination_order_no.eq.')
-          .limit(4000),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(0, 999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(1000, 1999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(2000, 2999),
+        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no').range(3000, 3999),
       ]);
 
+      const activeCenters = centerPages.flatMap((p) => p.data || []);
+
       const activeCodeSet = new Set(
-        (activeCenters || [])
-          .filter((c) => Boolean(c.order_no?.trim()) || c.status === 'ขึ้นทะเบียนแล้ว')
+        activeCenters
+          .filter((c) => !c.termination_order_no?.trim() && (Boolean(c.order_no?.trim()) || c.status === 'ขึ้นทะเบียนแล้ว'))
           .map((c) => String(c.center_code || '').trim().toUpperCase())
           .filter(Boolean)
       );
@@ -101,7 +102,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
     const q = search.trim().toLowerCase();
     return candidates.filter((c) => {
       const yr = c.fiscal_year || c.raw_year;
-      if (filterYear !== 'all' && yr && !String(yr).includes(filterYear)) return false;
+      if (filterYear !== 'all' && (!yr || !String(yr).includes(filterYear))) return false;
       if (filterGrade === 'A' && !c.grade_tier.toUpperCase().includes('A') && !c.grade_tier.includes('ดีเด่น')) return false;
       if (filterGrade === 'B' && !c.grade_tier.toUpperCase().includes('B') && !c.grade_tier.includes('ดีมาก')) return false;
       if (filterGrade === 'C' && !c.grade_tier.toUpperCase().includes('C')) return false;
