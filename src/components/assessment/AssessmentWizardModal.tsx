@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Save, Send, Loader2, Lock } from 'lucide-react';
-import { AWARD_CRITERIA_SECTIONS, ALL_CRITERIA_IDS } from '@/config/awardCriteria';
+import { AWARD_CRITERIA_SECTIONS, AWARD_TOPIC_TITLES, ALL_CRITERIA_IDS } from '@/config/awardCriteria';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { AssessmentCriterionCard, type CriterionAnswer } from './AssessmentSubViews';
@@ -126,75 +126,82 @@ export function AssessmentWizardModal({
       maxWidthClass="max-w-4xl"
     >
       <div className="space-y-5">
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center">
-          <nav aria-label="ขั้นตอนการประเมิน">
-            <ol className="flex items-center gap-2">
-              {AWARD_CRITERIA_SECTIONS.map((sec, idx) => (
-                <li key={sec.step}>
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <nav aria-label="ขั้นตอนการประเมิน" className="min-w-0 flex-1">
+              <ol className="flex items-end gap-1 overflow-x-auto">
+                {AWARD_CRITERIA_SECTIONS.map((sec, idx) => (
+                  <li key={sec.step} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-current={idx === stepIdx ? 'step' : undefined}
+                      onClick={() => { setStepIdx(idx); setTopicIdx(0); }}
+                      className={`whitespace-nowrap rounded-t-xl border px-3.5 py-2 text-xs font-bold transition ${
+                        idx === stepIdx
+                          ? 'border-slate-200 border-b-white bg-white text-blue-700 shadow-2xs'
+                          : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                      }`}
+                    >
+                      {sec.title}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+
+            <div className="mb-1.5 flex items-center gap-2 text-xs font-bold">
+              <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
+                กรอกแล้ว {completedCount} / 16 ข้อ
+              </span>
+              <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">
+                รวม {totalScore} / 100 คะแนน
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-b-2xl rounded-tr-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-2.5">
+              {topicGroups.map((tg, tIdx) => {
+                const doneInTopic = tg.items.filter((it) => {
+                  const v = answers[it.id]?.score;
+                  return v !== null && v !== undefined && String(v) !== '';
+                }).length;
+                const topicLabel = AWARD_TOPIC_TITLES[tg.grp] || `หัวข้อ ${tg.grp}`;
+                return (
                   <button
+                    key={tg.grp}
                     type="button"
-                    aria-current={idx === stepIdx ? 'step' : undefined}
-                    onClick={() => { setStepIdx(idx); setTopicIdx(0); }}
-                    className={`whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      idx === stepIdx ? 'bg-blue-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                    onClick={() => setTopicIdx(tIdx)}
+                    className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
+                      tIdx === topicIdx ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {sec.title}
+                    {topicLabel} ({tg.maxPts} คะแนน) • {doneInTopic}/{tg.items.length}
                   </button>
-                </li>
+                );
+              })}
+            </div>
+
+            {readOnly && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+                <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                <span>แบบประเมินนี้ถูกส่งเข้าระบบแล้ว (แสดงข้อมูลสำหรับตรวจสอบ)</span>
+              </div>
+            )}
+
+            <div className="mt-4 space-y-4">
+              {(activeTopic?.items || []).map((item) => (
+                <AssessmentCriterionCard
+                  key={item.id}
+                  item={item}
+                  ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
+                  readOnly={readOnly}
+                  userId={userId}
+                  onUpdate={(patch) => updateItem(item.id, patch)}
+                />
               ))}
-            </ol>
-          </nav>
-
-          <div className="flex items-center gap-2 text-xs font-bold">
-            <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
-              กรอกแล้ว {completedCount} / 16 ข้อ
-            </span>
-            <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">
-              รวม {totalScore} / 100 คะแนน
-            </span>
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {topicGroups.map((tg, tIdx) => {
-            const doneInTopic = tg.items.filter((it) => {
-              const v = answers[it.id]?.score;
-              return v !== null && v !== undefined && String(v) !== '';
-            }).length;
-            return (
-              <button
-                key={tg.grp}
-                type="button"
-                onClick={() => setTopicIdx(tIdx)}
-                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  tIdx === topicIdx ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                หัวข้อ {tg.grp} ({tg.maxPts} คะแนน) • {doneInTopic}/{tg.items.length}
-              </button>
-            );
-          })}
-        </div>
-
-        {readOnly && (
-          <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
-            <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-            <span>แบบประเมินนี้ถูกส่งเข้าระบบแล้ว (แสดงข้อมูลสำหรับตรวจสอบ)</span>
-          </div>
-        )}
-
-        <div className="space-y-4">
-          {(activeTopic?.items || []).map((item) => (
-            <AssessmentCriterionCard
-              key={item.id}
-              item={item}
-              ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
-              readOnly={readOnly}
-              userId={userId}
-              onUpdate={(patch) => updateItem(item.id, patch)}
-            />
-          ))}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
