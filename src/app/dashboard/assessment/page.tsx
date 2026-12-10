@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { AssessmentWizardModal, type CriterionAnswer } from '@/components/assessment/AssessmentWizardModal';
 import { AssessmentAdminPanel } from '@/components/assessment/AssessmentAdminPanel';
 import { AssessmentEligibilityView } from '@/components/assessment/AssessmentSubViews';
+import { AssessmentProvinceView } from '@/components/assessment/AssessmentProvinceView';
 import { useFeedback } from '@/components/ui/ToastProvider';
 
 export default function AssessmentPage() {
@@ -157,6 +158,15 @@ export default function AssessmentPage() {
         <RlpdLoadingIndicator message="กำลังโหลดข้อมูลการประเมินศูนย์ต้นแบบ..." />
       ) : viewMode === 'admin' && profile.role === 'admin' ? (
         <AssessmentAdminPanel settings={settings} onSettingsSaved={loadData} />
+      ) : profile.role === 'subadmin' || Boolean((profile as { central_group?: string }).central_group) ? (
+        <AssessmentProvinceView
+          province={
+            (profile as { central_group?: string }).central_group
+              ? 'กรุงเทพมหานคร'
+              : profile.province || 'กรุงเทพมหานคร'
+          }
+          defaultYear={settings.target_year}
+        />
       ) : (
         <AssessmentEligibilityView
           isOpen={isOpen}
