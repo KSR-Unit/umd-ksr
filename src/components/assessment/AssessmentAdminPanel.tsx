@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Save, Loader2, Eye } from 'lucide-react';
+import { Save, Loader2, Eye, RotateCcw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatThaiDate } from '@/utils/formatters';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -30,7 +30,7 @@ export function AssessmentAdminPanel({
   const [grades, setGrades] = useState<any[]>([]);
   const [gradeForm, setGradeForm] = useState({ unit_code: '', year: '', grade: 'ระดับดีเด่น A', score: 85 });
   const [inspectRow, setInspectRow] = useState<any | null>(null);
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
 
   useEffect(() => {
     setForm(settings);
@@ -104,6 +104,22 @@ export function AssessmentAdminPanel({
     else { toast(`บันทึกเกรดของศูนย์ ${ucode} เรียบร้อยแล้ว`); setGradeForm((g) => ({ ...g, unit_code: '' })); loadAdminLists(); }
   };
 
+  const handleReturnForEdit = async (sub: any) => {
+    const ok = await confirm({
+      title: 'ส่งกลับแก้ไขแบบประเมิน',
+      message: `ต้องการส่งแบบประเมินของ [${sub.unit_code}] กลับไปเป็นฉบับร่างเพื่อให้ประธานศูนย์แก้ไขใช่หรือไม่? (ข้อมูลเดิมที่กรอกไว้จะยังคงอยู่ทั้งหมด)`,
+      confirmLabel: 'ส่งกลับแก้ไข',
+    });
+    if (!ok) return;
+    const { error } = await supabase
+      .from('mediation_self_assessments')
+      .update({ status: 'Draft', updated_at: new Date().toISOString() })
+      .eq('id', sub.id);
+    if (error) { toast(error.message, 'error'); return; }
+    toast('ส่งกลับให้ศูนย์แก้ไขเรียบร้อยแล้ว');
+    loadAdminLists();
+  };
+
   return (
     <div className="space-y-5">
       <div role="tablist" aria-label="จัดการระบบองค์กรต้นแบบ" className="tablist-scroller rounded-t-2xl border-b border-slate-200 bg-white px-2">
@@ -140,9 +156,16 @@ export function AssessmentAdminPanel({
                 <p className="mt-1 text-sm font-bold text-slate-900">[{sub.unit_code}] {sub.app_user_profiles?.name || sub.unit_code} {sub.app_user_profiles?.province ? `(จ.${sub.app_user_profiles.province})` : ''}</p>
                 <p className="text-xs text-slate-500">อัปเดตล่าสุด: {formatThaiDate(sub.updated_at)}</p>
               </div>
-              <button type="button" onClick={() => setInspectRow(sub)} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100">
-                <Eye className="h-4 w-4" aria-hidden="true" /><span>เปิดตรวจ 16 ข้อ</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {sub.status === 'Submitted' && (
+                  <button type="button" onClick={() => handleReturnForEdit(sub)} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100">
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /><span>ส่งกลับแก้ไข</span>
+                  </button>
+                )}
+                <button type="button" onClick={() => setInspectRow(sub)} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100">
+                  <Eye className="h-4 w-4" aria-hidden="true" /><span>เปิดตรวจ 16 ข้อ</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>
