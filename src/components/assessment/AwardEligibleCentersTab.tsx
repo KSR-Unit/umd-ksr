@@ -36,19 +36,24 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const [filterGrade, setFilterGrade] = useState<string>('A');
   const [minScore, setMinScore] = useState<number>(81);
   const [search, setSearch] = useState('');
+  const [appliedFilter, setAppliedFilter] = useState({ year: 'all', grade: 'A', minScore: 81, search: '' });
   const [selected, setSelected] = useState<Record<string, boolean>>({});
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (yrFilter = appliedFilter.year) => {
     setLoading(true);
     try {
+      let assQuery = supabase
+        .from('mediation_center_assessments')
+        .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
+        .eq('assessment_type', 'annual')
+        .ilike('center_code', 'ศกช.%')
+        .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%');
+      if (yrFilter !== 'all') {
+        assQuery = assQuery.eq('fiscal_year', yrFilter);
+      }
+
       const [{ data: assRows }, { data: grRows }, ...centerPages] = await Promise.all([
-        supabase
-          .from('mediation_center_assessments')
-          .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
-          .eq('assessment_type', 'annual')
-          .ilike('center_code', 'ศกช.%')
-          .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%')
-          .limit(1000),
+        assQuery.limit(1000),
         supabase
           .from('mediation_center_grades')
           .select('id, unit_code, year, grade, score')
@@ -101,18 +106,25 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const grantedSet = useMemo(() => new Set(granted.map((g) => g.unit_code.toUpperCase())), [granted]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedFilter.search.trim().toLowerCase();
     return candidates.filter((c) => {
       const yr = c.fiscal_year || c.raw_year;
-      if (filterYear !== 'all' && (!yr || !String(yr).includes(filterYear))) return false;
-      if (filterGrade === 'A' && !c.grade_tier.toUpperCase().includes('A') && !c.grade_tier.includes('ดีเด่น')) return false;
-      if (filterGrade === 'B' && !c.grade_tier.toUpperCase().includes('B') && !c.grade_tier.includes('ดีมาก')) return false;
-      if (filterGrade === 'C' && !c.grade_tier.toUpperCase().includes('C')) return false;
-      if (minScore > 0 && c.score < minScore) return false;
+      if (appliedFilter.year !== 'all' && (!yr || !String(yr).includes(appliedFilter.year))) return false;
+      if (appliedFilter.grade === 'A' && !c.grade_tier.toUpperCase().includes('A') && !c.grade_tier.includes('ดีเด่น')) return false;
+      if (appliedFilter.grade === 'B' && !c.grade_tier.toUpperCase().includes('B') && !c.grade_tier.includes('ดีมาก')) return false;
+      if (appliedFilter.grade === 'C' && !c.grade_tier.toUpperCase().includes('C')) return false;
+      if (appliedFilter.minScore > 0 && c.score < appliedFilter.minScore) return false;
       if (q && !c.center_code.toLowerCase().includes(q) && !c.center_name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [candidates, filterYear, filterGrade, minScore, search]);
+  }, [candidates, appliedFilter]);
+
+  const handleApplyFilter = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAppliedFilter({ year: filterYear, grade: filterGrade, minScore, search });
+    setSelected({});
+    loadData(filterYear);
+  };
 
   const pendingRows = useMemo(
     () => filtered.filter((c) => !grantedSet.has(c.center_code.toUpperCase())),
@@ -179,7 +191,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+      <form onSubmit={handleApplyFilter} className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
           <input
@@ -210,7 +222,14 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           onChange={(e) => setMinScore(Number(e.target.value) || 0)}
           className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
         />
-      </div>
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+        >
+          <Search className="h-4 w-4" />
+          <span>ค้นหา</span>
+        </button>
+      </form>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
