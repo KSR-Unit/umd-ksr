@@ -45,13 +45,20 @@ export function AssessmentAdminPanel({
         .from('mediation_center_assessments')
         .select('id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
         .eq('assessment_type', 'annual')
-        .eq('fiscal_year', targetYr)
         .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%')
-        .limit(500),
+        .limit(1000),
     ]);
     setSubmissions(subs || []);
+    const filtered = (assRows || []).filter((r) => {
+      if (r.fiscal_year) return String(r.fiscal_year).includes(targetYr);
+      const raw = (r.raw_data || {}) as Record<string, any>;
+      const m = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
+      if (!m) return false;
+      const y = Number(m[1]) < 2400 ? String(Number(m[1]) + 543) : m[1];
+      return y === targetYr;
+    });
     setGrades(
-      (assRows || []).map((r) => ({
+      filtered.map((r) => ({
         id: r.id,
         unit_code: r.center_code || '-',
         year: r.fiscal_year || targetYr,
