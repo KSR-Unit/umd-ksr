@@ -4,12 +4,15 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckSquare, Square, Search, ShieldCheck, Trash2, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { formatThaiArea } from '@/utils/formatThaiArea';
 
 interface CandidateRow {
   id: string;
   center_code: string;
   center_name: string;
   province: string;
+  district: string;
+  subdistrict: string;
   fiscal_year: string | null;
   grade_tier: string;
   score: number;
@@ -44,7 +47,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
     try {
       let assQuery = supabase
         .from('mediation_center_assessments')
-        .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
+        .select('id, center_id, center_code, center_name, province, district, subdistrict, fiscal_year, grade_tier, raw_data')
         .eq('assessment_type', 'annual')
         .ilike('center_code', 'ศกช.%')
         .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%');
@@ -85,6 +88,8 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           center_code: (r.center_code || '').trim(),
           center_name: r.center_name || '-',
           province: r.province || '',
+          district: r.district || '',
+          subdistrict: r.subdistrict || '',
           fiscal_year: r.fiscal_year,
           grade_tier: r.grade_tier || '-',
           score: Number(raw.total_score ?? 0),
@@ -291,9 +296,11 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
                         <input type="checkbox" checked={isChecked} onChange={() => {}} className="h-4 w-4 rounded" />
                         <span>{c.center_code}</span>
                       </div>
-                      <span className="font-bold text-emerald-700">{c.grade_tier} ({c.score})</span>
+                      <span className="font-bold text-emerald-700">
+                        ปี {c.fiscal_year || c.raw_year || '-'} • {c.grade_tier} ({c.score})
+                      </span>
                     </div>
-                    <p className="mt-1 truncate text-slate-600">{c.center_name}</p>
+                    <p className="mt-1 truncate text-slate-600">{formatThaiArea(c.subdistrict, c.district, c.province, true)}</p>
                   </div>
                 );
               })}
