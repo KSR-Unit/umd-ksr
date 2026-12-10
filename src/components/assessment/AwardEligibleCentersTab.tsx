@@ -40,10 +40,10 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: assRows }, { data: grRows }] = await Promise.all([
+      const [{ data: assRows }, { data: grRows }, { data: activeCenters }] = await Promise.all([
         supabase
           .from('mediation_center_assessments')
-          .select('id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
+          .select('id, center_id, center_code, center_name, province, fiscal_year, grade_tier, raw_data')
           .eq('assessment_type', 'annual')
           .ilike('center_code', 'ศกช.%')
           .limit(1500),
@@ -52,9 +52,23 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           .select('id, unit_code, year, grade, score')
           .eq('year', targetYear)
           .order('unit_code', { ascending: true }),
+        supabase
+          .from('mediation_centers')
+          .select('id, center_code, status, order_no, termination_order_no')
+          .or('termination_order_no.is.null,termination_order_no.eq.')
+          .limit(4000),
       ]);
 
-      const mapped: CandidateRow[] = (assRows || []).map((r) => {
+      const activeCodeSet = new Set(
+        (activeCenters || [])
+          .filter((c) => Boolean(c.order_no?.trim()) || c.status === 'ขึ้นทะเบียนแล้ว')
+          .map((c) => String(c.center_code || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
+
+      const mapped: CandidateRow[] = (assRows || [])
+        .filter((r) => activeCodeSet.has(String(r.center_code || '').trim().toUpperCase()))
+        .map((r) => {
         const raw = (r.raw_data || {}) as Record<string, any>;
         const m = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
         const rawYear = m ? (Number(m[1]) < 2400 ? String(Number(m[1]) + 543) : m[1]) : null;
