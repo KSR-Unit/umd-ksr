@@ -16,14 +16,16 @@ export function invalidateDashboardCache() {
 function buildDateRange(filterMonth: string, filterYearBE: string) {
   if (!filterYearBE && !filterMonth) return null;
   const now = new Date();
-  const yrCE = filterYearBE ? parseInt(filterYearBE, 10) - 543 : now.getFullYear();
+  const defaultFiscalCE = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
+  const yrCE = filterYearBE ? parseInt(filterYearBE, 10) - 543 : defaultFiscalCE;
   if (filterMonth) {
     const m = parseInt(filterMonth, 10);
+    const actualCE = m >= 10 ? yrCE - 1 : yrCE;
     const padM = String(m).padStart(2, '0');
-    const lastDay = new Date(yrCE, m, 0).getDate();
-    return { start: `${yrCE}-${padM}-01`, end: `${yrCE}-${padM}-${String(lastDay).padStart(2, '0')}` };
+    const lastDay = new Date(actualCE, m, 0).getDate();
+    return { start: `${actualCE}-${padM}-01`, end: `${actualCE}-${padM}-${String(lastDay).padStart(2, '0')}` };
   }
-  return { start: `${yrCE}-01-01`, end: `${yrCE}-12-31` };
+  return { start: `${yrCE - 1}-10-01`, end: `${yrCE}-09-30` };
 }
 
 export async function fetchDashboardSummary(
