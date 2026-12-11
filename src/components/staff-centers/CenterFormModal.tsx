@@ -211,6 +211,7 @@ export function CenterFormModal({
             <label htmlFor="mc-venue" className="block text-sm font-semibold text-slate-800">ประเภทสถานที่ตั้ง</label>
             <select
               id="mc-venue"
+              required
               value={form.venue_type || ''}
               onChange={(e) => setForm((p) => ({ ...p, venue_type: e.target.value, organization_type: '' }))}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base"
@@ -226,6 +227,7 @@ export function CenterFormModal({
             <label htmlFor="mc-org" className="block text-sm font-semibold text-slate-800">ลักษณะสถานที่</label>
             <select
               id="mc-org"
+              required
               disabled={!form.venue_type}
               value={form.organization_type || ''}
               onChange={(e) => setForm((p) => ({ ...p, organization_type: e.target.value }))}
@@ -240,19 +242,19 @@ export function CenterFormModal({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
             <label htmlFor="mc-addr" className="block text-xs font-semibold text-slate-800">เลขที่</label>
-            <input id="mc-addr" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-addr" required value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-moo" className="block text-xs font-semibold text-slate-800">หมู่</label>
-            <input id="mc-moo" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-moo" required value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-soi" className="block text-xs font-semibold text-slate-800">ตรอก/ซอย</label>
-            <input id="mc-soi" value={form.village_or_building || ''} onChange={(e) => setForm((p) => ({ ...p, village_or_building: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-soi" required value={form.village_or_building || ''} onChange={(e) => setForm((p) => ({ ...p, village_or_building: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-road" className="block text-xs font-semibold text-slate-800">ถนน</label>
-            <input id="mc-road" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-road" required value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
 
@@ -266,12 +268,12 @@ export function CenterFormModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-dist" className="block text-xs font-semibold text-slate-800">อำเภอ/เขต</label>
-            <input id="mc-dist" list="mc-dist-list" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value, subdistrict: '', postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-dist" required list="mc-dist-list" value={form.district || ''} onChange={(e) => setForm((p) => ({ ...p, district: e.target.value, subdistrict: '', postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <datalist id="mc-dist-list">{districts.map((d) => <option key={d} value={d} />)}</datalist>
           </div>
           <div className="space-y-1">
             <label htmlFor="mc-sub" className="block text-xs font-semibold text-slate-800">ตำบล/แขวง</label>
-            <input id="mc-sub" list="mc-sub-list" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value, postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="mc-sub" required list="mc-sub-list" value={form.subdistrict || ''} onChange={(e) => setForm((p) => ({ ...p, subdistrict: e.target.value, postcode: '' }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <datalist id="mc-sub-list">{subdistricts.map((s) => <option key={s} value={s} />)}</datalist>
           </div>
           <div className="space-y-1">
