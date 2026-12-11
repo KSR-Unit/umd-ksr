@@ -46,6 +46,11 @@ export async function POST(req: Request) {
       );
     }
 
+    // เคลียร์ข้อมูลทดลองในฝั่ง Training ก่อนซิงค์ใหม่จากฝั่งหลัก
+    await admin.from('mediation_center_assessments').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await admin.from('mediation_center_committees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await admin.from('mediation_centers').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+
     const ghRes = await fetch(
       `https://api.github.com/repos/${ghRepo}/actions/workflows/sync-training-data.yml/dispatches`,
       {
