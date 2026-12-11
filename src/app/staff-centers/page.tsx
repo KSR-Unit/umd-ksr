@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { MasterCenter, StaffCentersSummary } from '@/types/staffCenters';
 import { fetchMasterCentersPage, fetchStaffCentersSummary, saveMasterCenter } from '@/services/staffCentersService';
 import { CenterFormModal } from '@/components/staff-centers/CenterFormModal';
+import { BatchRegisterModal } from '@/components/staff-centers/BatchRegisterModal';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
@@ -31,6 +32,7 @@ export default function StaffCentersPage() {
   const [statusFilter, setStatusFilter] = useState<'pending' | 'ready' | 'registered' | 'terminated'>('pending');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [syncingMsg, setSyncingMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -180,7 +182,17 @@ export default function StaffCentersPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        {statusFilter === 'ready' && (
+          <button
+            type="button"
+            onClick={() => setBatchModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
+          >
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+            <span>เสนอขึ้นทะเบียน</span>
+          </button>
+        )}
         {profile.role === 'admin' && (
           <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
             <option value="">ทุกจังหวัด</option>
@@ -241,6 +253,15 @@ export default function StaffCentersPage() {
       <PaginationBar page={page} totalPages={Math.max(1, Math.ceil(totalItems / pageSize))} onChange={setPage} />
 
       <CenterFormModal open={modalOpen} onClose={() => setModalOpen(false)} editing={null} defaultProvince={profile.role === 'subadmin' ? profile.province || '' : ''} userId={profile.id} onSave={async (p) => { await handleSaveNew(p); }} />
+      <BatchRegisterModal
+        open={batchModalOpen}
+        onClose={() => setBatchModalOpen(false)}
+        centers={rows}
+        onSaved={() => {
+          loadCenters();
+          fetchStaffCentersSummary().then(setSummary).catch(() => {});
+        }}
+      />
     </div>
   );
 }
