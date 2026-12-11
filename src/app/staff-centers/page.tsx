@@ -171,7 +171,7 @@ export default function StaffCentersPage() {
             onClick={() => { setStatusFilter(tab.key); setPage(1); }}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
               statusFilter === tab.key
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? '!bg-blue-600 !text-white shadow-xs'
                 : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
             }`}
           >
