@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Save, Loader2, AlertCircle, Upload, CheckCircle2, Pencil } from 'lucide-react';
+import { Save, Loader2, AlertCircle, Upload, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import { COMMITTEE_ROLE_OPTIONS } from '@/config/centerStandards';
 import { THAI_PROVINCES } from '@/config/provinces';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
@@ -13,8 +13,10 @@ interface CommitteeFormModalProps {
   center: MasterCenter;
   editing: CenterCommittee | null;
   activeQuotaCount?: number;
+  isAdmin?: boolean;
   onSave: (payload: Partial<CenterCommittee>, id?: string) => Promise<void>;
   onVerify?: (id: string) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
 }
 
 export function CommitteeFormModal({
@@ -23,8 +25,10 @@ export function CommitteeFormModal({
   center,
   editing,
   activeQuotaCount = 0,
+  isAdmin = false,
   onSave,
   onVerify,
+  onDelete,
 }: CommitteeFormModalProps) {
   const [form, setForm] = useState<Partial<CenterCommittee>>({});
   const [isEditMode, setIsEditMode] = useState(!editing);
@@ -419,9 +423,28 @@ export function CommitteeFormModal({
         </div>
         </fieldset>
 
-        <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-end">
           {editing ? (
             <>
+              {isEditMode && isAdmin && onDelete && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={async () => {
+                    setSaving(true);
+                    try {
+                      await onDelete(editing.id);
+                      onClose();
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 sm:mr-auto"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <span>ลบ</span>
+                </button>
+              )}
               {onVerify && (
                 <button
                   type="button"
@@ -441,25 +464,30 @@ export function CommitteeFormModal({
                   <span>ผ่าน</span>
                 </button>
               )}
-              {!isEditMode && (
-                <button
-                  type="button"
-                  onClick={() => setIsEditMode(true)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100"
-                >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                  <span>แก้ไข</span>
-                </button>
-              )}
               {!isEditMode ? (
-                <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">
-                  ปิด
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditMode(true)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    <span>แก้ไข</span>
+                  </button>
+                  <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">
+                    ปิด
+                  </button>
+                </>
               ) : (
-                <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-                  <span>บันทึก</span>
-                </button>
+                <>
+                  <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                    <span>บันทึก</span>
+                  </button>
+                  <button type="button" onClick={() => setIsEditMode(false)} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">
+                    ยกเลิก
+                  </button>
+                </>
               )}
             </>
           ) : (

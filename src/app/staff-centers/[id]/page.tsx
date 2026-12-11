@@ -230,11 +230,18 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
         center={center}
         editing={editingComm}
         activeQuotaCount={readiness.activeCount}
+        isAdmin={profile.role === 'admin'}
         onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); loadDetail(); }}
         onVerify={async (cmId) => {
           const { error } = await supabase.from('mediation_center_committees').update({ is_verified: true, updated_at: new Date().toISOString() }).eq('id', cmId);
           if (error) { toast(error.message, 'error'); return; }
           toast('ยืนยันผ่านการตรวจสอบคณะทำงานเรียบร้อยแล้ว');
+          loadDetail();
+        }}
+        onDelete={async (cmId) => {
+          const { error } = await supabase.from('mediation_center_committees').update({ term_status: 'deleted', updated_at: new Date().toISOString() }).eq('id', cmId);
+          if (error) { toast(error.message, 'error'); return; }
+          toast('ลบข้อมูลคณะทำงานเรียบร้อยแล้ว');
           loadDetail();
         }}
       />
