@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { DEFAULT_OTHER_LAW_OPTIONS } from '@/config/otherLawOptions';
 import type { ReportModuleConfig, UserProfile } from '@/types/domain';
 
 export async function fetchModuleLookups(slug: string) {
@@ -19,7 +20,10 @@ export async function fetchModuleLookups(slug: string) {
       .from('dispute_other_law_options')
       .select('display_label')
       .order('display_label', { ascending: true });
-    return { caseStatusMap: {}, otherLawOptions: (data || []).map((d) => d.display_label) };
+    const merged = Array.from(
+      new Set([...(data || []).map((d) => d.display_label).filter(Boolean), ...DEFAULT_OTHER_LAW_OPTIONS])
+    );
+    return { caseStatusMap: {}, otherLawOptions: merged };
   }
   return { caseStatusMap: {}, otherLawOptions: [] as string[] };
 }
