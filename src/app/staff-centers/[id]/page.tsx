@@ -2,7 +2,8 @@
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Pencil, Plus, MapPin, Phone, UserCheck, FileCheck2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Pencil, Eye, Plus, MapPin, Phone, UserCheck, FileCheck2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { checkCenterReadiness } from '@/config/centerStandards';
 import type { CenterAssessment, CenterCommittee, LinkedCenterAccount, MasterCenter } from '@/types/staffCenters';
@@ -159,7 +160,12 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
               <p className="text-xs font-semibold text-blue-700">{cm.committee_role} {cm.term_status === 'expired' ? '(หมดวาระ)' : ''}</p>
               <p className="text-xs text-slate-500">โทร: {cm.phone || '-'} • วุฒิบัตร: {cm.certificate_no || '-'}</p>
             </div>
-            <button type="button" onClick={() => { setEditingComm(cm); setCommModalOpen(true); }} aria-label="แก้ไขคณะทำงาน" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+            <button type="button" onClick={() => { setEditingComm(cm); setCommModalOpen(true); }} aria-label="ดู/ตรวจสอบคณะทำงาน" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
+              {(cm as { is_verified?: boolean }).is_verified && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">ผ่าน</span>
+              )}
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         );
         return (
@@ -218,7 +224,20 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
       {tab === 'account' && <CenterAccountCard center={center} account={account} onUpdated={loadDetail} />}
 
       <CenterFormModal open={editCenterOpen} onClose={() => setEditCenterOpen(false)} editing={center} userId={profile.id} onSave={async (p, cid) => { await saveMasterCenter(p, cid); toast('บันทึกข้อมูลศูนย์เรียบร้อยแล้ว'); loadDetail(); }} />
-      <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} activeQuotaCount={readiness.activeCount} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); loadDetail(); }} />
+      <CommitteeFormModal
+        open={commModalOpen}
+        onClose={() => setCommModalOpen(false)}
+        center={center}
+        editing={editingComm}
+        activeQuotaCount={readiness.activeCount}
+        onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); loadDetail(); }}
+        onVerify={async (cmId) => {
+          const { error } = await supabase.from('mediation_center_committees').update({ is_verified: true, updated_at: new Date().toISOString() }).eq('id', cmId);
+          if (error) { toast(error.message, 'error'); return; }
+          toast('ยืนยันผ่านการตรวจสอบคณะทำงานเรียบร้อยแล้ว');
+          loadDetail();
+        }}
+      />
       <AssessmentFormModal open={assModalOpen} onClose={() => setAssModalOpen(false)} center={center} defaultType={assDefaultType} onSave={async (p) => { await saveCenterAssessment(p); toast('บันทึกผลการประเมินเรียบร้อยแล้ว'); loadDetail(); }} />
     </div>
   );

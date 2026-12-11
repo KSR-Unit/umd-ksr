@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Save, Loader2, AlertCircle, Upload, CheckCircle2 } from 'lucide-react';
+import { Save, Loader2, AlertCircle, Upload, CheckCircle2, Pencil } from 'lucide-react';
 import { COMMITTEE_ROLE_OPTIONS } from '@/config/centerStandards';
 import { THAI_PROVINCES } from '@/config/provinces';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
@@ -14,6 +14,7 @@ interface CommitteeFormModalProps {
   editing: CenterCommittee | null;
   activeQuotaCount?: number;
   onSave: (payload: Partial<CenterCommittee>, id?: string) => Promise<void>;
+  onVerify?: (id: string) => Promise<void>;
 }
 
 export function CommitteeFormModal({
@@ -23,13 +24,19 @@ export function CommitteeFormModal({
   editing,
   activeQuotaCount = 0,
   onSave,
+  onVerify,
 }: CommitteeFormModalProps) {
   const [form, setForm] = useState<Partial<CenterCommittee>>({});
+  const [isEditMode, setIsEditMode] = useState(!editing);
   const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
   const [geoRows, setGeoRows] = useState<Array<{ district: string; subdistrict: string; postcode: string }>>([]);
   const [mediatorCheck, setMediatorCheck] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
   const [ocrLoading, setOcrLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) setIsEditMode(!editing);
+  }, [open, editing]);
 
   useEffect(() => {
     if (!open || !form.province) {
@@ -411,11 +418,57 @@ export function CommitteeFormModal({
         </div>
 
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
-          <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-            <span>บันทึกข้อมูลคณะทำงาน</span>
-          </button>
+          {editing ? (
+            <>
+              {onVerify && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={async () => {
+                    setSaving(true);
+                    try {
+                      await onVerify(editing.id);
+                      onClose();
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>ผ่าน</span>
+                </button>
+              )}
+              {!isEditMode && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditMode(true)}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  <span>แก้ไข</span>
+                </button>
+              )}
+              {!isEditMode ? (
+                <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">
+                  ปิด
+                </button>
+              ) : (
+                <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                  <span>บันทึก</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
+              <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                <span>บันทึกข้อมูลคณะทำงาน</span>
+              </button>
+            </>
+          )}
         </div>
       </form>
     </ModalDialog>
