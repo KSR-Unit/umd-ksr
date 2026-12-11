@@ -253,6 +253,7 @@ export function CommitteeFormModal({
             <label htmlFor="cm-cid" className="block text-sm font-semibold text-slate-800">เลขประจำตัวประชาชน 13 หลัก</label>
             <input
               id="cm-cid"
+              required
               inputMode="numeric"
               maxLength={13}
               placeholder="ตัวเลข 13 หลัก"
@@ -265,6 +266,7 @@ export function CommitteeFormModal({
             <label htmlFor="cm-ph" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์มือถือ (10 หลัก)</label>
             <input
               id="cm-ph"
+              required
               type="tel"
               maxLength={10}
               pattern="0[0-9]{9}"
@@ -302,27 +304,28 @@ export function CommitteeFormModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="cm-eth" className="block text-xs font-semibold text-slate-800">เชื้อชาติ</label>
-            <input id="cm-eth" value={form.ethnicity || ''} onChange={(e) => setForm((p) => ({ ...p, ethnicity: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="cm-eth" required value={form.ethnicity || ''} onChange={(e) => setForm((p) => ({ ...p, ethnicity: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
             <label htmlFor="cm-nat" className="block text-xs font-semibold text-slate-800">สัญชาติ</label>
-            <input id="cm-nat" value={form.nationality || ''} onChange={(e) => setForm((p) => ({ ...p, nationality: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="cm-nat" required value={form.nationality || ''} onChange={(e) => setForm((p) => ({ ...p, nationality: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div className="space-y-1">
             <label htmlFor="cm-email" className="block text-xs font-semibold text-slate-800">อีเมล</label>
-            <input id="cm-email" type="email" value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="cm-email" required type="email" value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input aria-label="ที่อยู่เลขที่" placeholder="ที่อยู่เลขที่" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <input aria-label="หมู่ที่" placeholder="หมู่ที่" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <input aria-label="ตรอก/ซอย/ถนน" placeholder="ตรอก/ซอย/ถนน" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="ที่อยู่เลขที่" required placeholder="ที่อยู่เลขที่" value={form.address_no || ''} onChange={(e) => setForm((p) => ({ ...p, address_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="หมู่ที่" required placeholder="หมู่ที่" value={form.moo || ''} onChange={(e) => setForm((p) => ({ ...p, moo: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input aria-label="ตรอก/ซอย/ถนน" required placeholder="ตรอก/ซอย/ถนน" value={form.road_soi || ''} onChange={(e) => setForm((p) => ({ ...p, road_soi: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <select
             aria-label="จังหวัด"
+            required
             value={form.province || ''}
             onChange={(e) => setForm((p) => ({ ...p, province: e.target.value, district: '', subdistrict: '', postcode: '' }))}
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
