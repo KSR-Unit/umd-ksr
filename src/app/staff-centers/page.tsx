@@ -28,7 +28,7 @@ export default function StaffCentersPage() {
   const [pageSize, setPageSize] = useState<number>(20);
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'terminated'>('all');
+  const [statusFilter, setStatusFilter] = useState<'pending' | 'ready' | 'registered' | 'terminated'>('pending');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [syncingMsg, setSyncingMsg] = useState<string | null>(null);
@@ -154,6 +154,32 @@ export default function StaffCentersPage() {
 
       <SearchToolbar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} placeholder="ค้นหาชื่อศูนย์ รหัสศูนย์ อำเภอ เลขคำสั่ง..." totalCount={totalItems} unitLabel="ศูนย์" />
 
+      <div role="tablist" aria-label="สถานะศูนย์ไกล่เกลี่ย" className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-2">
+        {(
+          [
+            { key: 'pending', label: '1. รอตรวจตั้ง' },
+            { key: 'ready', label: '2. พร้อมจัดตั้ง' },
+            { key: 'registered', label: '3. ขึ้นทะเบียนแล้ว' },
+            { key: 'terminated', label: '4. ยุติ' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === tab.key}
+            onClick={() => { setStatusFilter(tab.key); setPage(1); }}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+              statusFilter === tab.key
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
         {profile.role === 'admin' && (
           <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
@@ -161,11 +187,6 @@ export default function StaffCentersPage() {
             {THAI_PROVINCES.map((p) => <option key={p} value={p}>จ.{p}</option>)}
           </select>
         )}
-        <select aria-label="กรองสถานะศูนย์" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
-          <option value="all">ทุกสถานะ</option>
-          <option value="active">เปิดดำเนินการ (ยังไม่ยุติ)</option>
-          <option value="terminated">มีคำสั่งยุติ/ยกเลิกแล้ว</option>
-        </select>
         <select
           aria-label="จำนวนรายการต่อหน้า"
           value={pageSize}

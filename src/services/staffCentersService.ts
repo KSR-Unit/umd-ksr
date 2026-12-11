@@ -50,7 +50,7 @@ export async function fetchMasterCentersPage(opts: {
   pageSize: number;
   search?: string;
   province?: string;
-  statusFilter?: 'all' | 'active' | 'terminated';
+  statusFilter?: 'all' | 'active' | 'terminated' | 'pending' | 'ready' | 'registered';
   typeFilter?: string;
 }) {
   let q = supabase
@@ -67,6 +67,9 @@ export async function fetchMasterCentersPage(opts: {
   }
   if (opts.province) q = q.eq('province', opts.province);
   if (opts.statusFilter === 'active') q = q.or('termination_order_no.is.null,termination_order_no.eq.');
+  if (opts.statusFilter === 'pending') q = q.eq('status', 'รอตรวจตั้ง').or('termination_order_no.is.null,termination_order_no.eq.');
+  if (opts.statusFilter === 'ready') q = q.eq('status', 'พร้อมจัดตั้ง').or('termination_order_no.is.null,termination_order_no.eq.');
+  if (opts.statusFilter === 'registered') q = q.or('termination_order_no.is.null,termination_order_no.eq.').neq('status', 'รอตรวจตั้ง').neq('status', 'พร้อมจัดตั้ง');
   if (opts.statusFilter === 'terminated') q = q.not('termination_order_no', 'is', null).neq('termination_order_no', '');
   if (opts.typeFilter) q = q.ilike('center_type_current', `%${opts.typeFilter}%`);
 
