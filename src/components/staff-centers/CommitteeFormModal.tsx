@@ -240,6 +240,7 @@ export function CommitteeFormModal({
           </div>
         )}
 
+        <fieldset disabled={!isEditMode} className="space-y-4 disabled:opacity-90">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="cm-title" className="block text-sm font-semibold text-slate-800">คำนำหน้า</label>
@@ -416,6 +417,7 @@ export function CommitteeFormModal({
           <input aria-label="เลขคำสั่งแต่งตั้ง" placeholder="เลขคำสั่งแต่งตั้ง" value={form.order_no || ''} onChange={(e) => setForm((p) => ({ ...p, order_no: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           <input aria-label="ปีคำสั่ง" placeholder="ปีคำสั่ง พ.ศ." value={form.order_year || ''} onChange={(e) => setForm((p) => ({ ...p, order_year: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>
+        </fieldset>
 
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           {editing ? (
