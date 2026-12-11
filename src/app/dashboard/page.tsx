@@ -21,12 +21,13 @@ const QUICK_ACTIONS = [
 
 export default function DashboardPage() {
   const { profile } = useAuth();
-  const currentYearBE = new Date().getFullYear() + 543;
+  const now = new Date();
+  const currentYearBE = now.getMonth() >= 9 ? now.getFullYear() + 544 : now.getFullYear() + 543;
   const [filterMonth, setFilterMonth] = useState('');
   const [filterYear, setFilterYear] = useState(String(currentYearBE));
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const yearOptions = Array.from({ length: 5 }, (_, i) => String(currentYearBE - i + 1));
+  const yearOptions = Array.from({ length: 5 }, (_, i) => String(currentYearBE - i));
 
   const loadData = useCallback(async () => {
     if (!profile) return;
@@ -61,14 +62,14 @@ export default function DashboardPage() {
             ))}
           </select>
           <select
-            aria-label="เลือกปี พ.ศ."
+            aria-label="เลือกปีงบประมาณ"
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
             className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 sm:text-sm"
           >
-            <option value="">ทุกปี พ.ศ.</option>
+            <option value="">ทุกปีงบประมาณ</option>
             {yearOptions.map((y) => (
-              <option key={y} value={y}>พ.ศ. {y}</option>
+              <option key={y} value={y}>ปีงบประมาณ {y}</option>
             ))}
           </select>
         </search>
