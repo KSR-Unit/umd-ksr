@@ -1,15 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Save, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { Save, Loader2, MapPin } from 'lucide-react';
+import { THAI_PROVINCES } from '@/config/provinces';
+import { VENUE_CATEGORIES } from '@/config/venueOptions';
 import type { MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { CenterApplicationFields } from './CenterApplicationFields';
-import { CenterCodeFields, getCenterCode } from './CenterCodeFields';
-import { CenterCoordinatesFields } from './CenterCoordinatesFields';
-import { CenterLocationFields } from './CenterLocationFields';
-import { CenterRegistryFields } from './CenterRegistryFields';
+import { HybridFileField } from '@/components/ui/HybridFileField';
 
 interface CenterFormModalProps {
   open: boolean;
@@ -45,22 +42,17 @@ export function CenterFormModal({
   const [geoRows, setGeoRows] = useState<GeoRow[]>([]);
   const [existingCenters, setExistingCenters] = useState<ExistingCenterRef[]>([]);
   const [provinceAbbr, setProvinceAbbr] = useState('');
-  const [loadedProvince, setLoadedProvince] = useState('');
   const [saving, setSaving] = useState(false);
-  const [sequenceEdit, setSequenceEdit] = useState({ prefix: '', value: '' });
-  const [error, setError] = useState('');
-  const updateFields = (values: Partial<MasterCenter>) => setForm((previous) => ({ ...previous, ...values }));
 
   useEffect(() => {
     if (!open) return;
-    setError('');
-    setSequenceEdit({ prefix: '', value: '' });
     if (editing) {
       setForm({ ...editing });
     } else {
       setForm({
         fiscal_year: String(new Date().getFullYear() + 543),
         center_code: '',
+        name: '',
         venue_type: '',
         organization_type: '',
         address_no: '',
@@ -74,40 +66,34 @@ export function CenterFormModal({
         phone: '',
         status: 'รอตรวจตั้ง',
         raw_lat_long: '',
+        order_no: '',
+        order_year: '',
+        photo_url: '',
+        termination_order_no: '',
+        termination_order_year: '',
+        termination_date: '',
       });
     }
   }, [open, editing, defaultProvince]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setGeoRows([]);
-    setExistingCenters([]);
-    setProvinceAbbr('');
-    if (open && form.province) {
-      supabase.auth.getSession()
-        .then(({ data: { session } }) => fetch(
-          `/api/staff-centers/geo-options?province=${encodeURIComponent(form.province || '')}`,
-          {
-            signal: controller.signal,
-            headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
-          },
-        ))
-        .then((response) => {
-          if (!response.ok) throw new Error('โหลดข้อมูลพื้นที่ไม่สำเร็จ');
-          return response.json();
-        })
-        .then((data) => {
-          if (controller.signal.aborted) return;
-          setGeoRows(Array.isArray(data.rows) ? data.rows : []);
-          setExistingCenters(Array.isArray(data.existingCenters) ? data.existingCenters : []);
-          setProvinceAbbr(data.provinceAbbr || '');
-          setLoadedProvince(form.province || '');
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setError('โหลดข้อมูลอ้างอิงพื้นที่ไม่สำเร็จ');
-        });
+    if (!open || !form.province) {
+      setGeoRows([]);
+      setExistingCenters([]);
+      setProvinceAbbr('');
+      return;
     }
-    return () => controller.abort();
+    fetch(`/api/staff-centers/geo-options?province=${encodeURIComponent(form.province)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setGeoRows(Array.isArray(d.rows) ? d.rows : []);
+        setExistingCenters(Array.isArray(d.existingCenters) ? d.existingCenters : []);
+        setProvinceAbbr(d.provinceAbbr || '');
+      })
+      .catch(() => {
+        setGeoRows([]);
+        setExistingCenters([]);
+      });
   }, [open, form.province]);
 
   const districts = useMemo(
@@ -129,33 +115,63 @@ export function CenterFormModal({
     return list;
   }, [geoRows, form.district, form.subdistrict, form.postcode]);
 
-  const areaCode = geoRows.find((row) =>
-    row.district === form.district && row.subdistrict === form.subdistrict
-  )?.dopaCode4;
-  const { prefix: codePrefix, suggested, used } = getCenterCode(areaCode, loadedProvince === form.province ? provinceAbbr : '', existingCenters);
-  const sequence = codePrefix && sequenceEdit.prefix === codePrefix ? sequenceEdit.value : suggested;
+  // คำนวณรหัสศูนย์อัตโนมัติ (ศกช.[ย่อจังหวัด] [อำเภอ 2][ตำบล 2][ลำดับ 2]) โดยอ้างอิงศูนย์เดิม + รหัส DOPA มหาดไทย
+  useEffect(() => {
+    if (!open || editing || !form.province || !form.district || !form.subdistrict) return;
+    const matched = existingCenters.filter(
+      (r) => r.district === form.district && r.subdistrict === form.subdistrict && r.center_code
+    );
+    const parsed = matched
+      .map((r) => String(r.center_code || '').trim().match(/^(ศกช\.\S+\s+\d{4})(\d{2})$/))
+      .filter(Boolean) as RegExpMatchArray[];
+
+    if (parsed.length > 0) {
+      const prefix = parsed[0][1];
+      const maxSeq = Math.max(...parsed.map((m) => parseInt(m[2], 10) || 0));
+      setForm((p) => ({ ...p, center_code: `${prefix}${String(maxSeq + 1).padStart(2, '0')}` }));
+      return;
+    }
+
+    const dopaRow = geoRows.find((r) => r.district === form.district && r.subdistrict === form.subdistrict);
+    if (dopaRow?.dopaCode4 && provinceAbbr) {
+      setForm((p) => ({ ...p, center_code: `ศกช.${provinceAbbr} ${dopaRow.dopaCode4}01` }));
+    }
+  }, [open, editing, form.province, form.district, form.subdistrict, geoRows, existingCenters, provinceAbbr]);
+
+  const orgOptions = useMemo(() => {
+    const matched = VENUE_CATEGORIES.find((c) => c.venueType === form.venue_type);
+    const list = matched ? [...matched.organizations] : [];
+    if (form.organization_type && !list.includes(form.organization_type)) {
+      list.unshift(form.organization_type);
+    }
+    return list;
+  }, [form.venue_type, form.organization_type]);
+
+  const parsedCoords = useMemo(() => {
+    const raw = (form.raw_lat_long || '').trim();
+    const m = raw.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const lat = Number(m[1]);
+    const lng = Number(m[2]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng };
+  }, [form.raw_lat_long]);
+
+  const handleGetGps = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      setForm((p) => ({ ...p, latitude: lat, longitude: lng, raw_lat_long: `${lat}, ${lng}` }));
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
-    setError('');
-    if (!editing && (!codePrefix || !/^\d{2}$/.test(sequence) || sequence === '00' || used.has(sequence))) {
-      setError(!codePrefix
-        ? 'กรุณาเลือกพื้นที่ที่มีรหัสอ้างอิงมหาดไทย'
-        : 'กรุณากรอกเลขลำดับ 01–99 ที่ยังไม่ถูกใช้ในพื้นที่นี้');
-      return;
-    }
     setSaving(true);
     try {
-      const payload = editing ? form : {
-        ...form, name: 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน',
-        center_code: codePrefix + sequence, status: 'รอตรวจตั้ง',
-        area_code: areaCode, province_abbr: provinceAbbr, center_seq: sequence,
-      };
-      await onSave(payload, editing?.id);
+      await onSave(form, editing?.id);
       onClose();
-    } catch {
-      setError('บันทึกข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง');
     } finally {
       setSaving(false);
     }
@@ -165,21 +181,30 @@ export function CenterFormModal({
     <ModalDialog
       open={open}
       onClose={onClose}
-      title={editing ? 'แก้ไขข้อมูลศูนย์ไกล่เกลี่ยฯ' : 'บันทึกคำขอจัดตั้งศูนย์'}
-      subtitle={editing?.center_code || 'กรอกข้อมูลจากเอกสารคำขอที่ได้รับ'}
+      title={editing ? 'แก้ไขข้อมูลศูนย์ไกล่เกลี่ยฯ' : 'ขึ้นทะเบียนศูนย์ไกล่เกลี่ยฯ ใหม่'}
+      subtitle={editing?.center_code || 'บันทึกข้อมูลทะเบียนกลาง'}
       maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {open && <CenterCoordinatesFields form={form} onChange={updateFields}>
-          <CenterApplicationFields form={form} onChange={updateFields} />
-        </CenterCoordinatesFields>}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="mc-code" className="block text-sm font-semibold text-slate-800">รหัสศูนย์ <span className="text-red-600">*</span></label>
+            <input id="mc-code" required value={form.center_code || ''} onChange={(e) => setForm((p) => ({ ...p, center_code: e.target.value }))} placeholder="เช่น ศกช.นย 010301" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mc-status" className="block text-sm font-semibold text-slate-800">สถานะศูนย์</label>
+            <select id="mc-status" value={form.status || 'รอตรวจตั้ง'} onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base">
+              <option value="รอตรวจตั้ง">รอตรวจตั้ง</option>
+              <option value="ขึ้นทะเบียนแล้ว">ขึ้นทะเบียนแล้ว</option>
+              <option value="ยุติ">ยุติ</option>
+            </select>
+          </div>
+        </div>
 
-        <CenterLocationFields form={form} editing={Boolean(editing)} districts={districts} subdistricts={subdistricts}
-          postcodes={postcodes} onChange={updateFields}
-          centerCode={editing ? undefined : (
-            <CenterCodeFields prefix={codePrefix} sequence={sequence}
-              onChange={(value) => setSequenceEdit({ prefix: codePrefix, value })} />
-          )} />
+        <div className="space-y-1">
+          <label htmlFor="mc-name" className="block text-sm font-semibold text-slate-800">ชื่อศูนย์ไกล่เกลี่ย <span className="text-red-600">*</span></label>
+          <input id="mc-name" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+        </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
@@ -321,12 +346,11 @@ export function CenterFormModal({
           </div>
         </div>
 
-        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
-          <button type="submit" disabled={saving || (!editing && !codePrefix)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
+          <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-            <span>{editing ? 'บันทึกข้อมูลศูนย์' : 'บันทึกคำขอ'}</span>
+            <span>บันทึกข้อมูลศูนย์</span>
           </button>
         </div>
       </form>
