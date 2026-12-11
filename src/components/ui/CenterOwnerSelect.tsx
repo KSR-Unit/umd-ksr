@@ -15,10 +15,19 @@ interface CenterOwnerSelectProps {
 /**
  * ตัวเลือกศูนย์เจ้าของข้อมูล (แสดงเฉพาะ Admin ส่วนกลาง และ Sub-Admin จังหวัด)
  */
-const ownerCache = new Map<string, UserProfile[]>();
+interface CenterOption {
+  id: string;
+  center_code: string;
+  name: string;
+  province: string;
+  district: string;
+  subdistrict: string;
+}
+
+const ownerCache = new Map<string, CenterOption[]>();
 
 export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwnerSelectProps) {
-  const [centers, setCenters] = useState<UserProfile[]>(() =>
+  const [centers, setCenters] = useState<CenterOption[]>(() =>
     currentProfile ? ownerCache.get(currentProfile.id) || [] : []
   );
   const selectId = useId();
@@ -33,19 +42,28 @@ export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwn
       return;
     }
     let active = true;
-    supabase
-      .from('app_user_profiles')
-      .select('id, unit_code, name, province, district, subdistrict')
-      .eq('status', 'เปิด')
+    let q = supabase
+      .from('mediation_centers')
+      .select('id, center_code, name, province, district, subdistrict')
+      .or('termination_order_no.is.null,termination_order_no.eq.')
       .order('province', { ascending: true })
-      .order('name', { ascending: true })
-      .then(({ data }) => {
-        if (active && data) {
-          const list = data as UserProfile[];
-          ownerCache.set(currentProfile.id, list);
-          setCenters(list);
-        }
-      });
+      .order('center_code', { ascending: true })
+      .limit(1000);
+
+    const centralGroup = (currentProfile as { central_group?: string }).central_group;
+    if (currentProfile.role === 'subadmin' && currentProfile.province) {
+      q = q.eq('province', currentProfile.province);
+    } else if (centralGroup) {
+      q = q.eq('province', 'กรุงเทพมหานคร');
+    }
+
+    q.then(({ data }) => {
+      if (active && data) {
+        const list = (data as CenterOption[]).filter((c) => Boolean(c.center_code));
+        ownerCache.set(currentProfile.id, list);
+        setCenters(list);
+      }
+    });
     return () => {
       active = false;
     };
@@ -63,16 +81,19 @@ export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwn
         id={selectId}
         value={value}
         onChange={(e) => {
-          const picked = centers.find((c) => c.id === e.target.value);
-          if (picked) {
-            onChange(picked.id, picked.unit_code, formatCenterFullName(picked));
+          const picked = centers.find((c) => c.center_code === e.target.value);
+          if (picked && currentProfile) {
+            onChange(currentProfile.id, picked.center_code, formatCenterFullName(picked));
+          } else if (currentProfile) {
+            onChange(currentProfile.id, currentProfile.unit_code, currentProfile.name || '');
           }
         }}
         className="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-3 text-base font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
       >
+        <option value="">-- เลือกศูนย์ไกล่เกลี่ย (หรือบันทึกในนามตนเอง) --</option>
         {centers.map((c) => (
-          <option key={c.id} value={c.id}>
-            [{c.unit_code}] {formatCenterFullName(c)}
+          <option key={c.id} value={c.center_code}>
+            [{c.center_code}] {formatCenterFullName(c)}
           </option>
         ))}
       </select>
