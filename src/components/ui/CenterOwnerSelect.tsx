@@ -30,6 +30,7 @@ export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwn
   const [centers, setCenters] = useState<CenterOption[]>(() =>
     currentProfile ? ownerCache.get(currentProfile.id) || [] : []
   );
+  const [selectedCode, setSelectedCode] = useState('');
   const selectId = useId();
 
   const canSelect = currentProfile?.role === 'admin' || currentProfile?.role === 'subadmin';
@@ -79,9 +80,11 @@ export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwn
       </label>
       <select
         id={selectId}
-        value={value}
+        value={selectedCode}
         onChange={(e) => {
-          const picked = centers.find((c) => c.center_code === e.target.value);
+          const code = e.target.value;
+          setSelectedCode(code);
+          const picked = centers.find((c) => c.center_code === code);
           if (picked && currentProfile) {
             onChange(currentProfile.id, picked.center_code, formatCenterFullName(picked));
           } else if (currentProfile) {
