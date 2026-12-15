@@ -58,8 +58,10 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         assQuery = assQuery.eq('fiscal_year', yrFilter);
       }
 
-      const [{ data: assRows }, { data: grRows }, ...centerPages] = await Promise.all([
-        assQuery.limit(1000),
+      const [p0, p1, p2, { data: grRows }, ...centerPages] = await Promise.all([
+        assQuery.range(0, 999),
+        assQuery.range(1000, 1999),
+        assQuery.range(2000, 2999),
         supabase
           .from('mediation_center_grades')
           .select('id, unit_code, year, grade, score')
@@ -71,6 +73,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(3000, 3999),
       ]);
 
+      const assRows = [...(p0.data || []), ...(p1.data || []), ...(p2.data || [])];
       const activeCenters = centerPages.flatMap((p) => p.data || []);
 
       const locMap = new Map<string, string>();
