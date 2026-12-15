@@ -155,6 +155,7 @@ export async function fetchAllAssessmentsPage(opts: {
   page: number;
   pageSize: number;
   type: 'establishment' | 'annual';
+  fiscalYear?: string;
   province?: string;
   grade?: string;
   search?: string;
@@ -164,6 +165,7 @@ export async function fetchAllAssessmentsPage(opts: {
     .select('*', { count: 'exact' })
     .eq('assessment_type', opts.type);
 
+  if (opts.fiscalYear) q = q.eq('fiscal_year', opts.fiscalYear);
   if (opts.province) q = q.eq('province', opts.province);
   if (opts.grade) q = q.eq('grade_tier', opts.grade);
   const term = (opts.search || '').trim();
