@@ -53,8 +53,7 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
         .from('mediation_center_assessments')
         .select('id, center_id, center_code, center_name, province, district, subdistrict, fiscal_year, grade_tier, raw_data')
         .eq('assessment_type', 'annual')
-        .ilike('center_code', 'ศกช.%')
-        .or('grade_tier.ilike.%A%,grade_tier.ilike.%ดีเด่น%');
+        .ilike('center_code', 'ศกช.%');
       if (yrFilter !== 'all') {
         assQuery = assQuery.eq('fiscal_year', yrFilter);
       }
