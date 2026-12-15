@@ -9,6 +9,7 @@ import { AssessmentAdminPanel } from '@/components/assessment/AssessmentAdminPan
 import { AssessmentEligibilityView } from '@/components/assessment/AssessmentSubViews';
 import { AssessmentProvinceView } from '@/components/assessment/AssessmentProvinceView';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { isActiveRegisteredCenter, isCenterEstablishedAtLeastOneYear } from '@/lib/centerEligibility';
 
 export default function AssessmentPage() {
   const { profile } = useAuth();
@@ -49,7 +50,7 @@ export default function AssessmentPage() {
         regulation_link: st?.regulation_link || '',
       });
 
-      const [{ data: grantedRow }, { data: sa }] = await Promise.all([
+      const [{ data: grantedRow }, { data: sa }, { data: centerRow }] = await Promise.all([
         supabase
           .from('mediation_center_grades')
           .select('grade, score, year')
@@ -62,14 +63,25 @@ export default function AssessmentPage() {
           .eq('user_id', profile.id)
           .eq('year', targetYear)
           .maybeSingle(),
+        supabase
+          .from('mediation_centers')
+          .select('order_no, order_year, termination_order_no, termination_order_year, order_date_day, order_date_month, order_date_year')
+          .ilike('center_code', (profile.unit_code || '').trim())
+          .maybeSingle(),
       ]);
+
+      const autoEligible = Boolean(
+        centerRow &&
+        isActiveRegisteredCenter(centerRow) &&
+        isCenterEstablishedAtLeastOneYear(centerRow, st?.end_date)
+      );
 
       setGradeRecord(
         grantedRow
           ? { grade: grantedRow.grade, score: Number(grantedRow.score) || 0, year: grantedRow.year }
           : null
       );
-      setEstablishedOk(Boolean(grantedRow));
+      setEstablishedOk(Boolean(grantedRow) || autoEligible);
       setMyAssessment(
         sa
           ? {
