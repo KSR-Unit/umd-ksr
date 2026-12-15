@@ -24,13 +24,14 @@ export default function StaffAssessmentsPage() {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
+  const [fiscalYear, setFiscalYear] = useState('');
   const [grade, setGrade] = useState('');
   const [loading, setLoading] = useState(true);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAllAssessmentsPage({ page, pageSize: PAGE_SIZE, type, province, grade, search: searchTerm });
+      const res = await fetchAllAssessmentsPage({ page, pageSize: PAGE_SIZE, type, fiscalYear, province, grade, search: searchTerm });
       setRows(res.rows);
       setTotalItems(res.count);
     } catch (err: unknown) {
@@ -38,7 +39,7 @@ export default function StaffAssessmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, type, province, grade, searchTerm, toast]);
+  }, [page, type, fiscalYear, province, grade, searchTerm, toast]);
 
   useEffect(() => {
     loadRows();
@@ -61,6 +62,12 @@ export default function StaffAssessmentsPage() {
       <SearchToolbar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} placeholder="ค้นหาชื่อศูนย์ รหัสศูนย์ อำเภอ..." totalCount={totalItems} unitLabel="รายการ" />
 
       <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        <select aria-label="กรองปีงบประมาณ" value={fiscalYear} onChange={(e) => { setFiscalYear(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+          <option value="">ทุกปีงบประมาณ</option>
+          {['2570', '2569', '2568', '2567', '2566', '2565', '2564', '2563'].map((y) => (
+            <option key={y} value={y}>ปีงบประมาณ {y}</option>
+          ))}
+        </select>
         {profile.role === 'admin' && (
           <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
             <option value="">ทุกจังหวัด</option>
