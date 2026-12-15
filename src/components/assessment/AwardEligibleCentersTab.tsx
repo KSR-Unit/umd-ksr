@@ -135,7 +135,8 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
       if (appliedFilter.grade === 'A' && !c.grade_tier.toUpperCase().includes('A') && !c.grade_tier.includes('ดีเด่น')) return false;
       if (appliedFilter.grade === 'B' && !c.grade_tier.toUpperCase().includes('B') && !c.grade_tier.includes('ดีมาก')) return false;
       if (appliedFilter.grade === 'C' && !c.grade_tier.toUpperCase().includes('C')) return false;
-      if (appliedFilter.minScore > 0 && c.score < appliedFilter.minScore) return false;
+      if (appliedFilter.grade === 'D' && !c.grade_tier.toUpperCase().includes('D') && !c.grade_tier.includes('พอใช้')) return false;
+      if (appliedFilter.grade === 'E' && !c.grade_tier.toUpperCase().includes('E') && !c.grade_tier.includes('ปรับปรุง')) return false;
       if (q && !c.center_code.toLowerCase().includes(q) && !c.center_name.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -238,14 +239,6 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           <option value="E">ระดับปรับปรุง E</option>
           <option value="all">ทุกระดับเกรด</option>
         </select>
-        <input
-          type="number"
-          onFocus={(e) => e.target.select()}
-          placeholder="คะแนนขั้นต่ำ (เช่น 81)"
-          value={minScore}
-          onChange={(e) => setMinScore(Number(e.target.value) || 0)}
-          className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-        />
         <button
           type="submit"
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
