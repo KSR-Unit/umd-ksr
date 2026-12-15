@@ -67,10 +67,10 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           .select('id, unit_code, year, grade, score')
           .eq('year', activeGrantYear)
           .order('unit_code', { ascending: true }),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(0, 999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(1000, 1999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(2000, 2999),
-        supabase.from('mediation_centers').select('center_code, status, order_no, termination_order_no, subdistrict, district, province').range(3000, 3999),
+        supabase.from('mediation_centers').select('center_code, order_no, order_year, termination_order_no, termination_order_year, subdistrict, district, province').range(0, 999),
+        supabase.from('mediation_centers').select('center_code, order_no, order_year, termination_order_no, termination_order_year, subdistrict, district, province').range(1000, 1999),
+        supabase.from('mediation_centers').select('center_code, order_no, order_year, termination_order_no, termination_order_year, subdistrict, district, province').range(2000, 2999),
+        supabase.from('mediation_centers').select('center_code, order_no, order_year, termination_order_no, termination_order_year, subdistrict, district, province').range(3000, 3999),
       ]);
 
       const assRows = [...(p0.data || []), ...(p1.data || []), ...(p2.data || [])];
@@ -87,9 +87,13 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
       });
       setCenterLocMap(locMap);
 
+      const hasVal = (v?: string | null) => {
+        const s = String(v || '').trim();
+        return s.length > 0 && s !== '-';
+      };
       const activeCodeSet = new Set(
         activeCenters
-          .filter((c) => !c.termination_order_no?.trim() && (Boolean(c.order_no?.trim()) || c.status === 'ขึ้นทะเบียนแล้ว'))
+          .filter((c) => hasVal(c.order_no) && hasVal(c.order_year) && !hasVal(c.termination_order_no) && !hasVal(c.termination_order_year))
           .map((c) => String(c.center_code || '').trim().toUpperCase())
           .filter(Boolean)
       );
