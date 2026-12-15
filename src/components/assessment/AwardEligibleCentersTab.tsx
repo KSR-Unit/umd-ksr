@@ -231,6 +231,8 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
           <option value="A">ระดับดีเด่น A</option>
           <option value="B">ระดับดีมาก B</option>
           <option value="C">ระดับดี C</option>
+          <option value="D">ระดับ D</option>
+          <option value="E">ระดับ E</option>
           <option value="all">ทุกระดับเกรด</option>
         </select>
         <input
