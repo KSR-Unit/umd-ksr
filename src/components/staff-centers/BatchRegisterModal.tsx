@@ -56,6 +56,15 @@ export function BatchRegisterModal({ open, onClose, centers, onSaved }: BatchReg
         })
         .in('id', selectedIds);
       if (error) throw error;
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (token) {
+        await fetch('/api/staff-centers/provision-center', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ centerIds: selectedIds }),
+        }).catch(() => {});
+      }
       toast(`ขึ้นทะเบียนเรียบร้อย ${selectedIds.length} ศูนย์ (คำสั่ง ${orderNo}/${orderYear})`);
       onSaved();
       onClose();
