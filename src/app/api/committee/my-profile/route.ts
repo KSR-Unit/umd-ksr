@@ -1,12 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-function getAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
+import { requireAuthenticatedUser } from '@/lib/serverAuthGuard';
 
 function mask3x3(raw?: string | null): string {
   const d = (raw || '').replace(/\D/g, '');
@@ -21,11 +14,12 @@ function cleanDisplayEmail(raw?: string | null): string {
 }
 
 export async function GET(req: Request) {
-  const userId = new URL(req.url).searchParams.get('userId')?.trim();
-  if (!userId) return NextResponse.json({ error: 'missing userId' }, { status: 400 });
+  const auth = await requireAuthenticatedUser(req);
+  if ('response' in auth) return auth.response;
+  const { admin, user } = auth;
 
-  const admin = getAdmin();
-  if (!admin) return NextResponse.json({ error: 'Server config error' }, { status: 500 });
+  // ใช้ user.id จาก JWT ที่ผ่านการตรวจสอบเสมอ ป้องกันการอ่านโปรไฟล์ข้ามบัญชี
+  const userId = user.id;
 
   const { data: m } = await admin
     .from('mediation_center_committees')
@@ -33,16 +27,12 @@ export async function GET(req: Request) {
       'id, title, first_name, last_name, committee_role, citizen_id, phone, email, address_no, moo, village_or_building, road_soi, subdistrict, district, province, postcode'
     )
     .eq('auth_user_id', userId)
+    .neq('term_status', 'deleted')
     .limit(1)
     .maybeSingle();
 
   if (!m) {
-    const { data: p } = await admin
-      .from('app_user_profiles')
-      .select('email')
-      .eq('id', userId)
-      .maybeSingle();
-    return NextResponse.json({ found: false, email: cleanDisplayEmail(p?.email) });
+    return NextResponse.json({ found: false, email: cleanDisplayEmail(auth.profile.email) });
   }
 
   const isBkk = (m.province || '').includes('กรุงเทพ');
@@ -70,14 +60,12 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const body = await req.json();
-  const { userId } = body;
-  if (!userId) {
-    return NextResponse.json({ error: 'ไม่พบรหัสผู้ใช้งาน' }, { status: 400 });
-  }
+  const auth = await requireAuthenticatedUser(req);
+  if ('response' in auth) return auth.response;
+  const { admin, user } = auth;
 
-  const admin = getAdmin();
-  if (!admin) return NextResponse.json({ error: 'Server config error' }, { status: 500 });
+  const userId = user.id;
+  const body = await req.json();
 
   const committeePatch: Record<string, any> = { updated_at: new Date().toISOString() };
   const profilePatch: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -102,6 +90,7 @@ export async function POST(req: Request) {
         .select('id')
         .ilike('email', cleanEmail)
         .neq('auth_user_id', userId)
+        .neq('term_status', 'deleted')
         .limit(1)
         .maybeSingle();
       if (dup) {

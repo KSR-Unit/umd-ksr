@@ -43,14 +43,17 @@ async function main() {
 
     await pool.query(schemaSql);
 
-    // รันไฟล์ migrations ทั้งหมดตามลำดับชื่อไฟล์ (เช่น auth_user_id, verify_token, get_my_center_committees)
+    // รันไฟล์ migration ทั้งหมดใน supabase/migrations/ เรียงตามลำดับเวลาให้อัตโนมัติ
     const migDir = path.join(process.cwd(), 'supabase/migrations');
     if (fs.existsSync(migDir)) {
-      const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
-      for (const file of files) {
+      const migFiles = fs
+        .readdirSync(migDir)
+        .filter((f) => f.endsWith('.sql') && !f.startsWith('._'))
+        .sort();
+      for (const file of migFiles) {
         console.log(`  Applying migration: ${file}...`);
-        const sql = fs.readFileSync(path.join(migDir, file), 'utf8');
-        await pool.query(sql);
+        const migSql = fs.readFileSync(path.join(migDir, file), 'utf8');
+        await pool.query(migSql);
       }
     }
 

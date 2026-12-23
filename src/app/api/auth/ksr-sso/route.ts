@@ -70,8 +70,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'บัญชีของท่านในระบบ All KSR ยังไม่อนุมัติหรือถูกระงับ' }, { status: 403 });
     }
 
+    const SUPER_ADMIN_EMAILS = new Set(['rlpd888rlpd@gmail.com', 'admin@rlpd.go.th']);
     const isSuperAdmin =
-      ksrRole?.role === 'admin' || email.includes('rlpd888') || email.includes('admin');
+      ksrRole?.role === 'admin' || SUPER_ADMIN_EMAILS.has(email);
     const department = ksrRole?.department || null;
     const isSupportGroup = String(department || '').includes('กลุ่มงานสนับสนุนศูนย์');
     const isProvincial =

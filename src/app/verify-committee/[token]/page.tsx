@@ -13,6 +13,7 @@ export default function VerifyCommitteePage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [citizenId, setCitizenId] = useState('');
   const [phone, setPhone] = useState('');
+  const [pdpaAccepted, setPdpaAccepted] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [doneInfo, setDoneInfo] = useState<{ phone: string; citizenId: string; initialPassword: string | null } | null>(null);
@@ -44,6 +45,10 @@ export default function VerifyCommitteePage() {
       setErrorMsg('กรุณากรอกเบอร์โทรศัพท์มือถือ 10 หลักขึ้นต้นด้วย 0');
       return;
     }
+    if (!pdpaAccepted) {
+      setErrorMsg('กรุณากดรับทราบประกาศคุ้มครองข้อมูลส่วนบุคคล (PDPA) ด้านล่างก่อนดำเนินการต่อ');
+      return;
+    }
     setConfirmOpen(true);
   };
 
@@ -58,6 +63,7 @@ export default function VerifyCommitteePage() {
           token,
           citizenId: citizenId.replace(/\D/g, ''),
           phone: phone.replace(/\D/g, ''),
+          pdpaAccepted: true,
         }),
       });
       const json = await res.json();
@@ -164,9 +170,29 @@ export default function VerifyCommitteePage() {
               />
             </div>
 
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
+              <p className="font-bold text-slate-900">ประกาศคุ้มครองข้อมูลส่วนบุคคล (พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562)</p>
+              <ul className="list-disc space-y-1 pl-4">
+                <li><strong>ข้อมูลที่จัดเก็บ:</strong> เลขประจำตัวประชาชน 13 หลัก และหมายเลขโทรศัพท์มือถือ</li>
+                <li><strong>วัตถุประสงค์:</strong> เพื่อยืนยันตัวตนคณะทำงานประจำศูนย์ฯ สร้างบัญชีเข้าใช้งานระบบรายงานผลการดำเนินงาน และใช้ตรวจสอบคุณสมบัติตาม พ.ร.บ. การไกล่เกลี่ยข้อพิพาท พ.ศ. 2562</li>
+                <li><strong>การคุ้มครองข้อมูล:</strong> จัดเก็บอย่างปลอดภัยในระบบของกรมคุ้มครองสิทธิและเสรีภาพ และจำกัดสิทธิ์การเข้าถึงเฉพาะเจ้าหน้าที่ผู้รับผิดชอบเท่านั้น</li>
+                <li><strong>สิทธิ์ของเจ้าของข้อมูล:</strong> ท่านสามารถตรวจสอบ ขอแก้ไขข้อมูลให้เป็นปัจจุบัน หรือสอบถามเพิ่มเติมได้ที่กลุ่มงานสนับสนุนศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</li>
+              </ul>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-blue-200 bg-white p-2.5 font-semibold text-slate-900">
+                <input
+                  type="checkbox"
+                  checked={pdpaAccepted}
+                  onChange={(e) => setPdpaAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded"
+                />
+                <span>ข้าพเจ้ารับทราบประกาศข้างต้น และยินยอมให้จัดเก็บและใช้ข้อมูลส่วนบุคคลเพื่อการปฏิบัติงานของศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</span>
+              </label>
+            </div>
+
             <button
               type="submit"
-              className="min-h-[44px] w-full rounded-xl bg-blue-600 px-5 py-3 text-base font-bold text-white hover:bg-blue-700"
+              disabled={!pdpaAccepted}
+              className="min-h-[44px] w-full rounded-xl bg-blue-600 px-5 py-3 text-base font-bold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               ตรวจสอบและส่งข้อมูล
             </button>

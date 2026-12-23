@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { isTrainingEnv } from '@/utils/env';
+import { isValidThaiCitizenId } from '@/utils/thaiValidators';
 
+/**
+ * รีเซ็ตรหัสผ่านสำหรับบัญชีระดับศูนย์ (role = 'user' เท่านั้น)
+ * ไม่อนุญาตให้รีเซ็ตบัญชีเจ้าหน้าที่ (admin / subadmin) ผ่านช่องทางสาธารณะ
+ */
 export async function POST(request: Request) {
   try {
     const { username, chairmanNationalId, newPassword } = await request.json();
@@ -20,18 +25,20 @@ export async function POST(request: Request) {
 
     let query = sbAdmin
       .from('app_user_profiles')
-      .select('id, email, chairman_national_id, phone, status')
-      .eq('status', 'เปิด');
+      .select('id, email, role, chairman_national_id, phone, status')
+      .eq('status', 'เปิด')
+      .eq('role', 'user');
 
-    query = cleanUser.toUpperCase() === 'ADMIN'
-      ? query.eq('role', 'admin')
-      : cleanUser.includes('@')
-        ? query.ilike('email', cleanUser)
-        : query.ilike('unit_code', cleanUser);
+    query = cleanUser.includes('@')
+      ? query.ilike('email', cleanUser)
+      : query.ilike('unit_code', cleanUser);
 
     const { data: profile, error } = await query.maybeSingle();
     if (error || !profile) {
-      return NextResponse.json({ error: 'ไม่พบบัญชีผู้ใช้งานนี้ หรือบัญชีถูกระงับ' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'ไม่พบบัญชีศูนย์ผู้ใช้งานนี้ หรือบัญชีไม่อยู่ในสถานะเปิดใช้งาน' },
+        { status: 404 }
+      );
     }
 
     if (isTraining) {
@@ -42,6 +49,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'รหัส PIN ห้องอบรม หรือเบอร์โทรศัพท์ไม่ถูกต้อง' }, { status: 400 });
       }
     } else {
+      if (!isValidThaiCitizenId(cleanSecret)) {
+        return NextResponse.json({ error: 'เลขบัตรประชาชน 13 หลักไม่ถูกต้องตามสูตรตรวจสอบ' }, { status: 400 });
+      }
       const dbId = (profile.chairman_national_id || '').replace(/\D/g, '');
       if (!dbId) {
         return NextResponse.json(

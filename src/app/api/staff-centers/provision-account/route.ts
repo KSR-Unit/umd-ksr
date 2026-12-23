@@ -1,48 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-
-function normProvince(p: string | null | undefined) {
-  return (p || '').trim().replace(/^(จังหวัด|จ\.|จ )/, '').replace(/[.\s]/g, '').toLowerCase();
-}
+import {
+  findLinkedProfile,
+  provisionSingleCenterAccount,
+  resetCenterAccountPassword,
+  syncCenterProfileInfo,
+} from '@/lib/centerAccountProvisioner';
+import { canAccessProvince, requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { recordRegistryAudit } from '@/lib/registryAudit';
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization') || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (!token) {
-      return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบ' }, { status: 401 });
-    }
+    const auth = await requireRegistryStaff(req);
+    if ('response' in auth) return auth.response;
+    const { admin, profile } = auth;
 
-    const admin = getSupabaseAdmin();
-    const { data: userData, error: authErr } = await admin.auth.getUser(token);
-    if (authErr || !userData?.user) {
-      return NextResponse.json({ error: 'เซสชันหมดอายุ' }, { status: 401 });
-    }
-
-    const { data: caller } = await admin
-      .from('app_user_profiles')
-      .select('role, province, central_group, can_manage_registry')
-      .eq('id', userData.user.id)
-      .single();
-
-    const allowed =
-      caller &&
-      (caller.can_manage_registry === true ||
-        (caller.role === 'admin' && !caller.central_group) ||
-        String(caller.central_group || '').includes('กลุ่มงานสนับสนุนศูนย์'));
-
-    if (!allowed) {
-      return NextResponse.json({ error: 'เฉพาะกลุ่มงานสนับสนุนศูนย์ฯ และผู้ดูแลระบบเท่านั้นที่มีสิทธิ์จัดการทะเบียนศูนย์' }, { status: 403 });
-    }
-
-    const body = (await req.json()) as { centerId?: string; action?: 'provision' | 'toggle_status'; status?: 'เปิด' | 'ปิด' };
+    const body = (await req.json()) as {
+      centerId?: string;
+      action?: 'provision' | 'toggle_status' | 'reset_password' | 'sync_profile';
+      status?: 'เปิด' | 'ปิด';
+    };
     if (!body.centerId) {
       return NextResponse.json({ error: 'ไม่พบรหัสศูนย์' }, { status: 400 });
     }
 
     const { data: center } = await admin
       .from('mediation_centers')
-      .select('*')
+      .select('id, center_code, name, center_type_current, province, district, subdistrict, phone, legacy_rowkey')
       .eq('id', body.centerId)
       .single();
 
@@ -50,78 +33,67 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'ไม่พบข้อมูลศูนย์ในทะเบียน' }, { status: 404 });
     }
 
-    if (caller.role === 'subadmin' && normProvince(caller.province) !== normProvince(center.province)) {
+    if (!canAccessProvince(profile, center.province)) {
       return NextResponse.json({ error: 'สามารถจัดการได้เฉพาะศูนย์ในจังหวัดของตนเองเท่านั้น' }, { status: 403 });
     }
 
     if (body.action === 'toggle_status' && body.status) {
+      const existing = await findLinkedProfile(admin, center);
+      if (!existing) {
+        return NextResponse.json({ error: 'ไม่พบบัญชีของศูนย์นี้' }, { status: 404 });
+      }
       const { error: updErr } = await admin
         .from('app_user_profiles')
         .update({ status: body.status, updated_at: new Date().toISOString() })
-        .or(`center_code.eq.${center.center_code},legacy_center_key.eq.${center.legacy_rowkey || ''}`);
+        .eq('id', existing.id);
       if (updErr) throw updErr;
+      await recordRegistryAudit(admin, profile, {
+        action: 'account_toggle_status',
+        entityType: 'account',
+        entityId: existing.id,
+        centerId: center.id,
+        centerCode: center.center_code,
+        province: center.province,
+        summary: `ปรับสถานะบัญชีศูนย์ (${existing.unit_code}) เป็น "${body.status}"`,
+        metadata: { unit_code: existing.unit_code, status: body.status },
+      });
       return NextResponse.json({ ok: true, status: body.status });
     }
 
-    const { data: existing } = await admin
-      .from('app_user_profiles')
-      .select('id, unit_code, email, status')
-      .or(`center_code.eq.${center.center_code},legacy_center_key.eq.${center.legacy_rowkey || ''}`)
-      .maybeSingle();
-
-    if (existing) {
-      return NextResponse.json({ ok: true, alreadyExists: true, account: existing });
+    if (body.action === 'reset_password') {
+      const account = await resetCenterAccountPassword(admin, center);
+      await recordRegistryAudit(admin, profile, {
+        action: 'account_reset_password',
+        entityType: 'account',
+        entityId: account.id,
+        centerId: center.id,
+        centerCode: center.center_code,
+        province: center.province,
+        summary: `ออกรหัสผ่านใหม่ให้บัญชีศูนย์ (${account.unit_code})`,
+        metadata: { unit_code: account.unit_code },
+      });
+      return NextResponse.json({ ok: true, account });
     }
 
-    const { data: maxRows } = await admin
-      .from('app_user_profiles')
-      .select('unit_code')
-      .like('unit_code', 'U-%');
-
-    let maxNum = 2774;
-    for (const r of maxRows || []) {
-      const n = parseInt(String(r.unit_code).replace(/\D/g, ''), 10);
-      if (!Number.isNaN(n) && n > maxNum) maxNum = n;
-    }
-    const unitCode = `U-${String(maxNum + 1).padStart(4, '0')}`;
-    const isPolice = `${center.center_type_current || ''} ${center.name || ''}`.includes('ตำรวจ');
-    const cleanSlug = String(center.center_code || unitCode)
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .toLowerCase() || unitCode.toLowerCase().replace('-', '');
-    const email = `${cleanSlug}_${maxNum + 1}@${isPolice ? 'pol.com' : 'skc.com'}`;
-    const initialPassword = `Ksr@${Math.floor(100000 + Math.random() * 900000)}`;
-
-    const { data: createdAuth, error: createErr } = await admin.auth.admin.createUser({
-      email,
-      password: initialPassword,
-      email_confirm: true,
-    });
-    if (createErr || !createdAuth?.user) {
-      throw new Error(createErr?.message || 'สร้างบัญชี Auth ไม่สำเร็จ');
+    if (body.action === 'sync_profile') {
+      await syncCenterProfileInfo(admin, center);
+      return NextResponse.json({ ok: true });
     }
 
-    const { error: profErr } = await admin.from('app_user_profiles').insert([{
-      id: createdAuth.user.id,
-      unit_code: unitCode,
-      email,
-      role: 'user',
-      status: 'เปิด',
-      name: center.center_code,
-      province: center.province,
-      district: center.district,
-      subdistrict: center.subdistrict,
-      phone: center.phone,
-      center_code: center.center_code,
-      legacy_center_key: center.legacy_rowkey,
-    }]);
-
-    if (profErr) throw profErr;
-
-    return NextResponse.json({
-      ok: true,
-      alreadyExists: false,
-      account: { id: createdAuth.user.id, unit_code: unitCode, email, status: 'เปิด', initialPassword },
-    });
+    const res = await provisionSingleCenterAccount(admin, center);
+    if (!res.alreadyExists) {
+      await recordRegistryAudit(admin, profile, {
+        action: 'account_provision',
+        entityType: 'account',
+        entityId: res.account.id,
+        centerId: center.id,
+        centerCode: center.center_code,
+        province: center.province,
+        summary: `สร้างบัญชีศูนย์ในระบบ (${res.account.unit_code})`,
+        metadata: { unit_code: res.account.unit_code },
+      });
+    }
+    return NextResponse.json({ ok: true, ...res });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'ดำเนินการไม่สำเร็จ' },

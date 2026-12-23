@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { requireAuthenticatedUser } from '@/lib/serverAuthGuard';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+const MAX_STORY_LENGTH = 10_000;
 
 interface FieldSpec {
   name: string;
@@ -11,6 +13,9 @@ interface FieldSpec {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuthenticatedUser(request);
+    if ('response' in auth) return auth.response;
+
     if (!GEMINI_API_KEY) {
       return NextResponse.json({ error: 'ยังไม่ได้ตั้งค่าคีย์ AI บนเซิร์ฟเวอร์' }, { status: 500 });
     }
@@ -22,6 +27,9 @@ export async function POST(request: Request) {
 
     if (!story?.trim() || !fields?.length) {
       return NextResponse.json({ error: 'กรุณาระบุข้อความสำหรับวิเคราะห์' }, { status: 400 });
+    }
+    if (story.length > MAX_STORY_LENGTH) {
+      return NextResponse.json({ error: 'ข้อความยาวเกินกำหนด (สูงสุด 10,000 ตัวอักษร)' }, { status: 413 });
     }
 
     const fieldLines = fields

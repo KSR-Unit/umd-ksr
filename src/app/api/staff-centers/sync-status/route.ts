@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireRegistryStaff } from '@/lib/serverAuthGuard';
 
 /**
- * ตรวจสอบสถานะล่าสุดของ GitHub Actions Workflow สำหรับปุ่มซิงค์
+ * ตรวจสอบสถานะล่าสุดของ GitHub Actions Workflow สำหรับปุ่มซิงค์ (เฉพาะเจ้าหน้าที่ทะเบียนศูนย์)
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  if ('response' in auth) return auth.response;
+
   const ghToken = process.env.GITHUB_SYNC_TOKEN;
   const ghRepo = process.env.GITHUB_SYNC_REPO || 'KSR-Unit/umd-ksr';
   if (!ghToken) {

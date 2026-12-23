@@ -350,6 +350,12 @@ async function main() {
           = replace(lower(trim(coalesce(m.center_code, ''))), ' ', '');
     `);
 
+    const enforceReadySqlPath = path.join(process.cwd(), 'supabase/migrations/20261217_enforce_ready_requires_assessment.sql');
+    if (fs.existsSync(enforceReadySqlPath)) {
+      console.log('7. Enforcing 4-rule readiness check (requiring establishment assessment)...');
+      await pool.query(fs.readFileSync(enforceReadySqlPath, 'utf8'));
+    }
+
     const summary = await pool.query(`
       SELECT
         (SELECT count(*) FROM public.mediation_centers) AS centers,

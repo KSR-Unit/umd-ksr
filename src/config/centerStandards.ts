@@ -1,4 +1,4 @@
-import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
+import type { CenterAssessment, CenterCommittee, GradeTierRule, MasterCenter } from '@/types/staffCenters';
 
 export interface ScoreOption {
   score: number;
@@ -34,8 +34,19 @@ export function isCoreExecutiveRole(role?: string | null): boolean {
   return r.includes('ประธาน') || r.includes('รองประธาน') || r.includes('เหรัญญิก') || r.includes('เลขานุการ');
 }
 
+export const PENDING_CENTER_STATUSES = ['รอตรวจตั้ง', 'ขาดคำขอ', 'ไม่พร้อมขึ้น'] as const;
+export const READY_CENTER_STATUSES = ['พร้อมขึ้นทะเบียน', 'พร้อมจัดตั้ง'] as const;
+
+export function isPendingCenterStatus(status?: string | null): boolean {
+  return PENDING_CENTER_STATUSES.includes((status || '').trim() as any);
+}
+
+export function isReadyCenterStatus(status?: string | null): boolean {
+  return READY_CENTER_STATUSES.includes((status || '').trim() as any);
+}
+
 export function isExcludedFromQuota15(role?: string | null, termStatus?: string | null): boolean {
-  if (termStatus === 'expired') return true;
+  if (termStatus === 'expired' || termStatus === 'deleted') return true;
   const r = (role || '').trim();
   return r.includes('หมดวาระ') || r.includes('ที่ปรึกษา');
 }
@@ -50,11 +61,40 @@ export function getRoleBucket(role?: string | null): 'president' | 'vice' | 'tre
   return 'member';
 }
 
-export function checkCenterReadiness(center: MasterCenter, committees: CenterCommittee[]) {
+export function evaluateEstablishmentAssessments(
+  assessments: CenterAssessment[] = [],
+  passThreshold = 50
+): { hasEstScore: boolean; isEstPassed: boolean } {
+  const estList = assessments.filter((a) => a.assessment_type === 'establishment');
+  if (estList.length === 0) return { hasEstScore: false, isEstPassed: false };
+  const isEstPassed = estList.some((a) => {
+    const raw = (a.raw_data || {}) as Record<string, any>;
+    const sc =
+      typeof raw.weighted_total === 'number'
+        ? raw.weighted_total
+        : typeof raw.total_score === 'number'
+          ? raw.total_score
+          : null;
+    if (sc !== null) return sc > passThreshold;
+    if (typeof raw.passed === 'boolean') return raw.passed;
+    const g = `${a.grade_tier || ''} ${a.assessment_result || ''}`;
+    return /(A|B|C|D|ผ่าน)/.test(g);
+  });
+  return { hasEstScore: true, isEstPassed };
+}
+
+export function checkCenterReadiness(
+  center: MasterCenter,
+  committees: CenterCommittee[],
+  maxQuota = 15,
+  assessments: CenterAssessment[] = [],
+  passThreshold = 50
+) {
   const hasAddress = Boolean(center.province?.trim() && center.district?.trim() && center.subdistrict?.trim());
-  const activeMembers = committees.filter((c) => !isExcludedFromQuota15(c.committee_role, c.term_status));
+  const validCommittees = committees.filter((c) => c.term_status !== 'deleted');
+  const activeMembers = validCommittees.filter((c) => !isExcludedFromQuota15(c.committee_role, c.term_status));
   const activeCount = activeMembers.length;
-  const withinQuota = activeCount > 0 && activeCount <= 15;
+  const withinQuota = activeCount > 0 && activeCount <= maxQuota;
 
   const buckets = new Set(activeMembers.map((c) => getRoleBucket(c.committee_role)));
   const missingRoles: string[] = [];
@@ -64,13 +104,19 @@ export function checkCenterReadiness(center: MasterCenter, committees: CenterCom
   if (!buckets.has('secretary')) missingRoles.push('เลขานุการและคณะทำงาน');
   if (!buckets.has('member')) missingRoles.push('คณะทำงาน');
 
+  const isQualificationReady = hasAddress && withinQuota && missingRoles.length === 0;
+  const { hasEstScore, isEstPassed } = evaluateEstablishmentAssessments(assessments, passThreshold);
+
   return {
     hasAddress,
     activeCount,
     withinQuota,
     hasAll5Roles: missingRoles.length === 0,
     missingRoles,
-    isReady: hasAddress && withinQuota && missingRoles.length === 0,
+    hasEstScore,
+    isEstPassed,
+    isQualificationReady,
+    isReady: isQualificationReady && isEstPassed,
   };
 }
 
@@ -80,12 +126,22 @@ const opt3 = (s2: string, s1: string, s0: string): ScoreOption[] => [
   { score: 0, label: s0 },
 ];
 
-export function computeGradeTier(weightedTotal: number): string {
-  if (weightedTotal >= 81) return 'ระดับดีเด่น A';
-  if (weightedTotal >= 71) return 'ระดับดีมาก B';
-  if (weightedTotal >= 61) return 'ระดับดี C';
-  if (weightedTotal > 50) return 'ระดับพอใช้ D';
-  return 'ระดับต้องพัฒนา E';
+export const DEFAULT_GRADE_TIERS: GradeTierRule[] = [
+  { minScore: 81, label: 'ระดับดีเด่น A' },
+  { minScore: 71, label: 'ระดับดีมาก B' },
+  { minScore: 61, label: 'ระดับดี C' },
+  { minScore: 50.01, label: 'ระดับพอใช้ D' },
+  { minScore: 0, label: 'ระดับต้องพัฒนา E' },
+];
+
+export function computeGradeTier(weightedTotal: number, customTiers?: GradeTierRule[]): string {
+  const tiers = customTiers && customTiers.length > 0
+    ? [...customTiers].sort((a, b) => b.minScore - a.minScore)
+    : DEFAULT_GRADE_TIERS;
+  for (const t of tiers) {
+    if (weightedTotal >= t.minScore) return t.label;
+  }
+  return tiers[tiers.length - 1]?.label || 'ระดับต้องพัฒนา E';
 }
 
 /** (1) แบบตรวจมาตรฐานก่อนขึ้นทะเบียนศูนย์ฯ (3 ด้าน 8 ตัวชี้วัด, ค่าน้ำหนักรวม 100) */

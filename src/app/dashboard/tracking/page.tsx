@@ -35,7 +35,13 @@ export default function TrackingPage() {
       const list = await fetchCenterTrackingList(parseInt(month, 10), parseInt(year, 10));
       setCenters(list);
     } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'โหลดข้อมูลติดตามไม่สำเร็จ', 'error');
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err !== null && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+            ? (err as { message: string }).message
+            : 'โหลดข้อมูลติดตามไม่สำเร็จ';
+      toast(msg, 'error');
     } finally {
       setLoading(false);
     }
