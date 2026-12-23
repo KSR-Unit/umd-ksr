@@ -115,7 +115,9 @@ export function MobileBottomNav({
           )}
 
           {sections.map((sec) => {
-            const items = sec.items.filter((i) => !i.adminOrSubadminOnly || canSeeAdmin);
+            const items = sec.items.filter(
+              (i) => (!i.adminOrSubadminOnly || canSeeAdmin) && (!i.adminOnly || profile.role === 'admin')
+            );
             if (items.length === 0) return null;
 
             return (

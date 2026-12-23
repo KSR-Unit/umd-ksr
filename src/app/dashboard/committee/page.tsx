@@ -47,7 +47,7 @@ export default function CenterCommitteePage() {
   const [members, setMembers] = useState<CommitteeMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [creatingLinkId, setCreatingLinkId] = useState<string | null>(null);
-  const [linkModal, setLinkModal] = useState<{ fullName: string; url: string } | null>(null);
+  const [linkModal, setLinkModal] = useState<{ fullName: string; url: string; expiresText?: string } | null>(null);
 
   const loadMembers = useCallback(async () => {
     if (!profile?.unit_code) {
@@ -82,16 +82,24 @@ export default function CenterCommitteePage() {
   const handleCreateLink = async (m: CommitteeMember) => {
     setCreatingLinkId(m.id);
     try {
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch('/api/committee/create-verify-link', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
         body: JSON.stringify({ committeeId: m.id }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'สร้างลิงก์ไม่สำเร็จ');
+      const expiresText = json.expiresAt
+        ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(json.expiresAt))
+        : undefined;
       setLinkModal({
         fullName: `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim(),
         url: `${window.location.origin}${json.path}`,
+        expiresText,
       });
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : 'สร้างลิงก์ไม่สำเร็จ', 'error');
@@ -197,7 +205,7 @@ export default function CenterCommitteePage() {
         {linkModal && (
           <div className="space-y-4">
             <p className="text-xs text-slate-600">
-              คัดลอกลิงก์นี้ส่งให้เจ้าตัวทาง LINE เพื่อกรอกยืนยันเลขบัตรประชาชน 13 หลักและเบอร์มือถือ (ใช้ได้ 1 ครั้ง)
+              คัดลอกลิงก์นี้ส่งให้เจ้าตัวทาง LINE เพื่อรับทราบประกาศ PDPA และกรอกยืนยันเลขบัตรประชาชน 13 หลักกับเบอร์มือถือ (ใช้ได้ 1 ครั้ง{linkModal.expiresText ? ` ถึงวันที่ ${linkModal.expiresText} น.` : ''})
             </p>
             <div className="break-all rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800">
               {linkModal.url}

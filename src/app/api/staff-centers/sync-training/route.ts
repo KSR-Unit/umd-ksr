@@ -1,41 +1,22 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { isTrainingEnv } from '@/utils/env';
 
 /**
- * API สำหรับ Admin สั่งรีเซ็ตและซิงค์ข้อมูลจากฝั่งหลักไปยัง UMD Training ผ่าน GitHub Actions
+ * API สำหรับรีเซ็ตและซิงค์ข้อมูลฝึกอบรม (อนุญาตเฉพาะสภาพแวดล้อม Training เท่านั้น)
  */
 export async function POST(req: Request) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseUrl || !serviceKey) {
-      return NextResponse.json({ error: 'ไม่พบการตั้งค่า Supabase Service Role Key' }, { status: 500 });
+    if (!isTrainingEnv()) {
+      return NextResponse.json(
+        { error: 'ไม่อนุญาตให้สั่งรีเซ็ตข้อมูลในระบบใช้งานจริง (Production)' },
+        { status: 403 }
+      );
     }
 
-    const authHeader = req.headers.get('authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!token) {
-      return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' }, { status: 401 });
-    }
-
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    const { data: userRes, error: uErr } = await admin.auth.getUser(token);
-    if (uErr || !userRes.user) {
-      return NextResponse.json({ error: 'Token ไม่ถูกต้องหรือหมดอายุ' }, { status: 401 });
-    }
-
-    const { data: profile } = await admin
-      .from('app_user_profiles')
-      .select('role')
-      .eq('id', userRes.user.id)
-      .maybeSingle();
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น' }, { status: 403 });
-    }
+    const auth = await requireRegistryStaff(req, { adminOnly: true });
+    if ('response' in auth) return auth.response;
+    const { admin } = auth;
 
     const ghToken = process.env.GITHUB_SYNC_TOKEN;
     const ghRepo = process.env.GITHUB_SYNC_REPO || 'KSR-Unit/umd-ksr';
@@ -46,7 +27,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // เคลียร์ข้อมูลทดลองในฝั่ง Training ก่อนซิงค์ใหม่จากฝั่งหลัก
     await admin.from('mediation_center_assessments').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     await admin.from('mediation_center_committees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     await admin.from('mediation_centers').delete().neq('id', '00000000-0000-0000-0000-000000000000');

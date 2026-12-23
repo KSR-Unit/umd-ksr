@@ -2,6 +2,7 @@ import type { MasterCenter } from '@/types/staffCenters';
 
 interface Props {
   form: Partial<MasterCenter>;
+  disabled?: boolean;
   onChange: (values: Partial<MasterCenter>) => void;
 }
 
@@ -25,14 +26,14 @@ function getCalendarDate({ application_day, application_month, application_year 
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : '';
 }
 
-export function CenterApplicationFields({ form, onChange }: Props) {
+export function CenterApplicationFields({ form, disabled = false, onChange }: Props) {
   const date = getCalendarDate(form);
   const oldDate = [form.application_day, form.application_month, form.application_year].filter(Boolean).join(' ');
   return (
     <label className="block space-y-1 text-sm font-semibold">
       <span>วันที่ในแบบคำขอ</span>
-      <input type="date" min="1000-01-01" max="9999-12-31" value={date}
-        className="block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base"
+      <input type="date" min="1000-01-01" max="9999-12-31" disabled={disabled} value={date}
+        className="block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
         onChange={(event) => {
           const [year, month, day] = event.target.value.split('-');
           onChange({

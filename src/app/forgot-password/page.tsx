@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleSubmit} method="POST" className="space-y-4">
             <div className="space-y-1">
               <label htmlFor="reset-user" className="block text-sm font-semibold text-slate-800">
-                เบอร์มือถือ 10 หลัก, รหัสศูนย์, หรืออีเมล <span className="text-red-600" aria-hidden="true">*</span>
+                เบอร์โทรศัพท์มือถือ 10 หลัก หรืออีเมลที่ผูกไว้ <span className="text-red-600" aria-hidden="true">*</span>
               </label>
               <input
                 id="reset-user"
@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
                 spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="เช่น 0812345678 หรือ U-0003"
+                placeholder="เช่น 0812345678 หรือ example@gmail.com"
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
               />
             </div>

@@ -1,41 +1,13 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireRegistryStaff } from '@/lib/serverAuthGuard';
 
 /**
- * API สำหรับ Admin ซิงค์ข้อมูลทะเบียนศูนย์ คณะทำงาน และผลประเมินจาก Google Sheets
+ * API สำหรับผู้ดูแลระบบและกลุ่มงานสนับสนุนศูนย์ฯ สั่งซิงค์ข้อมูลจาก Google Sheets ผ่าน GitHub Actions
  */
 export async function POST(req: Request) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseUrl || !serviceKey) {
-      return NextResponse.json({ error: 'ไม่พบการตั้งค่า Supabase Service Role Key' }, { status: 500 });
-    }
-
-    const authHeader = req.headers.get('authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!token) {
-      return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' }, { status: 401 });
-    }
-
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    const { data: userRes, error: uErr } = await admin.auth.getUser(token);
-    if (uErr || !userRes.user) {
-      return NextResponse.json({ error: 'Token ไม่ถูกต้องหรือหมดอายุ' }, { status: 401 });
-    }
-
-    const { data: profile } = await admin
-      .from('app_user_profiles')
-      .select('role')
-      .eq('id', userRes.user.id)
-      .maybeSingle();
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น' }, { status: 403 });
-    }
+    const auth = await requireRegistryStaff(req, { adminOnly: true });
+    if ('response' in auth) return auth.response;
 
     const ghToken = process.env.GITHUB_SYNC_TOKEN;
     const ghRepo = process.env.GITHUB_SYNC_REPO || 'KSR-Unit/umd-ksr';

@@ -14,11 +14,23 @@ interface DesktopSidebarProps {
   onSignOut: () => void;
 }
 
-const ROLE_LABELS = {
-  admin: { text: 'ผู้ดูแลระบบ (Admin)', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  subadmin: { text: 'เจ้าหน้าที่จังหวัด (สยจ.)', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  user: { text: 'ศูนย์ไกล่เกลี่ยภาคประชาชน', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-};
+function getRoleBadge(profile: UserProfile) {
+  if (profile.role === 'user') {
+    return { text: 'ศูนย์ไกล่เกลี่ยภาคประชาชน', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+  }
+  if (profile.role === 'subadmin') {
+    return { text: 'เจ้าหน้าที่จังหวัด (สยจ.)', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+  }
+  const isSuper =
+    !profile.central_group ||
+    profile.unit_code === 'ADMIN' ||
+    String(profile.name || '').includes('Super Admin') ||
+    String(profile.name || '').includes('ผู้ดูแลระบบสูงสุด');
+  if (isSuper) {
+    return { text: 'ผู้ดูแลระบบสูงสุด', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+  }
+  return { text: 'เจ้าหน้าที่ส่วนกลาง', cls: 'bg-blue-50 text-blue-800 border-blue-200' };
+}
 
 export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSidebarProps) {
   const pathname = usePathname();
@@ -26,7 +38,7 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
   const canSeeRegistry = canUserManageRegistry(profile);
   const isStaffMode = pathname.startsWith('/staff-centers');
   const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
-  const badge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
+  const badge = getRoleBadge(profile);
 
   return (
     <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex lg:h-full lg:min-h-0">
@@ -74,7 +86,7 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
       <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {sections.map((section) => {
           const visibleItems = section.items.filter(
-            (it) => !it.adminOrSubadminOnly || canSeeAdmin
+            (it) => (!it.adminOrSubadminOnly || canSeeAdmin) && (!it.adminOnly || profile.role === 'admin')
           );
           if (visibleItems.length === 0) return null;
 

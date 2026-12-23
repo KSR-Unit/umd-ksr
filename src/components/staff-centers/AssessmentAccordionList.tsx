@@ -1,18 +1,35 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, ClipboardCheck } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, ClipboardCheck, Lock, Pencil, Trash2 } from 'lucide-react';
 import { ESTABLISHMENT_DOMAINS, ANNUAL_DOMAINS } from '@/config/centerStandards';
 import { LEGACY_35_DOMAINS } from '@/config/legacyAssessmentStandards';
-import type { CenterAssessment } from '@/types/staffCenters';
+import { fetchRegistrySettings, getCurrentThaiFiscalYear, getDefaultRegistrySettings } from '@/services/registrySettingsService';
+import type { CenterAssessment, RegistrySettings } from '@/types/staffCenters';
 
 interface AssessmentAccordionListProps {
   assessments: CenterAssessment[];
+  isSuperAdmin?: boolean;
+  isCenterRegistered?: boolean;
+  onEdit?: (assessment: CenterAssessment) => void;
+  onDelete?: (assessment: CenterAssessment) => Promise<void>;
 }
 
-export function AssessmentAccordionList({ assessments }: AssessmentAccordionListProps) {
+export function AssessmentAccordionList({
+  assessments,
+  isSuperAdmin = false,
+  isCenterRegistered = false,
+  onEdit,
+  onDelete,
+}: AssessmentAccordionListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [openDomains, setOpenDomains] = useState<Record<string, boolean>>({});
+  const [settings, setSettings] = useState<RegistrySettings>(getDefaultRegistrySettings);
+  const currentFy = useMemo(() => getCurrentThaiFiscalYear(), []);
+
+  useEffect(() => {
+    fetchRegistrySettings().then(setSettings).catch(() => {});
+  }, []);
 
   const toggleDomain = (key: string) => {
     setOpenDomains((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -41,12 +58,20 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
         const isEst = a.assessment_type === 'establishment';
         const isOpen = expandedId === a.id;
         const raw = (a.raw_data || {}) as Record<string, any>;
-        const domains = raw.legacy_format === 'old' ? LEGACY_35_DOMAINS : (isEst ? ESTABLISHMENT_DOMAINS : ANNUAL_DOMAINS);
+        const estDoms = settings.establishment_domains.length > 0 ? settings.establishment_domains : ESTABLISHMENT_DOMAINS;
+        const annDoms = settings.annual_domains.length > 0 ? settings.annual_domains : ANNUAL_DOMAINS;
+        const domains = raw.legacy_format === 'old' ? LEGACY_35_DOMAINS : (isEst ? estDoms : annDoms);
         const scores = (raw.scores || {}) as Record<string, number>;
         const totalScore = typeof raw.total_score === 'number' ? raw.total_score : null;
         const notes = typeof raw.notes === 'string' ? raw.notes : '';
         const yearMatch = String(raw.round || raw.assessed_at || '').match(/(25\d{2}|20\d{2})/);
         const displayYear = a.fiscal_year || (yearMatch ? String(Number(yearMatch[1]) < 2400 ? Number(yearMatch[1]) + 543 : yearMatch[1]) : '-');
+
+        const yearNum = /^\d{4}$/.test(displayYear) ? Number(displayYear) : 0;
+        const isLockedHistorical =
+          !isSuperAdmin &&
+          settings.lock_past_assessments &&
+          (isEst ? isCenterRegistered : yearNum === 0 || yearNum < currentFy);
 
         return (
           <div key={a.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-blue-300">
@@ -84,6 +109,43 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
 
             {isOpen && (
               <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4">
+                {(onEdit || onDelete) && (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {isLockedHistorical ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                        <Lock className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                        <span>
+                          {isEst
+                            ? 'ล็อกผลตรวจตั้ง (ศูนย์ขึ้นทะเบียนแล้ว • แก้ไขได้เฉพาะผู้ดูแลระบบสูงสุด)'
+                            : `ล็อกผลประเมินย้อนหลังปี ${displayYear} (แก้ไขได้เฉพาะผู้ดูแลระบบสูงสุด)`}
+                        </span>
+                      </span>
+                    ) : (
+                      <>
+                        {onEdit && raw.legacy_format !== 'old' && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(a)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>แก้ไขคะแนน / ปีงบประมาณ</span>
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            type="button"
+                            onClick={() => onDelete(a)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>ลบรายการนี้</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
                 {Object.keys(scores).length === 0 && (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     ข้อมูลนำเข้าจากระบบเดิม (มีเฉพาะระดับผลประเมิน ยังไม่มีคะแนนรายตัวชี้วัด)
@@ -96,7 +158,13 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
                   const domKey = `${a.id}:${dom.id}`;
                   const isDomOpen = Boolean(openDomains[domKey]);
 
-                  return (
+                  const yearNum = /^\d{4}$/.test(displayYear) ? Number(displayYear) : 0;
+        const isLockedHistorical =
+          !isSuperAdmin &&
+          settings.lock_past_assessments &&
+          (isEst ? isCenterRegistered : yearNum === 0 || yearNum < currentFy);
+
+        return (
                     <div key={dom.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <button
                         type="button"
@@ -115,7 +183,13 @@ export function AssessmentAccordionList({ assessments }: AssessmentAccordionList
                         <div className="divide-y divide-slate-100 border-t border-slate-100 px-3 py-2">
                           {dom.indicators.map((ind) => {
                             const val = scores[ind.code];
-                            return (
+                            const yearNum = /^\d{4}$/.test(displayYear) ? Number(displayYear) : 0;
+        const isLockedHistorical =
+          !isSuperAdmin &&
+          settings.lock_past_assessments &&
+          (isEst ? isCenterRegistered : yearNum === 0 || yearNum < currentFy);
+
+        return (
                               <div key={ind.code} className="flex items-start justify-between gap-3 py-1.5 text-xs">
                                 <span className="text-slate-700">
                                   <span className="font-semibold text-slate-900">{ind.code}</span> {ind.label}

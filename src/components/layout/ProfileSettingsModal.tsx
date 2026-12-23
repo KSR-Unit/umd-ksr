@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { UserCheck, Loader2, UserCircle2, Camera, Pencil, Plus } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { HybridFileField } from '@/components/ui/HybridFileField';
@@ -33,21 +34,27 @@ export function ProfileSettingsModal({ open, onClose, profile, onSaved }: Profil
     setShowPhotoUpload(false);
     setEditingPhone(false);
     setEditingEmail(false);
-    fetch(`/api/committee/my-profile?userId=${encodeURIComponent(profile.id)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.found) {
-          setFullName(d.fullName || profile.name || '-');
-          setRoleLabel(d.role || 'คณะทำงาน');
-          setMaskedId(d.maskedCitizenId || 'ยังไม่ระบุ');
-          setPhone(d.phone || profile.phone || '');
-          setEmail(d.email || '');
-          setAddress(d.address || '-');
-        } else if (d.email !== undefined) {
-          setEmail(d.email || '');
-        }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session?.access_token) return;
+      fetch('/api/committee/my-profile', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!d) return;
+          if (d.found) {
+            setFullName(d.fullName || profile.name || '-');
+            setRoleLabel(d.role || 'คณะทำงาน');
+            setMaskedId(d.maskedCitizenId || 'ยังไม่ระบุ');
+            setPhone(d.phone || profile.phone || '');
+            setEmail(d.email || '');
+            setAddress(d.address || '-');
+          } else if (d.email !== undefined) {
+            setEmail(d.email || '');
+          }
+        })
+        .catch(() => {});
+    });
   }, [profile, open]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -74,9 +81,13 @@ export function ProfileSettingsModal({ open, onClose, profile, onSaved }: Profil
 
     setSaving(true);
     try {
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch('/api/committee/my-profile', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
         body: JSON.stringify(payload),
       });
       const json = await res.json();

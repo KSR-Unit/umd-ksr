@@ -13,6 +13,7 @@ import {
   Building2,
   UserCheck,
   FileCheck2,
+  SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,6 +22,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   adminOrSubadminOnly?: boolean;
+  adminOnly?: boolean;
   description?: string;
 }
 
@@ -150,6 +152,13 @@ export const STAFF_NAV_SECTIONS: NavSection[] = [
         icon: FileCheck2,
         adminOrSubadminOnly: true,
         description: 'บันทึกผลตรวจประเมินเพื่อตั้งศูนย์ และผลประเมินมาตรฐานประจำปี',
+      },
+      {
+        label: 'ตั้งค่าเกณฑ์และตัวเลือกทะเบียน',
+        href: '/staff-centers/settings',
+        icon: SlidersHorizontal,
+        adminOrSubadminOnly: true,
+        description: 'ปรับตัวเลือกสถานที่ โควตา เกณฑ์ประเมิน และตรวจสอบการเชื่อมระบบ All KSR',
       },
     ],
   },

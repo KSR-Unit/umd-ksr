@@ -24,6 +24,21 @@ export function canUserManageRegistry(profile: UserProfile | null | undefined): 
   return false;
 }
 
+export function isSuperAdminProfile(profile: UserProfile | null | undefined): boolean {
+  if (!profile || profile.role !== 'admin') return false;
+  const email = (profile.email || '').trim().toLowerCase();
+  const unit = (profile.unit_code || '').trim().toUpperCase();
+  const name = profile.name || '';
+  return (
+    !profile.central_group ||
+    unit === 'ADMIN' ||
+    email === 'rlpd888rlpd@gmail.com' ||
+    email === 'admin@rlpd.go.th' ||
+    name.includes('Super Admin') ||
+    name.includes('ผู้ดูแลระบบสูงสุด')
+  );
+}
+
 export interface DashboardSummary {
   counts: {
     meetings: number;

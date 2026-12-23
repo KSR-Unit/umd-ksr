@@ -3,7 +3,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { isPendingCenterStatus, isReadyCenterStatus } from '@/config/centerStandards';
+import { deriveOwnerRefCode } from '@/utils/registrarDocFormatters';
 import type { MasterCenter } from '@/types/staffCenters';
+import type { VenueCategory } from '@/config/venueOptions';
+import { fetchRegistrySettings } from '@/services/registrySettingsService';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { CenterApplicationFields } from './CenterApplicationFields';
 import { CenterCodeFields, getCenterCode } from './CenterCodeFields';
@@ -17,6 +21,7 @@ interface CenterFormModalProps {
   editing: MasterCenter | null;
   defaultProvince?: string;
   userId: string;
+  isSuperAdmin?: boolean;
   onSave: (payload: Partial<MasterCenter>, id?: string) => Promise<void>;
 }
 
@@ -39,6 +44,7 @@ export function CenterFormModal({
   editing,
   defaultProvince,
   userId,
+  isSuperAdmin = false,
   onSave,
 }: CenterFormModalProps) {
   const [form, setForm] = useState<Partial<MasterCenter>>({});
@@ -46,15 +52,29 @@ export function CenterFormModal({
   const [existingCenters, setExistingCenters] = useState<ExistingCenterRef[]>([]);
   const [provinceAbbr, setProvinceAbbr] = useState('');
   const [loadedProvince, setLoadedProvince] = useState('');
+  const [venueCategories, setVenueCategories] = useState<VenueCategory[]>([]);
   const [saving, setSaving] = useState(false);
   const [sequenceEdit, setSequenceEdit] = useState({ prefix: '', value: '' });
+  const [unlockRegistry, setUnlockRegistry] = useState(false);
+  const [unlockCenterCode, setUnlockCenterCode] = useState(false);
   const [error, setError] = useState('');
   const updateFields = (values: Partial<MasterCenter>) => setForm((previous) => ({ ...previous, ...values }));
 
+  const isRegistered = Boolean(
+    editing &&
+    !editing.termination_order_no?.trim() &&
+    editing.status !== 'ยุติ' &&
+    !isPendingCenterStatus(editing.status) &&
+    !isReadyCenterStatus(editing.status)
+  );
+
   useEffect(() => {
     if (!open) return;
+    fetchRegistrySettings().then((s) => setVenueCategories(s.venue_categories)).catch(() => {});
     setError('');
     setSequenceEdit({ prefix: '', value: '' });
+    setUnlockRegistry(false);
+    setUnlockCenterCode(false);
     if (editing) {
       setForm({ ...editing });
     } else {
@@ -147,11 +167,22 @@ export function CenterFormModal({
     }
     setSaving(true);
     try {
-      const payload = editing ? form : {
-        ...form, name: 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน',
-        center_code: codePrefix + sequence, status: 'รอตรวจตั้ง',
-        area_code: areaCode, province_abbr: provinceAbbr, center_seq: sequence,
-      };
+      const nextCode = editing ? form.center_code : codePrefix + sequence;
+      const payload = editing
+        ? {
+            ...form,
+            owner_ref_code: deriveOwnerRefCode(nextCode),
+          }
+        : {
+            ...form,
+            name: (form.name || '').trim() || (form.village_or_building || '').trim() || 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน',
+            center_code: nextCode,
+            owner_ref_code: deriveOwnerRefCode(nextCode),
+            status: 'รอตรวจตั้ง',
+            area_code: areaCode,
+            province_abbr: provinceAbbr,
+            center_seq: sequence,
+          };
       await onSave(payload, editing?.id);
       onClose();
     } catch {
@@ -171,17 +202,29 @@ export function CenterFormModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {open && <CenterCoordinatesFields form={form} onChange={updateFields}>
-          <CenterApplicationFields form={form} onChange={updateFields} />
+          <CenterApplicationFields form={form} disabled={isRegistered && !unlockRegistry} onChange={updateFields} />
         </CenterCoordinatesFields>}
 
-        <CenterLocationFields form={form} editing={Boolean(editing)} districts={districts} subdistricts={subdistricts}
-          postcodes={postcodes} onChange={updateFields}
+        <CenterLocationFields form={form} editing={Boolean(editing)} lockArea={isRegistered && !unlockRegistry} districts={districts} subdistricts={subdistricts}
+          postcodes={postcodes} venueCategories={venueCategories} onChange={updateFields}
           centerCode={editing ? undefined : (
             <CenterCodeFields prefix={codePrefix} sequence={sequence}
               onChange={(value) => setSequenceEdit({ prefix: codePrefix, value })} />
           )} />
 
-        {editing && <CenterRegistryFields form={form} userId={userId} onChange={updateFields} />}
+        {editing && (
+          <CenterRegistryFields
+            form={form}
+            userId={userId}
+            isRegistered={isRegistered}
+            isSuperAdmin={isSuperAdmin}
+            unlockRegistry={unlockRegistry}
+            onToggleUnlockRegistry={() => setUnlockRegistry((v) => !v)}
+            unlockCenterCode={unlockCenterCode}
+            onToggleUnlockCenterCode={() => setUnlockCenterCode((v) => !v)}
+            onChange={updateFields}
+          />
+        )}
 
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">

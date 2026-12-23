@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
 
 interface ReporterInfo {
@@ -34,21 +35,26 @@ export function useAutoReporter(profile?: UserProfile | null): ReporterInfo {
       setInfo(reporterCache.get(profile.id)!);
       return;
     }
-    fetch(`/api/committee/my-profile?userId=${encodeURIComponent(profile.id)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.found && d.fullName && /^0[0-9]{9}$/.test(String(d.phone || '').replace(/\D/g, ''))) {
-          const next: ReporterInfo = {
-            name: d.fullName,
-            phone: String(d.phone).replace(/\D/g, ''),
-            role: d.role || 'คณะทำงาน',
-            ready: true,
-          };
-          reporterCache.set(profile.id, next);
-          setInfo(next);
-        }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session?.access_token) return;
+      fetch('/api/committee/my-profile', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.found && d.fullName && /^0[0-9]{9}$/.test(String(d.phone || '').replace(/\D/g, ''))) {
+            const next: ReporterInfo = {
+              name: d.fullName,
+              phone: String(d.phone).replace(/\D/g, ''),
+              role: d.role || 'คณะทำงาน',
+              ready: true,
+            };
+            reporterCache.set(profile.id, next);
+            setInfo(next);
+          }
+        })
+        .catch(() => {});
+    });
   }, [profile?.id, profile?.role]);
 
   return info;

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Sparkles, Mic, MicOff, ChevronDown, Loader2 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { useSpeechDictation } from '@/hooks/useSpeechDictation';
 import { useFeedback } from './ToastProvider';
 
@@ -38,9 +39,13 @@ export function SmartAiFillBox({
     }
     setParsing(true);
     try {
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch('/api/ai/parse-report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
         body: JSON.stringify({ story: text, fields }),
       });
       const json = await res.json();

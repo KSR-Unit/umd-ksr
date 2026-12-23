@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import type { ReportModuleConfig, UserProfile } from '@/types/domain';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { CenterOwnerSelect } from '@/components/ui/CenterOwnerSelect';
@@ -73,9 +74,13 @@ export function ReportRecordModal({
   const handleCertOcr = async (base64: string, mimeType: string) => {
     setScanningCert(true);
     try {
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch('/api/ai/ocr-certificate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
         body: JSON.stringify({ fileBase64: base64, mimeType }),
       });
       const json = await res.json();

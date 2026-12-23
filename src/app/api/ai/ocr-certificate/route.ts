@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
+import { requireAuthenticatedUser } from '@/lib/serverAuthGuard';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+const MAX_BASE64_LENGTH = 7 * 1024 * 1024; // รองรับไฟล์ขนาดสูงสุดประมาณ 5 MB
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuthenticatedUser(request);
+    if ('response' in auth) return auth.response;
+
     if (!GEMINI_API_KEY) {
       return NextResponse.json({ error: 'ยังไม่ได้ตั้งค่าคีย์ AI บนเซิร์ฟเวอร์' }, { status: 500 });
     }
@@ -16,6 +21,10 @@ export async function POST(request: Request) {
 
     if (!fileBase64) {
       return NextResponse.json({ error: 'กรุณาแนบไฟล์ภาพหรือ PDF ของใบเกียรติบัตร' }, { status: 400 });
+    }
+
+    if (fileBase64.length > MAX_BASE64_LENGTH) {
+      return NextResponse.json({ error: 'ไฟล์มีขนาดใหญ่เกิน 5 MB กรุณาย่อขนาดก่อนสแกน' }, { status: 413 });
     }
 
     const safeMime =
