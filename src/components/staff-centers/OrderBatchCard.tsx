@@ -99,7 +99,7 @@ export function OrderBatchCard({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-        {batch.batch_type === 'establishment' ? (
+        {batch.batch_type === 'establishment' && (
           <>
             <button
               type="button"
@@ -118,7 +118,8 @@ export function OrderBatchCard({
               <Printer className="h-3.5 w-3.5" /><span>พิมพ์คำสั่ง + บัญชีแนบท้าย</span>
             </button>
           </>
-        ) : (
+        )}
+        {batch.batch_type === 'amendment' && (
           <button
             type="button"
             disabled={count === 0}
@@ -143,10 +144,20 @@ export function OrderBatchCard({
           type="button"
           disabled={busy || count === 0}
           onClick={() => onOpenSignModal(batch)}
-          className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
+          className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-50 ${
+            batch.batch_type === 'termination' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+          }`}
         >
           <FileCheck2 className="h-3.5 w-3.5" />
-          <span>{batch.batch_type === 'establishment' ? 'กรอกเลขประกาศ & คำสั่งปิดชุดนี้' : 'กรอกเลขคำสั่งแก้ไขปิดชุดนี้'}</span>
+          <span>
+            {batch.batch_type === 'establishment'
+              ? 'กรอกเลขประกาศ & คำสั่งปิดชุดนี้'
+              : batch.batch_type === 'amendment'
+                ? 'กรอกเลขคำสั่งแก้ไขปิดชุดนี้'
+                : batch.batch_type === 'extension'
+                  ? 'กรอกเลขคำสั่งต่อวาระปิดชุดนี้'
+                  : 'กรอกเลขคำสั่งยุติปิดชุดนี้'}
+          </span>
         </button>
       </div>
     </div>

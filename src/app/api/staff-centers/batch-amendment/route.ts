@@ -205,13 +205,21 @@ export async function POST(req: NextRequest) {
             last_name: nm.last_name.trim(),
             committee_role: nm.committee_role,
             phone: nm.phone?.trim() || null,
-            province: c.province,
-            district: c.district,
-            subdistrict: c.subdistrict,
+            email: nm.email?.trim() || null,
+            social_position: nm.social_position?.trim() || null,
+            address_no: nm.address_no?.trim() || null,
+            moo: nm.moo?.trim() || null,
+            village_or_building: nm.village_or_building?.trim() || null,
+            road_soi: nm.road_soi?.trim() || null,
+            province: nm.province?.trim() || c.province,
+            district: nm.district?.trim() || c.district,
+            subdistrict: nm.subdistrict?.trim() || c.subdistrict,
+            postcode: nm.postcode?.trim() || null,
             is_trained_mediator: Boolean(nm.is_trained_mediator),
             is_trained_center_committee: Boolean(nm.is_trained_mediator),
             certificate_no: nm.certificate_no?.trim() || null,
             training_batch: nm.training_batch?.trim() || null,
+            training_organizer: nm.training_organizer?.trim() || null,
             is_competent: true,
             has_no_imprisonment: true,
             is_verified: true,
@@ -225,6 +233,21 @@ export async function POST(req: NextRequest) {
           const { error: insErr } = await admin.from('mediation_center_committees').insert(inserts);
           if (insErr) throw insErr;
           centerChangedCount += inserts.length;
+        }
+
+        // รองรับคิวแก้ไขที่นำเข้าจากเลขติดลบ (คอลัมน์ AJ) ใน Google Sheets เดิม ซึ่งแก้ชื่อบนชีทไว้แล้ว
+        if (centerChangedCount === 0) {
+          const { data: legacyStamped } = await admin
+            .from('mediation_center_committees')
+            .update({
+              amendment_order_no: orderNo,
+              amendment_order_year: orderYear,
+              updated_at: nowIso,
+            })
+            .eq('center_id', c.id)
+            .like('amendment_order_no', '-%')
+            .select('id');
+          centerChangedCount += (legacyStamped || []).length;
         }
 
         totalAffectedMembers += centerChangedCount;

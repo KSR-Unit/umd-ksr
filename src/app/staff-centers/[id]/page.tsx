@@ -2,7 +2,7 @@
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Pencil, Plus, MapPin, Phone, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, MapPin, Phone, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { isSuperAdminProfile } from '@/types/domain';
@@ -28,6 +28,7 @@ import { TerminateCenterModal } from '@/components/staff-centers/TerminateCenter
 import { CenterCommitteesTab } from '@/components/staff-centers/CenterCommitteesTab';
 import { CenterOrdersHistoryCard } from '@/components/staff-centers/CenterOrdersHistoryCard';
 import { RegistrationStepperBanner } from '@/components/staff-centers/RegistrationStepperBanner';
+import { PostRegOrderActionBar } from '@/components/staff-centers/PostRegOrderActionBar';
 import { AssessmentFormModal } from '@/components/staff-centers/AssessmentFormModal';
 import { AssessmentAccordionList } from '@/components/staff-centers/AssessmentAccordionList';
 import { CenterAccountCard } from '@/components/staff-centers/CenterAccountCard';
@@ -70,6 +71,10 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
     if (t && ['info', 'committees', 'assessments', 'account', 'history'].includes(t)) {
       setTab(t);
     }
+    const act = sp.get('action');
+    if (act === 'amend') setAmendModalOpen(true);
+    else if (act === 'extend') setExtendModalOpen(true);
+    else if (act === 'terminate') setTerminateModalOpen(true);
   }, []);
 
   const loadDetail = useCallback(async () => {
@@ -104,8 +109,11 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
   if (!profile) return null;
   if (loading || !center) return <RlpdLoadingIndicator message="กำลังเปิดแฟ้มข้อมูลศูนย์ไกล่เกลี่ย..." />;
 
-  const terminated = Boolean(center.termination_order_no?.trim()) || center.status === 'ยุติ';
+  const terminated =
+    (Boolean(center.termination_order_no?.trim()) && !String(center.termination_order_no).trim().startsWith('-')) ||
+    center.status === 'ยุติ';
   const isRegistered = !terminated && !isPendingCenterStatus(center.status) && !isReadyCenterStatus(center.status);
+  const canEditCenterInfo = (!isRegistered && !terminated) || isSuperAdminProfile(profile);
   const readiness = checkCenterReadiness(center, committees, settings.committee_quota, assessments, settings.pass_threshold);
   const activeComms = committees.filter((c) => c.term_status !== 'deleted' && c.term_status !== 'expired');
   const step1Verified = Boolean(center.committee_verified_at) || (activeComms.length > 0 && activeComms.every((c) => Boolean(c.is_verified)));
@@ -144,6 +152,29 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
     await loadDetail();
   };
 
+  const handleCancelStagedQueue = async (kind: 'extension' | 'termination') => {
+    const label = kind === 'extension' ? 'ต่อวาระคณะทำงาน' : 'ยุบ / ยกเลิกศูนย์';
+    const ok = await confirm({
+      title: `นำศูนย์ออกจากคิวรอคำสั่ง${label}`,
+      message: `ต้องการนำ ${center.name} (${center.center_code}) ออกจากคิวรอคำสั่ง${label}ใช่หรือไม่?`,
+      confirmLabel: 'นำออกจากคิว',
+    });
+    if (!ok) return;
+    const { data: sess } = await supabase.auth.getSession();
+    const endpoint = kind === 'extension' ? '/api/staff-centers/batch-extension' : '/api/staff-centers/batch-termination';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sess.session?.access_token || ''}` },
+      body: JSON.stringify({ action: 'unstage', centerId: center.id }),
+    });
+    if (!res.ok) {
+      toast('นำออกจากคิวไม่สำเร็จ', 'error');
+      return;
+    }
+    toast(`นำศูนย์ออกจากคิวรอคำสั่ง${label}เรียบร้อยแล้ว`);
+    await loadDetail();
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -159,14 +190,27 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             {center.has_pending_amendment && !terminated && (
               <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-900">รอคำสั่งแก้ไขคณะทำงาน</span>
             )}
+            {center.has_pending_extension && !terminated && (
+              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-900">รอคำสั่งต่อวาระ</span>
+            )}
+            {center.has_pending_termination && !terminated && (
+              <span className="rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-900">รอคำสั่งยุบเลิก</span>
+            )}
           </div>
           <p className="text-sm text-slate-600">{center.center_code} • {deriveOwnerRefCode(center.center_code, center.owner_ref_code)} • {formatProvinceLabel(center.province)}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setEditCenterOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">
-            <Pencil className="h-4 w-4 text-blue-600" aria-hidden="true" /><span>แก้ไขข้อมูลศูนย์</span>
-          </button>
+          {canEditCenterInfo ? (
+            <button type="button" onClick={() => setEditCenterOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">
+              <Pencil className="h-4 w-4 text-blue-600" aria-hidden="true" /><span>แก้ไขข้อมูลศูนย์</span>
+            </button>
+          ) : (
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-600">
+              <Lock className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>ล็อกข้อมูลศูนย์ (แก้ได้เฉพาะผู้ดูแลระบบสูงสุด)</span>
+            </span>
+          )}
           {!terminated && isRegistered ? (
             <button type="button" onClick={() => setTerminateModalOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100">
               <ShieldOff className="h-4 w-4" aria-hidden="true" /><span>ยุบ / ยกเลิกศูนย์</span>
@@ -240,6 +284,18 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             <div className="rounded-xl bg-white/80 px-3 py-2"><strong>3. องค์ประกอบ 5 ตำแหน่ง:</strong> <span className={readiness.hasAll5Roles ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>{readiness.hasAll5Roles ? 'ครบทั้ง 5 ตำแหน่ง' : `ยังขาด ${readiness.missingRoles.join(', ')}`}</span></div>
           </div>
         </div>
+      )}
+
+      {!terminated && isRegistered && (
+        <PostRegOrderActionBar
+          center={center}
+          onOpenAmend={() => setAmendModalOpen(true)}
+          onOpenExtend={() => setExtendModalOpen(true)}
+          onOpenTerminate={() => setTerminateModalOpen(true)}
+          onCancelAmend={handleCancelStagedAmendment}
+          onCancelExtend={() => handleCancelStagedQueue('extension')}
+          onCancelTerminate={() => handleCancelStagedQueue('termination')}
+        />
       )}
 
       <div role="tablist" aria-label="หมวดแฟ้มข้อมูลศูนย์" className="tablist-scroller border-b border-slate-200">
@@ -370,7 +426,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
       <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} activeQuotaCount={readiness.activeCount} maxQuota={settings.committee_quota} isAdmin={profile.role === 'admin'} isSuperAdmin={isSuperAdminProfile(profile)} isCenterRegistered={isRegistered} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onVerify={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ is_verified: true, updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ยืนยันผ่านการตรวจสอบคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onDelete={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ term_status: 'deleted', updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ลบรายชื่อคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} />
       <CommitteeCsvImportModal open={csvImportOpen} onClose={() => setCsvImportOpen(false)} center={center} activeQuotaCount={readiness.activeCount} maxQuota={settings.committee_quota} onImported={refreshWithAutoStatus} />
       <CommitteeAmendmentModal open={amendModalOpen} onClose={() => setAmendModalOpen(false)} center={center} committees={committees} maxQuota={settings.committee_quota} userId={profile.id} onSaved={refreshWithAutoStatus} />
-      <CommitteeExtensionModal open={extendModalOpen} onClose={() => setExtendModalOpen(false)} center={center} committees={committees} userId={profile.id} onSaved={refreshWithAutoStatus} />
+      <CommitteeExtensionModal open={extendModalOpen} onClose={() => setExtendModalOpen(false)} center={center} committees={committees} maxQuota={settings.committee_quota} userId={profile.id} onSaved={refreshWithAutoStatus} />
       <TerminateCenterModal open={terminateModalOpen} onClose={() => setTerminateModalOpen(false)} center={center} userId={profile.id} onTerminated={loadDetail} />
       <AssessmentFormModal
         open={assModalOpen}

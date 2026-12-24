@@ -18,6 +18,8 @@ export interface UserProfile {
   trainingViewMode?: TrainingViewMode;
   trainingMemberRole?: string;
   trainingReporterName?: string;
+  pdpa_accepted_at?: string | null;
+  pdpa_accepted_version?: string | null;
 }
 
 export function canUserManageRegistry(profile: UserProfile | null | undefined): boolean {

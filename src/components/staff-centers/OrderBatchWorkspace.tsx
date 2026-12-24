@@ -4,16 +4,26 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CheckSquare, ChevronRight, FolderPlus, MapPin, Phone, Plus, ShoppingBasket } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { MasterCenter, OrderBatchRecord } from '@/types/staffCenters';
+import type { MasterCenter, OrderBatchRecord, OrderBatchType } from '@/types/staffCenters';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { OrderBatchCard } from './OrderBatchCard';
 import { BatchRegisterModal } from './BatchRegisterModal';
 import { BatchAmendmentOrderModal } from './BatchAmendmentOrderModal';
+import { BatchExtensionOrderModal } from './BatchExtensionOrderModal';
+import { BatchTerminationOrderModal } from './BatchTerminationOrderModal';
+import { AddCenterToQueueModal } from './AddCenterToQueueModal';
+
+const DEFAULT_PREFIX_MAP: Record<OrderBatchType, string> = {
+  establishment: 'ชุดเสนอขึ้นทะเบียนศูนย์',
+  amendment: 'ชุดคำสั่งแก้ไขคณะทำงาน',
+  extension: 'ชุดคำสั่งต่อวาระคณะทำงาน',
+  termination: 'ชุดคำสั่งยุบ/ยกเลิกศูนย์',
+};
 
 interface Props {
-  batchType: 'establishment' | 'amendment';
+  batchType: OrderBatchType;
   province: string;
   searchTerm: string;
   isAdmin: boolean;
@@ -34,6 +44,7 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
   const [newTitle, setNewTitle] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [signingBatch, setSigningBatch] = useState<OrderBatchRecord | null>(null);
+  const [addToQueueOpen, setAddToQueueOpen] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -96,7 +107,7 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
 
   const handleCreateBatch = async (e: React.FormEvent, attachSelected = false) => {
     e.preventDefault();
-    const defaultPrefix = batchType === 'establishment' ? 'ชุดเสนอขึ้นทะเบียนศูนย์' : 'ชุดคำสั่งแก้ไขคณะทำงาน';
+    const defaultPrefix = DEFAULT_PREFIX_MAP[batchType];
     const title = newTitle.trim() || `${defaultPrefix} #${batches.length + 1}`;
     const ok = await postBatchAction({
       action: 'create',
@@ -115,7 +126,7 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
 
   const handleCreateFromSelected = async () => {
     if (selectedIds.length === 0) return;
-    const defaultPrefix = batchType === 'establishment' ? 'ชุดเสนอขึ้นทะเบียนศูนย์' : 'ชุดคำสั่งแก้ไขคณะทำงาน';
+    const defaultPrefix = DEFAULT_PREFIX_MAP[batchType];
     const title = `${defaultPrefix} #${batches.length + 1}`;
     const ok = await postBatchAction({ action: 'create', batchType, title, centerIds: selectedIds });
     if (ok) toast(`จัด "${title}" จำนวน ${selectedIds.length.toLocaleString('th-TH')} ศูนย์เรียบร้อยแล้ว`);
@@ -168,7 +179,7 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
         {creating && (
           <form onSubmit={(e) => handleCreateBatch(e, false)} className="grid grid-cols-1 gap-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3.5 sm:grid-cols-3">
             <input
-              placeholder={`ชื่อชุด เช่น ${batchType === 'establishment' ? 'ชุดเสนอขึ้นทะเบียน' : 'ชุดคำสั่งแก้ไข'} #${batches.length + 1}`}
+              placeholder={`ชื่อชุด เช่น ${DEFAULT_PREFIX_MAP[batchType]} #${batches.length + 1}`}
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-base"
@@ -219,6 +230,16 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
             <span className="text-sm font-bold text-slate-900">
               ศูนย์ที่ยังไม่จัดชุด ({visibleUnassigned.length.toLocaleString('th-TH')} ศูนย์)
             </span>
+            {batchType !== 'establishment' && (
+              <button
+                type="button"
+                onClick={() => setAddToQueueOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-blue-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>เพิ่มศูนย์ที่ขึ้นทะเบียนแล้วเข้าคิวนี้</span>
+              </button>
+            )}
             {visibleUnassigned.length > 0 && (
               <button type="button" onClick={toggleVisibleAll} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100">
                 <CheckSquare className="h-3.5 w-3.5" /><span>สลับเลือกทั้งหมด</span>
@@ -263,8 +284,27 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
                       <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
                       <h3 className="text-base font-bold text-slate-900">{formatThaiArea(c.subdistrict, c.district, c.province)}</h3>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600"><MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="truncate">{c.name}</span></p>
-                      {batchType === 'amendment' && stagedCount > 0 && (
-                        <p className="mt-1 text-[11px] font-semibold text-amber-800">รอคำสั่งแก้ไข {stagedCount.toLocaleString('th-TH')} รายการ</p>
+                      {batchType === 'amendment' && (
+                        <p className="mt-1 text-[11px] font-semibold text-amber-800">
+                          {stagedCount > 0
+                            ? `รอคำสั่งแก้ไข ${stagedCount.toLocaleString('th-TH')} รายการ`
+                            : c.pending_amendment_data?.reason || 'รอออกคำสั่งแก้ไขคณะทำงาน'}
+                        </p>
+                      )}
+                      {batchType === 'extension' && (() => {
+                        const ext = c.pending_extension_data;
+                        const activeExt = (ext?.changes || []).filter((x) => x.term_status === 'active').length;
+                        const newExt = ext?.new_members?.length || 0;
+                        const label =
+                          activeExt > 0 || newExt > 0
+                            ? `ต่อวาระ ${activeExt.toLocaleString('th-TH')} คน${newExt > 0 ? ` • แต่งตั้งใหม่ ${newExt.toLocaleString('th-TH')} คน` : ''}`
+                            : ext?.reason || 'รอออกคำสั่งต่อวาระคณะทำงาน';
+                        return <p className="mt-1 text-[11px] font-semibold text-emerald-800">{label}</p>;
+                      })()}
+                      {batchType === 'termination' && (
+                        <p className="mt-1 text-[11px] font-semibold text-rose-800">
+                          {c.pending_termination_data?.reason || 'รอออกคำสั่งยุบ / ยกเลิกศูนย์'}
+                        </p>
                       )}
                     </div>
                   </label>
@@ -291,7 +331,7 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
           presetCenters={signingBatch?.centers}
           onSaved={() => { loadWorkspace(); onChanged(); }}
         />
-      ) : (
+      ) : batchType === 'amendment' ? (
         <BatchAmendmentOrderModal
           open={Boolean(signingBatch)}
           onClose={() => setSigningBatch(null)}
@@ -302,6 +342,35 @@ export function OrderBatchWorkspace({ batchType, province, searchTerm, isAdmin, 
           batchTitle={signingBatch?.title}
           presetCenters={signingBatch?.centers}
           onSaved={() => { loadWorkspace(); onChanged(); }}
+        />
+      ) : batchType === 'extension' ? (
+        <BatchExtensionOrderModal
+          open={Boolean(signingBatch)}
+          onClose={() => setSigningBatch(null)}
+          userId={userId}
+          batchId={signingBatch?.id}
+          batchTitle={signingBatch?.title}
+          presetCenters={signingBatch?.centers}
+          onSaved={() => { loadWorkspace(); onChanged(); }}
+        />
+      ) : (
+        <BatchTerminationOrderModal
+          open={Boolean(signingBatch)}
+          onClose={() => setSigningBatch(null)}
+          userId={userId}
+          batchId={signingBatch?.id}
+          batchTitle={signingBatch?.title}
+          presetCenters={signingBatch?.centers}
+          onSaved={() => { loadWorkspace(); onChanged(); }}
+        />
+      )}
+      {batchType !== 'establishment' && (
+        <AddCenterToQueueModal
+          open={addToQueueOpen}
+          onClose={() => setAddToQueueOpen(false)}
+          queueType={batchType}
+          province={province}
+          onAdded={() => { loadWorkspace(); onChanged(); }}
         />
       )}
     </div>

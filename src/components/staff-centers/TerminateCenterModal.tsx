@@ -84,6 +84,35 @@ export function TerminateCenterModal({ open, onClose, center, userId, onTerminat
     }
   };
 
+  const handleStageToQueue = async () => {
+    setErrorMsg('');
+    const finalReason = reasonPreset === 'อื่นๆ' ? customReason.trim() : [reasonPreset, customReason.trim()].filter(Boolean).join(' — ');
+    setSaving(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const res = await fetch('/api/staff-centers/batch-termination', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sess.session?.access_token || ''}` },
+        body: JSON.stringify({
+          action: 'stage',
+          centerId: center.id,
+          reason: finalReason,
+          disableAccounts,
+          expireCommittees,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) { setErrorMsg(json.error || 'ส่งเข้าคิวรอคำสั่งยุติไม่สำเร็จ'); return; }
+      toast(json.summary || 'ส่งศูนย์เข้าคิวรอคำสั่งยุติเป็นชุดแล้ว');
+      await onTerminated();
+      onClose();
+    } catch {
+      setErrorMsg('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <ModalDialog
       open={open}
@@ -150,8 +179,11 @@ export function TerminateCenterModal({ open, onClose, center, userId, onTerminat
           </label>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">ยกเลิก</button>
+          <button type="button" disabled={saving} onClick={handleStageToQueue} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+            <span>ส่งเข้าคิวยุติเป็นชุด (ยังไม่มีเลขคำสั่ง)</span>
+          </button>
           <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldOff className="h-4 w-4" />}
             <span>ยืนยันยุติ / ยกเลิกศูนย์</span>

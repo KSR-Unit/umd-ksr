@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canAccessProvince, requireRegistryStaff } from '@/lib/serverAuthGuard';
 
+import type { OrderBatchType } from '@/types/staffCenters';
+
 const READY_CENTER_COLS =
-  'id, center_code, name, owner_ref_code, venue_type, organization_type, address_no, moo, village_or_building, road_soi, province, district, subdistrict, postcode, phone, status, draft_registration_batch_id, draft_amendment_batch_id, has_pending_amendment, pending_amendment_data, termination_order_no';
+  'id, center_code, name, owner_ref_code, venue_type, organization_type, address_no, moo, village_or_building, road_soi, province, district, subdistrict, postcode, phone, status, draft_registration_batch_id, draft_amendment_batch_id, draft_extension_batch_id, draft_termination_batch_id, has_pending_amendment, pending_amendment_data, has_pending_extension, pending_extension_data, has_pending_termination, pending_termination_data, termination_order_no';
+
+const VALID_TYPES = new Set<OrderBatchType>(['establishment', 'amendment', 'extension', 'termination']);
+
+const BATCH_FK_MAP: Record<OrderBatchType, string> = {
+  establishment: 'draft_registration_batch_id',
+  amendment: 'draft_amendment_batch_id',
+  extension: 'draft_extension_batch_id',
+  termination: 'draft_termination_batch_id',
+};
+
+function parseBatchType(raw: string | null | undefined): OrderBatchType {
+  if (raw && VALID_TYPES.has(raw as OrderBatchType)) return raw as OrderBatchType;
+  return 'establishment';
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,7 +27,7 @@ export async function GET(req: NextRequest) {
     const { admin, profile } = auth;
 
     const sp = req.nextUrl.searchParams;
-    const batchType = sp.get('type') === 'amendment' ? 'amendment' : 'establishment';
+    const batchType = parseBatchType(sp.get('type'));
     const rawProvince = (sp.get('province') || '').trim();
     const effectiveProvince = profile.role === 'subadmin' ? profile.province || '' : rawProvince;
 
@@ -31,9 +47,19 @@ export async function GET(req: NextRequest) {
         .eq('is_score_passed', true)
         .not('committee_verified_at', 'is', null)
         .or('termination_order_no.is.null,termination_order_no.eq.');
-    } else {
+    } else if (batchType === 'amendment') {
       cq = cq
         .eq('has_pending_amendment', true)
+        .neq('status', 'ยุติ')
+        .or('termination_order_no.is.null,termination_order_no.eq.');
+    } else if (batchType === 'extension') {
+      cq = cq
+        .eq('has_pending_extension', true)
+        .neq('status', 'ยุติ')
+        .or('termination_order_no.is.null,termination_order_no.eq.');
+    } else {
+      cq = cq
+        .eq('has_pending_termination', true)
         .neq('status', 'ยุติ')
         .or('termination_order_no.is.null,termination_order_no.eq.');
     }
@@ -42,7 +68,7 @@ export async function GET(req: NextRequest) {
     const { data: centers, error: cErr } = await cq;
     if (cErr) throw cErr;
 
-    const fkCol = batchType === 'establishment' ? 'draft_registration_batch_id' : 'draft_amendment_batch_id';
+    const fkCol = BATCH_FK_MAP[batchType];
     const openIds = new Set((openBatches || []).map((b) => b.id));
     const grouped = new Map<string, any[]>();
     const unassigned: any[] = [];
@@ -80,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     const body = (await req.json()) as {
       action?: 'create' | 'add_centers' | 'remove_center' | 'update_status' | 'delete_batch';
-      batchType?: 'establishment' | 'amendment';
+      batchType?: OrderBatchType;
       batchId?: string;
       title?: string;
       notes?: string;
@@ -92,7 +118,7 @@ export async function POST(req: NextRequest) {
     const nowIso = new Date().toISOString();
 
     if (body.action === 'create') {
-      const batchType = body.batchType === 'amendment' ? 'amendment' : 'establishment';
+      const batchType = parseBatchType(body.batchType);
       const title = String(body.title || '').trim();
       if (!title) return NextResponse.json({ error: 'กรุณาระบุชื่อชุดเสนอลงนาม' }, { status: 400 });
 
@@ -115,7 +141,7 @@ export async function POST(req: NextRequest) {
 
       const centerIds = Array.isArray(body.centerIds) ? body.centerIds.filter(Boolean) : [];
       if (centerIds.length > 0) {
-        const fkCol = batchType === 'establishment' ? 'draft_registration_batch_id' : 'draft_amendment_batch_id';
+        const fkCol = BATCH_FK_MAP[batchType];
         const { data: targets } = await admin.from('mediation_centers').select('id, province').in('id', centerIds);
         for (const t of targets || []) {
           if (!canAccessProvince(profile, t.province)) {
@@ -140,7 +166,7 @@ export async function POST(req: NextRequest) {
       .single();
     if (bErr || !batch) return NextResponse.json({ error: 'ไม่พบชุดเสนอลงนามที่เลือก' }, { status: 404 });
 
-    const fkCol = batch.batch_type === 'amendment' ? 'draft_amendment_batch_id' : 'draft_registration_batch_id';
+    const fkCol = BATCH_FK_MAP[parseBatchType(batch.batch_type)];
 
     if (body.action === 'add_centers') {
       if (batch.batch_status !== 'draft') {

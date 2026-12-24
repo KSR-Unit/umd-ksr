@@ -8,6 +8,7 @@ import { DashboardHeaderProvider, useDashboardHeaderState } from '@/context/Dash
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { ProfileSettingsModal } from '@/components/layout/ProfileSettingsModal';
+import { PdpaConsentGate } from '@/components/layout/PdpaConsentGate';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { formatCenterFullName } from '@/utils/formatters';
 
@@ -160,6 +161,12 @@ function DashboardShell({
         onClose={() => setProfileModalOpen(false)}
         profile={profile}
         onSaved={refreshProfile}
+      />
+
+      <PdpaConsentGate
+        profile={profile}
+        onAccepted={refreshProfile}
+        onSignOut={handleSignOut}
       />
     </div>
   );
