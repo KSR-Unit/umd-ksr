@@ -70,7 +70,7 @@ export function RegistrationStepperBanner({
         )}
         {currentStep === 3 && (
           <Link
-            href="/staff-centers?status=ready"
+            href="/staff-centers/establishment?tab=ready"
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
           >
             <span>เปิดคิวออกประกาศ & คำสั่งเป็นชุด</span>

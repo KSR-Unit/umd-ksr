@@ -146,7 +146,7 @@ export default function StaffAssessmentsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">ผลการตรวจประเมินมาตรฐานศูนย์</h1>
+        <h1 className="text-2xl font-bold text-slate-900">การประเมินศูนย์</h1>
         <p className="text-sm text-slate-600">สรุปรวบรวมผลประเมินมาตรฐานประจำปีรายจังหวัด รายชื่อศูนย์ที่ยังรอประเมิน และประวัติผลตรวจตั้งศูนย์ครั้งแรก</p>
       </div>
 

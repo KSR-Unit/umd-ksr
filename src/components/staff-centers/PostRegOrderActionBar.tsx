@@ -33,7 +33,7 @@ export function PostRegOrderActionBar({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-slate-900">ดำเนินการคำสั่งหลังขึ้นทะเบียน (ส่งเข้าคิวจัดชุด หรือบันทึกคำสั่งทันที)</h2>
-          <p className="text-xs text-slate-500">เลือกประเภทคำสั่งที่ต้องการ ศูนย์ที่ส่งเข้าคิวจะไปรวมอยู่ในแท็บ &quot;4. คิวคำสั่งหลังตั้งศูนย์&quot; เพื่อจัดชุดเสนอลงนามพร้อมกันหลายศูนย์</p>
+          <p className="text-xs text-slate-500">เลือกประเภทคำสั่งที่ต้องการ ศูนย์ที่ส่งเข้าคิวจะไปรวมอยู่ในเมนูด้านซ้าย (&quot;แก้ไขคณะทำงาน & ยุบเลิก&quot; หรือ &quot;ต่อวาระคณะทำงาน&quot;) เพื่อจัดชุดเสนอลงนามพร้อมกันหลายศูนย์</p>
         </div>
       </div>
 
@@ -53,7 +53,7 @@ export function PostRegOrderActionBar({
           </div>
           {center.has_pending_amendment ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link href="/staff-centers?status=pending_amendment" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
+              <Link href="/staff-centers/amendments" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
                 <span>ไปจัดชุดแก้ไข</span><ChevronRight className="h-3.5 w-3.5" />
               </Link>
               <button type="button" onClick={onOpenAmend} className="min-h-9 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-50">ปรับรายการ</button>
@@ -83,7 +83,7 @@ export function PostRegOrderActionBar({
           </div>
           {center.has_pending_extension ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link href="/staff-centers?status=pending_extension" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+              <Link href="/staff-centers/extensions?tab=queue" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
                 <span>ไปจัดชุดต่อวาระ</span><ChevronRight className="h-3.5 w-3.5" />
               </Link>
               <button type="button" onClick={onOpenExtend} className="min-h-9 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-50">คัดกรองรายชื่อ</button>
@@ -113,7 +113,7 @@ export function PostRegOrderActionBar({
           </div>
           {center.has_pending_termination ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link href="/staff-centers?status=pending_termination" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700">
+              <Link href="/staff-centers/amendments?tab=termination" className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700">
                 <span>ไปจัดชุดยุบเลิก</span><ChevronRight className="h-3.5 w-3.5" />
               </Link>
               <button type="button" onClick={onCancelTerminate} title="นำออกจากคิว" aria-label="นำออกจากคิวยุติศูนย์" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50">

@@ -102,7 +102,7 @@ export default function StaffCommitteesPage() {
           <h1 className="text-2xl font-bold text-slate-900">ทำเนียบคณะทำงานบริหารประจำศูนย์</h1>
           <p className="text-sm text-slate-600">ค้นหาตามชื่อ นามสกุล เลขที่วุฒิบัตร หรืออำเภอ (แสดงผลหน้าละ 20 รายชื่อ)</p>
         </div>
-        <Link href="/staff-centers?status=pending_amendment" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100">
+        <Link href="/staff-centers/amendments" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100">
           <span>เปิดคิวรอคำสั่งแก้ไขคณะทำงานเป็นชุด</span>
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>

@@ -13,7 +13,8 @@ import {
   Settings,
   ChevronRight,
   Building2,
-  UserCheck,
+  FilePlus2,
+  CalendarClock,
   FileCheck2,
 } from 'lucide-react';
 import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
@@ -35,10 +36,10 @@ const PRIMARY_TABS = [
 ];
 
 const STAFF_TABS = [
+  { label: 'ตั้งศูนย์ใหม่', href: '/staff-centers/establishment', icon: FilePlus2 },
   { label: 'ทะเบียนศูนย์', href: '/staff-centers', icon: Building2 },
-  { label: 'คณะทำงาน', href: '/staff-centers/committees', icon: UserCheck },
-  { label: 'ประเมินศูนย์', href: '/staff-centers/assessments', icon: FileCheck2 },
-  { label: 'รายงานผล', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'ต่อวาระ', href: '/staff-centers/extensions', icon: CalendarClock },
+  { label: 'การประเมิน', href: '/staff-centers/assessments', icon: FileCheck2 },
 ];
 
 export function MobileBottomNav({
