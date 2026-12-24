@@ -46,34 +46,58 @@ export async function GET(req: NextRequest) {
         .eq('has_qualification', true)
         .eq('is_score_passed', true)
         .not('committee_verified_at', 'is', null)
-        .or('termination_order_no.is.null,termination_order_no.eq.');
+        .or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%');
     } else if (batchType === 'amendment') {
       cq = cq
         .eq('has_pending_amendment', true)
         .neq('status', 'ยุติ')
-        .or('termination_order_no.is.null,termination_order_no.eq.');
+        .or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%');
     } else if (batchType === 'extension') {
       cq = cq
         .eq('has_pending_extension', true)
         .neq('status', 'ยุติ')
-        .or('termination_order_no.is.null,termination_order_no.eq.');
+        .or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%');
     } else {
       cq = cq
         .eq('has_pending_termination', true)
         .neq('status', 'ยุติ')
-        .or('termination_order_no.is.null,termination_order_no.eq.');
+        .or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%');
     }
     if (effectiveProvince) cq = cq.eq('province', effectiveProvince);
 
     const { data: centers, error: cErr } = await cq;
     if (cErr) throw cErr;
 
+    // สำหรับคิวต่อวาระ ดึงวันครบวาระเดิมของแต่ละศูนย์เพื่อใช้คำนวณวันที่มีผล (วันถัดจากวันครบวาระเดิม) อัตโนมัติรายศูนย์
+    const termEndByCenter = new Map<string, string>();
+    if (batchType === 'extension' && centers && centers.length > 0) {
+      const cIds = centers.map((c) => c.id);
+      const { data: cmTerms } = await admin
+        .from('mediation_center_committees')
+        .select('center_id, term_end_date')
+        .in('center_id', cIds)
+        .neq('term_status', 'deleted')
+        .neq('term_status', 'expired')
+        .not('term_end_date', 'is', null);
+      for (const row of cmTerms || []) {
+        const cid = row.center_id as string;
+        const dt = String(row.term_end_date || '');
+        if (!cid || !dt) continue;
+        const prev = termEndByCenter.get(cid);
+        if (!prev || dt < prev) termEndByCenter.set(cid, dt);
+      }
+    }
+
     const fkCol = BATCH_FK_MAP[batchType];
     const openIds = new Set((openBatches || []).map((b) => b.id));
     const grouped = new Map<string, any[]>();
     const unassigned: any[] = [];
 
-    for (const c of centers || []) {
+    for (const rawCenter of centers || []) {
+      const c =
+        batchType === 'extension'
+          ? { ...rawCenter, current_term_end_date: termEndByCenter.get(rawCenter.id) || null }
+          : rawCenter;
       const bid = (c as Record<string, any>)[fkCol] as string | null;
       if (bid && openIds.has(bid)) {
         const arr = grouped.get(bid) || [];

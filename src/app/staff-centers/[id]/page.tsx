@@ -283,6 +283,11 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             {center.has_pending_termination && !terminated && (
               <span className="rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-900">รอคำสั่งยุบเลิก</span>
             )}
+            {orders.filter((o) => o.order_type === 'extension').length > 0 && (
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
+                ต่อวาระแล้ว {orders.filter((o) => o.order_type === 'extension').length.toLocaleString('th-TH')} รอบ
+              </span>
+            )}
           </div>
           <p className="text-sm text-slate-600">{center.center_code} • {deriveOwnerRefCode(center.center_code, center.owner_ref_code)} • {formatProvinceLabel(center.province)}</p>
         </div>

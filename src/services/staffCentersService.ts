@@ -39,6 +39,7 @@ export type CenterListStatusFilter =
 
 const COMMITTEE_SAFE_COLUMNS =
   'id, legacy_committee_key, legacy_center_key, center_id, title, first_name, last_name, ethnicity, nationality, address_no, moo, road_soi, postcode, province, district, subdistrict, phone, email, is_establishment_applicant, is_trained_mediator, is_trained_center_committee, training_batch, training_organizer, certificate_no, social_position, committee_role, term_status, term_start_date, term_end_date, pdpa_accepted_at, is_competent, has_no_imprisonment, is_verified, auth_user_id, order_no, order_year, extension_order_no, extension_order_year, amendment_order_no, amendment_order_year';
+const COMMITTEE_DETAIL_COLUMNS = `${COMMITTEE_SAFE_COLUMNS}, order_history`;
 
 export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
   const { data, error } = await supabase.rpc('get_staff_centers_summary_rpc');
@@ -186,7 +187,7 @@ export async function fetchMasterCenterDetail(id: string) {
   const [commRes, assRes, accRes, ordRes] = await Promise.all([
     supabase
       .from('mediation_center_committees')
-      .select(COMMITTEE_SAFE_COLUMNS)
+      .select(COMMITTEE_DETAIL_COLUMNS)
       .or(`center_id.eq.${m.id},legacy_center_key.eq.${rowkey}`)
       .neq('term_status', 'deleted')
       .order('term_status', { ascending: true })
@@ -207,6 +208,8 @@ export async function fetchMasterCenterDetail(id: string) {
       .from('mediation_center_orders')
       .select('*')
       .eq('center_id', m.id)
+      .order('signed_date', { ascending: false, nullsFirst: false })
+      .order('effective_start_date', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
       .limit(50),
   ]);
@@ -286,7 +289,8 @@ export async function syncCenterReadinessStatus(centerId: string): Promise<{ pro
 }
 
 export async function saveMasterCenter(payload: Partial<MasterCenter>, id?: string) {
-  const clean = { ...payload, updated_at: new Date().toISOString() };
+  const { current_term_end_date: _cte, ...rest } = payload;
+  const clean = { ...rest, updated_at: new Date().toISOString() };
   if (id) {
     const { data, error } = await supabase.from('mediation_centers').update(clean).eq('id', id).select().single();
     if (error) throw error;
@@ -298,7 +302,8 @@ export async function saveMasterCenter(payload: Partial<MasterCenter>, id?: stri
 }
 
 export async function saveCommitteeMember(payload: Partial<CenterCommittee>, id?: string) {
-  const clean = { ...payload, updated_at: new Date().toISOString() };
+  const { order_history: _oh, ...rest } = payload;
+  const clean = { ...rest, updated_at: new Date().toISOString() };
   if (id) {
     const { error } = await supabase.from('mediation_center_committees').update(clean).eq('id', id);
     if (error) throw error;

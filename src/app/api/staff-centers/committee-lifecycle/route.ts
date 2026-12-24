@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const rowkey = sanitizePostgrestTerm(center.legacy_rowkey) || '__none__';
     const { data: members } = await admin
       .from('mediation_center_committees')
-      .select('id, first_name, last_name, citizen_id, committee_role, term_status, center_id, legacy_center_key')
+      .select('id, title, first_name, last_name, citizen_id, committee_role, term_status, center_id, legacy_center_key, order_history')
       .or(`center_id.eq.${center.id},legacy_center_key.eq.${rowkey}`)
       .neq('term_status', 'deleted');
 
@@ -120,10 +120,33 @@ export async function POST(req: NextRequest) {
 
       let updatedCount = 0;
       let expiredCount = 0;
+      const changedNames: string[] = [];
+      const expiredNames: string[] = [];
+      const { count: prevAmdCount } = await admin
+        .from('mediation_center_orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('center_id', center.id)
+        .eq('order_type', 'amendment');
+      const nextRoundNo = (prevAmdCount || 0) + 1;
+
       for (const ch of changes) {
         const orig = memberList.find((m) => m.id === ch.id);
         if (!orig) continue;
         if (orig.committee_role === ch.committee_role && orig.term_status === ch.term_status) continue;
+        const prevHist = Array.isArray((orig as any).order_history) ? (orig as any).order_history : [];
+        const isExp = ch.term_status === 'expired';
+        const nextHist = [
+          ...prevHist,
+          {
+            type: 'amendment',
+            order_no: orderNo,
+            order_year: orderYear,
+            signed_date: body.signedDate || null,
+            role: ch.committee_role,
+            status: ch.term_status,
+            action: isExp ? 'expired_by_amendment' : 'role_updated',
+          },
+        ];
         const { error: uErr } = await admin
           .from('mediation_center_committees')
           .update({
@@ -131,33 +154,47 @@ export async function POST(req: NextRequest) {
             term_status: ch.term_status,
             amendment_order_no: orderNo,
             amendment_order_year: orderYear,
+            order_history: nextHist,
             updated_at: nowIso,
           })
           .eq('id', orig.id);
         if (uErr) throw uErr;
         updatedCount += 1;
-        if (ch.term_status === 'expired') expiredCount += 1;
+        const fullName = `${(orig as any).title || ''}${orig.first_name} ${orig.last_name}`.trim();
+        if (isExp) {
+          expiredCount += 1;
+          expiredNames.push(fullName);
+        } else {
+          changedNames.push(fullName);
+        }
       }
 
-      const summaryText = `คำสั่งแก้ไขคณะทำงานที่ ${orderNo}/${orderYear} (ปรับปรุง ${updatedCount.toLocaleString('th-TH')} รายชื่อ${expiredCount > 0 ? `, พ้นวาระ ${expiredCount} รายชื่อ` : ''})`;
+      const summaryText = `คำสั่งแก้ไขคณะทำงาน (ครั้งที่ ${nextRoundNo}) ที่ ${orderNo}/${orderYear} (ปรับปรุง ${updatedCount.toLocaleString('th-TH')} รายชื่อ${expiredCount > 0 ? `, พ้นวาระ ${expiredCount.toLocaleString('th-TH')} รายชื่อ` : ''})`;
 
-      await admin.from('mediation_center_orders').insert([
-        {
-          center_id: center.id,
-          center_code: center.center_code,
-          province: center.province,
-          order_type: 'amendment',
-          order_no: orderNo,
-          order_year: orderYear,
-          signed_date: body.signedDate || null,
-          reason: body.reason?.trim() || null,
-          summary: summaryText,
-          pdf_url: body.pdfUrl?.trim() || null,
-          affected_count: updatedCount,
-          created_by: profile.id,
-          created_by_name: profile.name || profile.unit_code || profile.email,
-        },
-      ]);
+      const { error: ordErr } = await admin.from('mediation_center_orders').upsert(
+        [
+          {
+            center_id: center.id,
+            center_code: center.center_code,
+            province: center.province,
+            order_type: 'amendment',
+            order_no: orderNo,
+            order_year: orderYear,
+            signed_date: body.signedDate || null,
+            round_no: nextRoundNo,
+            source: 'web',
+            reason: body.reason?.trim() || null,
+            summary: summaryText,
+            member_snapshot: { changed: changedNames, expired: expiredNames },
+            pdf_url: body.pdfUrl?.trim() || null,
+            affected_count: updatedCount,
+            created_by: profile.id,
+            created_by_name: profile.name || profile.unit_code || profile.email,
+          },
+        ],
+        { onConflict: 'center_id,order_type,order_no,order_year' }
+      );
+      if (ordErr) throw ordErr;
 
       await recordRegistryAudit(admin, profile, {
         action: 'committee_update',
@@ -185,8 +222,34 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'วันครบวาระต้องอยู่หลังวันเริ่มต้นวาระใหม่' }, { status: 400 });
       }
 
-      const validSelected = memberList.filter((m) => selectedIds.includes(m.id)).map((m) => m.id);
-      if (validSelected.length > 0) {
+      const { count: prevExtCount } = await admin
+        .from('mediation_center_orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('center_id', center.id)
+        .eq('order_type', 'extension');
+      const nextRoundNo = (prevExtCount || 0) + 1;
+
+      const validSelectedRows = memberList.filter((m) => selectedIds.includes(m.id));
+      const validSelected = validSelectedRows.map((m) => m.id);
+      const renewedNames: string[] = [];
+      const expiredNames: string[] = [];
+
+      for (const m of validSelectedRows) {
+        const prevHist = Array.isArray((m as any).order_history) ? (m as any).order_history : [];
+        const nextHist = [
+          ...prevHist,
+          {
+            type: 'extension',
+            order_no: orderNo,
+            order_year: orderYear,
+            signed_date: body.signedDate || null,
+            effective_start_date: body.termStartDate,
+            effective_end_date: body.termEndDate,
+            role: m.committee_role,
+            status: 'active',
+            action: 'renewed',
+          },
+        ];
         const { error: extErr } = await admin
           .from('mediation_center_committees')
           .update({
@@ -195,53 +258,76 @@ export async function POST(req: NextRequest) {
             extension_order_year: orderYear,
             term_start_date: body.termStartDate,
             term_end_date: body.termEndDate,
+            order_history: nextHist,
             updated_at: nowIso,
           })
-          .in('id', validSelected);
+          .eq('id', m.id);
         if (extErr) throw extErr;
+        renewedNames.push(`${(m as any).title || ''}${m.first_name} ${m.last_name}`.trim());
       }
 
       let expiredOthersCount = 0;
       if (body.expireUnselected) {
-        const unselectedActive = memberList
-          .filter((m) => m.term_status !== 'expired' && !validSelected.includes(m.id))
-          .map((m) => m.id);
-        if (unselectedActive.length > 0) {
+        const unselectedActiveRows = memberList.filter(
+          (m) => m.term_status !== 'expired' && !validSelected.includes(m.id)
+        );
+        for (const m of unselectedActiveRows) {
+          const prevHist = Array.isArray((m as any).order_history) ? (m as any).order_history : [];
+          const nextHist = [
+            ...prevHist,
+            {
+              type: 'extension',
+              order_no: orderNo,
+              order_year: orderYear,
+              signed_date: body.signedDate || null,
+              role: m.committee_role,
+              status: 'expired',
+              action: 'expired_at_renewal',
+            },
+          ];
+          // คงเลขคำสั่งเดิมของคนพ้นวาระไว้ไม่ลบทิ้ง
           const { error: expErr } = await admin
             .from('mediation_center_committees')
             .update({
               term_status: 'expired',
-              extension_order_no: orderNo,
-              extension_order_year: orderYear,
+              order_history: nextHist,
               updated_at: nowIso,
             })
-            .in('id', unselectedActive);
+            .eq('id', m.id);
           if (expErr) throw expErr;
-          expiredOthersCount = unselectedActive.length;
+          expiredNames.push(`${(m as any).title || ''}${m.first_name} ${m.last_name}`.trim());
         }
+        expiredOthersCount = unselectedActiveRows.length;
       }
 
-      const summaryText = `คำสั่งต่อวาระคณะทำงานที่ ${orderNo}/${orderYear} (ต่อวาระ ${validSelected.length.toLocaleString('th-TH')} คน${expiredOthersCount > 0 ? `, พ้นวาระ ${expiredOthersCount} คน` : ''})`;
+      const summaryText = `คำสั่งต่อวาระคณะทำงาน (รอบที่ ${nextRoundNo}) ที่ ${orderNo}/${orderYear} (ต่อวาระ ${validSelected.length.toLocaleString('th-TH')} คน${expiredOthersCount > 0 ? `, พ้นวาระ ${expiredOthersCount.toLocaleString('th-TH')} คน` : ''})`;
 
-      await admin.from('mediation_center_orders').insert([
-        {
-          center_id: center.id,
-          center_code: center.center_code,
-          province: center.province,
-          order_type: 'extension',
-          order_no: orderNo,
-          order_year: orderYear,
-          signed_date: body.signedDate || null,
-          effective_start_date: body.termStartDate,
-          effective_end_date: body.termEndDate,
-          reason: body.reason?.trim() || null,
-          summary: summaryText,
-          pdf_url: body.pdfUrl?.trim() || null,
-          affected_count: validSelected.length,
-          created_by: profile.id,
-          created_by_name: profile.name || profile.unit_code || profile.email,
-        },
-      ]);
+      const { error: ordErr } = await admin.from('mediation_center_orders').upsert(
+        [
+          {
+            center_id: center.id,
+            center_code: center.center_code,
+            province: center.province,
+            order_type: 'extension',
+            order_no: orderNo,
+            order_year: orderYear,
+            signed_date: body.signedDate || null,
+            effective_start_date: body.termStartDate,
+            effective_end_date: body.termEndDate,
+            round_no: nextRoundNo,
+            source: 'web',
+            reason: body.reason?.trim() || null,
+            summary: summaryText,
+            member_snapshot: { renewed: renewedNames, expired: expiredNames },
+            pdf_url: body.pdfUrl?.trim() || null,
+            affected_count: validSelected.length,
+            created_by: profile.id,
+            created_by_name: profile.name || profile.unit_code || profile.email,
+          },
+        ],
+        { onConflict: 'center_id,order_type,order_no,order_year' }
+      );
+      if (ordErr) throw ordErr;
 
       await recordRegistryAudit(admin, profile, {
         action: 'committee_update',
