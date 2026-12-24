@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, MapPin, Phone, ChevronRight, Download, SlidersHorizontal, Loader2, List, Layers } from 'lucide-react';
+import { Plus, MapPin, Phone, ChevronRight, Download, SlidersHorizontal, Loader2, List, Layers, Trash2 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { THAI_PROVINCES, formatProvinceLabel } from '@/config/provinces';
 import { isPendingCenterStatus, isReadyCenterStatus } from '@/config/centerStandards';
 import { useAuth } from '@/context/AuthContext';
@@ -33,7 +34,7 @@ type PostRegQueueSubTab = 'amendment' | 'extension' | 'termination';
 export default function StaffCentersPage() {
   const router = useRouter();
   const { profile } = useAuth();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
 
   const [summary, setSummary] = useState<StaffCentersSummary | null>(null);
   const [rows, setRows] = useState<MasterCenter[]>([]);
@@ -125,6 +126,38 @@ export default function StaffCentersPage() {
     refreshSummary();
     router.push(`/staff-centers/${saved.id}?tab=committees`);
     return saved;
+  };
+
+  const handleDeletePendingCenter = async (e: React.MouseEvent, c: MasterCenter) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const ok = await confirm({
+      title: 'ยืนยันลบคำร้องตั้งศูนย์',
+      message: `ต้องการลบคำร้อง "${c.name}" (${c.center_code}) และข้อมูลคณะทำงานที่กรอกค้างไว้ทั้งหมดออกจากระบบถาวรใช่หรือไม่?`,
+      confirmLabel: 'ลบคำร้องและข้อมูลที่ผูกทั้งหมด',
+    });
+    if (!ok) return;
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const res = await fetch('/api/staff-centers/delete-center', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
+        body: JSON.stringify({ action: 'delete_center', centerId: c.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast(json.error || 'ลบคำร้องไม่สำเร็จ', 'error');
+        return;
+      }
+      toast(json.summary || 'ลบคำร้องและข้อมูลที่เชื่อมโยงทั้งหมดเรียบร้อยแล้ว');
+      loadCenters();
+      refreshSummary();
+    } catch {
+      toast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+    }
   };
 
   const handleExportCsv = async () => {
@@ -341,6 +374,13 @@ export default function StaffCentersPage() {
                   (Boolean(c.termination_order_no?.trim()) && !String(c.termination_order_no).trim().startsWith('-')) ||
                   c.status === 'ยุติ';
                 const step1Passed = Boolean(c.has_qualification && c.committee_verified_at);
+                const canQuickDelete =
+                  mainTab === 'pending' &&
+                  !terminated &&
+                  isPendingCenterStatus(c.status) &&
+                  !step1Passed &&
+                  !c.has_score &&
+                  !c.is_score_passed;
                 const isRegisteredCard = !terminated && !isPendingCenterStatus(c.status) && !isReadyCenterStatus(c.status);
                 const validOrderNo = isRegisteredCard && c.order_no && !String(c.order_no).trim().startsWith('-') ? c.order_no.trim() : '';
                 const badgeText = terminated
@@ -372,7 +412,20 @@ export default function StaffCentersPage() {
                         <Phone className="h-3.5 w-3.5" />{c.phone || '-'}
                         {validOrderNo ? ` • ประกาศครั้งที่ ${validOrderNo}/${c.order_year || '-'}` : ''}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-bold text-blue-700">จัดการแฟ้มศูนย์ <ChevronRight className="h-4 w-4" /></span>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 font-bold text-blue-700">จัดการแฟ้มศูนย์ <ChevronRight className="h-4 w-4" /></span>
+                        {canQuickDelete && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeletePendingCenter(e, c)}
+                            title="ลบคำร้องและข้อมูลที่ผูกทั้งหมด"
+                            aria-label={`ลบคำร้อง ${c.center_code}`}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </span>
                     </div>
                   </Link>
                 );

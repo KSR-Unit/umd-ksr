@@ -372,11 +372,6 @@ export function CommitteeFormModal({
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-end">
           {editing ? (
             <>
-              {isEditMode && isAdmin && onDelete && (
-                <button type="button" disabled={saving} onClick={async () => { setSaving(true); try { await onDelete(editing.id); onClose(); } finally { setSaving(false); } }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 sm:mr-auto">
-                  <Trash2 className="h-4 w-4" aria-hidden="true" /><span>ลบรายชื่อ</span>
-                </button>
-              )}
               {onVerify && (
                 <button type="button" disabled={saving} onClick={async () => { setSaving(true); try { await onVerify(editing.id); onClose(); } finally { setSaving(false); } }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" /><span>ยืนยันผ่าน</span>
@@ -399,9 +394,21 @@ export function CommitteeFormModal({
                 </>
               ) : (
                 <>
-                  <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}<span>บันทึก</span></button>
                   <button type="button" onClick={() => setIsEditMode(false)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ยกเลิก</button>
+                  <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}<span>บันทึก</span></button>
                 </>
+              )}
+              {isEditMode && (isAdmin || !isCenterRegistered) && onDelete && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  title="ลบรายชื่อคณะทำงาน"
+                  aria-label="ลบรายชื่อคณะทำงาน"
+                  onClick={async () => { setSaving(true); try { await onDelete(editing.id); onClose(); } finally { setSaving(false); } }}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
             </>
           ) : (

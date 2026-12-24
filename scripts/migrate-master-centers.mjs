@@ -193,6 +193,7 @@ async function main() {
       const firstName = cell(r, 4);
       const lastName = cell(r, 5);
       if (!firstName || !lastName) continue;
+      if (/^[-–—.*\s]+$/.test(firstName) && /^[-–—.*\s]+$/.test(lastName)) continue;
       commSeq++;
       const key = cell(r, 44) || `comm-${commSeq}`;
       const role = cell(r, 25) || 'คณะทำงาน';

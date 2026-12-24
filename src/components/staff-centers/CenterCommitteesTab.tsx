@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CalendarClock, CheckCircle2, Clock, Download, Eye, FilePenLine, Plus, Upload, UserCheck, XCircle } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Clock, Download, Eye, FilePenLine, Plus, Trash2, Upload, UserCheck, XCircle } from 'lucide-react';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
 import { downloadCsv } from '@/utils/csvHelper';
 
@@ -13,9 +13,11 @@ interface Props {
   isRegistered?: boolean;
   qualificationReady?: boolean;
   committeeVerified?: boolean;
+  hasAssessments?: boolean;
   onAdd: () => void;
   onImportCsv: () => void;
   onVerifyAll?: () => void;
+  onClearAllCommittees?: () => void;
   onAmendOrder?: () => void;
   onCancelStagedAmendment?: () => void;
   onExtendTerm?: () => void;
@@ -40,9 +42,11 @@ export function CenterCommitteesTab({
   isRegistered = false,
   qualificationReady = false,
   committeeVerified = false,
+  hasAssessments = false,
   onAdd,
   onImportCsv,
   onVerifyAll,
+  onClearAllCommittees,
   onAmendOrder,
   onCancelStagedAmendment,
   onExtendTerm,
@@ -199,6 +203,18 @@ export function CenterCommitteesTab({
               <span>{isRegistered ? 'เพิ่มรายชื่อตกหล่นเดิม' : 'เพิ่มคณะทำงาน'}</span>
             </button>
           </>
+        )}
+        {!isTerminated && !isRegistered && committees.length > 0 && onClearAllCommittees && (
+          <button
+            type="button"
+            disabled={hasAssessments}
+            title={hasAssessments ? 'ต้องลบผลคะแนนประเมินตั้งศูนย์ออกก่อน จึงจะล้างคณะทำงานได้' : 'ล้างรายชื่อคณะทำงานทั้งชุด'}
+            aria-label="ล้างรายชื่อคณะทำงานทั้งชุด"
+            onClick={onClearAllCommittees}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
         )}
       </div>
 

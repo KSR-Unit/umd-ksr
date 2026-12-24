@@ -340,10 +340,12 @@ export function AwardEligibleCentersTab({ targetYear }: { targetYear: string }) 
                   </span>
                   <button
                     type="button"
+                    title="ยกเลิกสิทธิ์"
+                    aria-label="ยกเลิกสิทธิ์"
                     onClick={() => handleRevoke(g.unit_code)}
-                    className="inline-flex shrink-0 items-center gap-1 text-rose-600 hover:underline"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> ยกเลิกสิทธิ์
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
