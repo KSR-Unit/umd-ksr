@@ -119,7 +119,7 @@ export async function fetchMasterCentersPage(opts: {
   let q = supabase
     .from('mediation_centers')
     .select(
-      'id, center_code, name, province, district, subdistrict, phone, status, registration_batch_no, owner_ref_code, committee_verified_at, has_qualification, is_score_passed, has_pending_amendment, pending_amendment_data, has_pending_extension, has_pending_termination, order_no, order_year, termination_order_no',
+      'id, center_code, name, province, district, subdistrict, phone, status, registration_batch_no, owner_ref_code, committee_verified_at, has_qualification, has_score, is_score_passed, has_pending_amendment, pending_amendment_data, has_pending_extension, has_pending_termination, order_no, order_year, termination_order_no',
       { count: 'exact' }
     );
   const term = sanitizeSearchTerm(opts.search);
@@ -244,7 +244,9 @@ export async function syncCenterReadinessStatus(centerId: string): Promise<{ pro
     fetchRegistrySettings(),
   ]);
 
-  const terminated = Boolean(center.termination_order_no?.trim()) || center.status === 'ยุติ';
+  const terminated =
+    (Boolean(center.termination_order_no?.trim()) && !String(center.termination_order_no).trim().startsWith('-')) ||
+    center.status === 'ยุติ';
   if (terminated) return { promoted: false, demoted: false };
 
   const readiness = checkCenterReadiness(
@@ -423,7 +425,7 @@ export function applyCommitteeFilters(
     search?: string;
   }
 ) {
-  let query = q.neq('term_status', 'deleted');
+  let query = q.neq('term_status', 'deleted').neq('first_name', '-');
   if (opts.province) query = query.eq('province', opts.province);
   if (opts.trainedOnly) query = query.or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true');
   if (opts.termStatus === 'active') query = query.neq('term_status', 'expired');

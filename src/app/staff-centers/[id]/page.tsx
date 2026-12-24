@@ -2,7 +2,8 @@
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Pencil, Plus, MapPin, Phone, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw, Lock } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Pencil, Plus, MapPin, Phone, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw, Lock, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { isSuperAdminProfile } from '@/types/domain';
@@ -42,6 +43,7 @@ type DetailTabKey = 'info' | 'committees' | 'assessments' | 'account' | 'history
 
 export default function CenterDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const { profile } = useAuth();
   const { toast, confirm } = useFeedback();
 
@@ -119,6 +121,15 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
   const step1Verified = Boolean(center.committee_verified_at) || (activeComms.length > 0 && activeComms.every((c) => Boolean(c.is_verified)));
   const step1Complete = readiness.isQualificationReady && step1Verified;
   const hasEstablishmentScore = readiness.hasEstScore;
+  const inDraftBatch = Boolean(center.draft_registration_batch_id);
+  const hasAnyAssessments = assessments.length > 0;
+  const isGroupBDelete =
+    Boolean(center.committee_verified_at) ||
+    hasAnyAssessments ||
+    isReadyCenterStatus(center.status) ||
+    Boolean(center.has_score);
+  const canDeleteUnregisteredNow =
+    !terminated && !isRegistered && !inDraftBatch && !hasAnyAssessments && (!isGroupBDelete || activeComms.length === 0);
   const signedDateText = [center.order_date_day, center.order_date_month, center.order_date_year].filter(Boolean).join('/');
 
   const handleVerifyAllCommittees = async () => {
@@ -175,6 +186,81 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
     await loadDetail();
   };
 
+  const handleClearAllCommittees = async () => {
+    if (hasAnyAssessments) {
+      toast('ต้องลบผลคะแนนประเมินตั้งศูนย์ออกก่อน จึงจะล้างรายชื่อคณะทำงานได้', 'error');
+      setTab('assessments');
+      return;
+    }
+    const ok1 = await confirm({
+      title: 'ยืนยันขั้นที่ 1: ล้างรายชื่อคณะทำงานทั้งชุด',
+      message: `ต้องการลบรายชื่อคณะทำงานทั้งหมด ${activeComms.length.toLocaleString('th-TH')} คน ของคำร้อง ${center.center_code} ใช่หรือไม่?`,
+      confirmLabel: 'ไปยืนยันขั้นที่ 2',
+    });
+    if (!ok1) return;
+    const ok2 = await confirm({
+      title: 'ยืนยันขั้นที่ 2: ลบรายชื่อคณะทำงานถาวร',
+      message: `รายชื่อคณะทำงานทั้ง ${activeComms.length.toLocaleString('th-TH')} คนจะถูกลบออกถาวร และสถานะการตรวจคณะทำงานจะถูกรีเซ็ต เพื่อเตรียมลบคำร้องตั้งศูนย์ ยืนยันดำเนินการต่อหรือไม่?`,
+      confirmLabel: 'ยืนยันล้างคณะทำงานทั้งหมด',
+    });
+    if (!ok2) return;
+
+    const { data: sess } = await supabase.auth.getSession();
+    const res = await fetch('/api/staff-centers/delete-center', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sess.session?.access_token || ''}` },
+      body: JSON.stringify({ action: 'clear_committees', centerId: center.id }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      toast(json.error || 'ล้างรายชื่อคณะทำงานไม่สำเร็จ', 'error');
+      return;
+    }
+    toast(json.summary || 'ล้างรายชื่อคณะทำงานทั้งชุดเรียบร้อยแล้ว');
+    await loadDetail();
+  };
+
+  const handleDeleteUnregisteredCenter = async () => {
+    if (!canDeleteUnregisteredNow) {
+      if (inDraftBatch) {
+        toast('ศูนย์นี้อยู่ในชุดเสนอลงนามแล้ว กรุณานำออกจากชุดในแท็บ "2. รอออกประกาศ" ก่อนย้อนขั้น', 'info');
+        return;
+      }
+      if (hasAnyAssessments) {
+        toast(`ขั้นตอนย้อนกลับ (1/2): กรุณาลบผลคะแนนประเมินตั้งศูนย์ออกก่อน (${assessments.length} รายการ)`, 'info');
+        setTab('assessments');
+        return;
+      }
+      if (isGroupBDelete && activeComms.length > 0) {
+        toast(`ขั้นตอนย้อนกลับ (2/2): ศูนย์นี้ผ่านตรวจคณะทำงานแล้ว กรุณาลบหรือกด "ล้างคณะทำงานทั้งชุด" ก่อน (${activeComms.length} คน)`, 'info');
+        setTab('committees');
+        return;
+      }
+      return;
+    }
+
+    const ok = await confirm({
+      title: 'ยืนยันลบคำร้องตั้งศูนย์ถาวร',
+      message: `ต้องการลบคำร้อง "${center.name}" (${center.center_code}) พร้อมข้อมูลคณะทำงานและข้อมูลที่เชื่อมโยงทั้งหมดออกจากระบบถาวรใช่หรือไม่?`,
+      confirmLabel: 'ลบคำร้องทั้งหมด',
+    });
+    if (!ok) return;
+
+    const { data: sess } = await supabase.auth.getSession();
+    const res = await fetch('/api/staff-centers/delete-center', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sess.session?.access_token || ''}` },
+      body: JSON.stringify({ action: 'delete_center', centerId: center.id }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      toast(json.error || 'ลบคำร้องตั้งศูนย์ไม่สำเร็จ', 'error');
+      return;
+    }
+    toast(json.summary || 'ลบคำร้องตั้งศูนย์เรียบร้อยแล้ว');
+    router.push('/staff-centers');
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -211,7 +297,21 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
               <span>ล็อกข้อมูลศูนย์ (แก้ได้เฉพาะผู้ดูแลระบบสูงสุด)</span>
             </span>
           )}
-          {!terminated && isRegistered ? (
+          {!terminated && !isRegistered ? (
+            <button
+              type="button"
+              onClick={handleDeleteUnregisteredCenter}
+              title={canDeleteUnregisteredNow ? 'ลบคำร้องตั้งศูนย์ถาวร' : 'ย้อนขั้นเพื่อลบคำร้อง (กดเพื่อดูขั้นตอนที่ต้องลบก่อน)'}
+              aria-label={canDeleteUnregisteredNow ? 'ลบคำร้องตั้งศูนย์ถาวร' : 'ย้อนขั้นเพื่อลบคำร้อง'}
+              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                canDeleteUnregisteredNow
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : !terminated && isRegistered ? (
             <button type="button" onClick={() => setTerminateModalOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100">
               <ShieldOff className="h-4 w-4" aria-hidden="true" /><span>ยุบ / ยกเลิกศูนย์</span>
             </button>
@@ -339,9 +439,11 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
           isRegistered={isRegistered}
           qualificationReady={readiness.isQualificationReady}
           committeeVerified={step1Verified}
+          hasAssessments={hasAnyAssessments}
           onAdd={() => { setEditingComm(null); setCommModalOpen(true); }}
           onImportCsv={() => setCsvImportOpen(true)}
           onVerifyAll={handleVerifyAllCommittees}
+          onClearAllCommittees={handleClearAllCommittees}
           onAmendOrder={() => setAmendModalOpen(true)}
           onCancelStagedAmendment={handleCancelStagedAmendment}
           onExtendTerm={() => setExtendModalOpen(true)}
