@@ -69,7 +69,12 @@ async function fetchSheet(token, sheetId, range) {
   return json.values || [];
 }
 
-const cell = (r, i) => (r[i] ? String(r[i]).trim() : null);
+const cell = (r, i) => {
+  if (!r[i]) return null;
+  const s = String(r[i]).trim();
+  if (!s || s === 'COMPUTED_VALUE' || /^#(REF|N\/A|VALUE|NAME|DIV\/0|ERROR)!?$/i.test(s)) return null;
+  return s;
+};
 
 function parseLatLng(raw) {
   if (!raw) return [null, null];
@@ -350,10 +355,17 @@ async function main() {
           = replace(lower(trim(coalesce(m.center_code, ''))), ' ', '');
     `);
 
-    const enforceReadySqlPath = path.join(process.cwd(), 'supabase/migrations/20261217_enforce_ready_requires_assessment.sql');
-    if (fs.existsSync(enforceReadySqlPath)) {
-      console.log('7. Enforcing 4-rule readiness check (requiring establishment assessment)...');
-      await pool.query(fs.readFileSync(enforceReadySqlPath, 'utf8'));
+    const postSyncMigrations = [
+      'supabase/migrations/20261217_enforce_ready_requires_assessment.sql',
+      'supabase/migrations/20261224_phase6_cutover_prep_backfill_and_pdpa.sql',
+      'supabase/migrations/20261224_phase7_all_4_order_batches_and_legacy_cleanup.sql',
+    ];
+    for (const relPath of postSyncMigrations) {
+      const fullPath = path.join(process.cwd(), relPath);
+      if (fs.existsSync(fullPath)) {
+        console.log(`7. Applying post-sync rule: ${relPath}...`);
+        await pool.query(fs.readFileSync(fullPath, 'utf8'));
+      }
     }
 
     const summary = await pool.query(`

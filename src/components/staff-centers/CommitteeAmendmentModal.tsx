@@ -224,7 +224,16 @@ export function CommitteeAmendmentModal({ open, onClose, center, committees, max
           <input id="am-reason" placeholder="เช่น ลาออก 1 คน และแต่งตั้งทดแทน 1 คน / ปรับสลับตำแหน่ง" value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 text-base" />
         </div>
 
-        <AmendmentNewMemberBox newMembers={newMembers} onChange={setNewMembers} />
+        <AmendmentNewMemberBox
+          newMembers={newMembers}
+          defaultLocation={{
+            province: center.province,
+            district: center.district,
+            subdistrict: center.subdistrict,
+            postcode: center.postcode,
+          }}
+          onChange={setNewMembers}
+        />
 
         <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${previewStats.overQuota || previewStats.missing.length > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
           <span className="inline-flex items-center gap-1.5">

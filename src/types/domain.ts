@@ -14,6 +14,8 @@ export interface UserProfile {
   chairman_national_id?: string | null;
   central_group?: string | null;
   can_manage_registry?: boolean;
+  pdpa_accepted_at?: string | null;
+  pdpa_accepted_version?: string | null;
 }
 
 export function canUserManageRegistry(profile: UserProfile | null | undefined): boolean {

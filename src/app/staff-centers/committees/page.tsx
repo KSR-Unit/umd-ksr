@@ -6,7 +6,8 @@ import { UserCheck, ChevronRight, Download } from 'lucide-react';
 import { THAI_PROVINCES, formatProvinceLabel } from '@/config/provinces';
 import { useAuth } from '@/context/AuthContext';
 import type { CenterCommittee } from '@/types/staffCenters';
-import { fetchCommitteesPage } from '@/services/staffCentersService';
+import { fetchCommitteesPage, type CommitteeTermStatusFilter } from '@/services/staffCentersService';
+import { fetchAllCommitteesForExport } from '@/services/staffCentersExportService';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
@@ -25,9 +26,10 @@ export default function StaffCommitteesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
   const [trainedOnly, setTrainedOnly] = useState(false);
-  const [termStatus, setTermStatus] = useState<'' | 'active' | 'expired' | 'expiring_90d'>('');
+  const [termStatus, setTermStatus] = useState<CommitteeTermStatusFilter>('');
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
 
   const effectiveProvince = profile?.role === 'subadmin' ? profile.province || '' : province;
 
@@ -57,24 +59,26 @@ export default function StaffCommitteesPage() {
 
   const handleExportCsv = async () => {
     setExporting(true);
+    setExportProgress(0);
     try {
-      const res = await fetchCommitteesPage({
-        page: 1,
-        pageSize: 3500,
+      const allRows = await fetchAllCommitteesForExport({
         province: effectiveProvince,
         trainedOnly,
         termStatus,
         search: searchTerm,
+        onProgress: setExportProgress,
       });
       downloadCsv(
         `ทำเนียบคณะทำงาน_${new Date().toISOString().slice(0, 10)}.csv`,
-        ['คำนำหน้า', 'ชื่อ', 'นามสกุล', 'ตำแหน่ง', 'สถานะวาระ', 'อำเภอ/เขต', 'จังหวัด', 'เบอร์โทรศัพท์', 'รุ่นที่อบรม', 'เลขที่วุฒิบัตร'],
-        res.rows.map((cm) => [
+        ['คำนำหน้า', 'ชื่อ', 'นามสกุล', 'ตำแหน่ง', 'สถานะวาระ', 'วันครบวาระ', 'คำสั่งต่อวาระ', 'อำเภอ/เขต', 'จังหวัด', 'เบอร์โทรศัพท์', 'รุ่นที่อบรม', 'เลขที่วุฒิบัตร'],
+        allRows.map((cm) => [
           cm.title || '',
           cm.first_name,
           cm.last_name,
           cm.committee_role,
           cm.term_status === 'expired' ? 'หมดวาระ' : 'ดำรงตำแหน่ง',
+          cm.term_end_date || '',
+          cm.extension_order_no ? `${cm.extension_order_no}/${cm.extension_order_year || ''}` : '',
           cm.district || '',
           cm.province || '',
           cm.phone || '',
@@ -82,11 +86,12 @@ export default function StaffCommitteesPage() {
           cm.certificate_no || '',
         ])
       );
-      toast(`ส่งออกรายชื่อ ${res.rows.length.toLocaleString('th-TH')} รายการเรียบร้อยแล้ว`);
+      toast(`ส่งออกรายชื่อครบ ${allRows.length.toLocaleString('th-TH')} รายการเรียบร้อยแล้ว`);
     } catch {
       toast('ส่งออกไฟล์ไม่สำเร็จ', 'error');
     } finally {
       setExporting(false);
+      setExportProgress(0);
     }
   };
 
@@ -115,12 +120,13 @@ export default function StaffCommitteesPage() {
         <select
           aria-label="กรองสถานะวาระ"
           value={termStatus}
-          onChange={(e) => { setTermStatus(e.target.value as '' | 'active' | 'expired' | 'expiring_90d'); setPage(1); }}
+          onChange={(e) => { setTermStatus(e.target.value as CommitteeTermStatusFilter); setPage(1); }}
           className="min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
         >
           <option value="">ทุกสถานะวาระ</option>
           <option value="active">กำลังดำรงตำแหน่ง</option>
           <option value="expiring_90d">ใกล้ครบวาระภายใน 90 วัน</option>
+          <option value="past_due">ครบกำหนดต่อวาระแล้ว</option>
           <option value="expired">หมดวาระ / พ้นตำแหน่ง</option>
         </select>
         <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800">
@@ -129,7 +135,7 @@ export default function StaffCommitteesPage() {
         </label>
         <button type="button" disabled={exporting || totalItems === 0} onClick={handleExportCsv} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
           <Download className="h-3.5 w-3.5 text-blue-600" />
-          <span>{exporting ? 'กำลังส่งออก...' : 'ส่งออก CSV'}</span>
+          <span>{exporting ? `กำลังดึง ${exportProgress.toLocaleString('th-TH')} รายการ...` : 'ส่งออก CSV'}</span>
         </button>
       </div>
 
@@ -152,6 +158,7 @@ export default function StaffCommitteesPage() {
                 </p>
                 <p className="text-xs text-slate-500">
                   {cm.province === 'กรุงเทพมหานคร' ? `เขต${cm.district || '-'} กรุงเทพมหานคร` : `อ.${cm.district || '-'} ${formatProvinceLabel(cm.province)}`} • วุฒิบัตร: {cm.certificate_no || '-'}
+                  {cm.term_end_date ? ` • ครบวาระ ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium' }).format(new Date(`${cm.term_end_date}T00:00:00+07:00`))}` : ''}
                 </p>
               </div>
               {cm.center_id && (

@@ -18,13 +18,49 @@ export interface StagedNewCommitteeMember {
   last_name: string;
   committee_role: string;
   phone: string;
+  email?: string;
+  social_position?: string;
+  address_no?: string;
+  moo?: string;
+  village_or_building?: string;
+  road_soi?: string;
+  subdistrict?: string;
+  district?: string;
+  province?: string;
+  postcode?: string;
   is_trained_mediator: boolean;
   certificate_no: string;
   training_batch: string;
+  training_organizer?: string;
+}
+
+export type OrderBatchType = 'establishment' | 'amendment' | 'extension' | 'termination';
+
+export interface PendingExtensionData {
+  reason?: string;
+  legacy_queue_code?: string;
+  selected_member_ids?: string[];
+  expire_unselected?: boolean;
+  changes?: StagedCommitteeChange[];
+  new_members?: StagedNewCommitteeMember[];
+  staged_at?: string;
+  staged_by?: string | null;
+  staged_by_name?: string | null;
+}
+
+export interface PendingTerminationData {
+  reason?: string;
+  legacy_queue_code?: string;
+  disable_accounts?: boolean;
+  expire_committees?: boolean;
+  staged_at?: string;
+  staged_by?: string | null;
+  staged_by_name?: string | null;
 }
 
 export interface PendingAmendmentData {
   reason: string;
+  legacy_queue_code?: string;
   staged_at: string;
   staged_by?: string | null;
   staged_by_name?: string | null;
@@ -73,6 +109,12 @@ export interface MasterCenter {
   draft_amendment_batch_id?: string | null;
   has_pending_amendment?: boolean;
   pending_amendment_data?: PendingAmendmentData | null;
+  has_pending_extension?: boolean;
+  pending_extension_data?: PendingExtensionData | null;
+  draft_extension_batch_id?: string | null;
+  has_pending_termination?: boolean;
+  pending_termination_data?: PendingTerminationData | null;
+  draft_termination_batch_id?: string | null;
   order_no: string | null;
   order_year: string | null;
   order_date_day: string | null;
@@ -160,6 +202,8 @@ export interface StaffCentersSummary {
   readyCenters: number;
   activeCenters: number;
   pendingAmendmentCenters: number;
+  pendingExtensionCenters?: number;
+  pendingTerminationCenters?: number;
   terminatedCenters: number;
   totalCommittees: number;
   trainedCommittees: number;
@@ -259,7 +303,7 @@ export interface AnnualAssessmentSummary {
 
 export interface OrderBatchRecord {
   id: string;
-  batch_type: 'establishment' | 'amendment';
+  batch_type: OrderBatchType;
   title: string;
   batch_status: 'draft' | 'submitted' | 'signed' | 'cancelled';
   batch_no: string | null;

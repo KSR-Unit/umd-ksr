@@ -17,7 +17,7 @@ import type {
   StaffCentersSummary,
 } from '@/types/staffCenters';
 
-function sanitizeSearchTerm(raw?: string | null): string {
+export function sanitizeSearchTerm(raw?: string | null): string {
   return String(raw || '')
     .trim()
     .replace(/[,()"'\\]/g, ' ')
@@ -51,6 +51,8 @@ export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
     readyCenters: Number(d.readyCenters) || 0,
     activeCenters: Number(d.activeCenters) || 0,
     pendingAmendmentCenters: Number(d.pendingAmendmentCenters) || 0,
+    pendingExtensionCenters: Number(d.pendingExtensionCenters) || 0,
+    pendingTerminationCenters: Number(d.pendingTerminationCenters) || 0,
     terminatedCenters: Number(d.terminatedCenters) || 0,
     totalCommittees: Number(d.totalCommittees) || 0,
     trainedCommittees: Number(d.trainedCommittees) || 0,
@@ -59,7 +61,7 @@ export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
   };
 }
 
-function applyCenterStatusFilter(q: any, statusFilter?: CenterListStatusFilter) {
+export function applyCenterStatusFilter(q: any, statusFilter?: CenterListStatusFilter) {
   if (statusFilter === 'active') {
     return q.or('termination_order_no.is.null,termination_order_no.eq.').neq('status', 'ยุติ');
   }
@@ -101,7 +103,7 @@ function applyCenterStatusFilter(q: any, statusFilter?: CenterListStatusFilter) 
       .eq('has_pending_amendment', true);
   }
   if (statusFilter === 'terminated') {
-    return q.or('status.eq.ยุติ,and(termination_order_no.not.is.null,termination_order_no.neq.)');
+    return q.or('status.eq.ยุติ,and(termination_order_no.not.is.null,termination_order_no.neq.,termination_order_no.not.like.-%)');
   }
   return q;
 }
@@ -117,7 +119,7 @@ export async function fetchMasterCentersPage(opts: {
   let q = supabase
     .from('mediation_centers')
     .select(
-      'id, center_code, name, province, district, subdistrict, phone, status, registration_batch_no, owner_ref_code, committee_verified_at, has_qualification, is_score_passed, has_pending_amendment, pending_amendment_data, order_no, order_year, termination_order_no',
+      'id, center_code, name, province, district, subdistrict, phone, status, registration_batch_no, owner_ref_code, committee_verified_at, has_qualification, is_score_passed, has_pending_amendment, pending_amendment_data, has_pending_extension, has_pending_termination, order_no, order_year, termination_order_no',
       { count: 'exact' }
     );
   const term = sanitizeSearchTerm(opts.search);
@@ -410,35 +412,59 @@ export async function fetchUnevaluatedAnnualCenters(opts: {
   return { rows: d.rows || [], count: Number(d.total) || 0 };
 }
 
+export type CommitteeTermStatusFilter = '' | 'active' | 'expired' | 'expiring_90d' | 'past_due';
+
+export function applyCommitteeFilters(
+  q: any,
+  opts: {
+    province?: string;
+    trainedOnly?: boolean;
+    termStatus?: CommitteeTermStatusFilter;
+    search?: string;
+  }
+) {
+  let query = q.neq('term_status', 'deleted');
+  if (opts.province) query = query.eq('province', opts.province);
+  if (opts.trainedOnly) query = query.or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true');
+  if (opts.termStatus === 'active') query = query.neq('term_status', 'expired');
+  if (opts.termStatus === 'expired') query = query.eq('term_status', 'expired');
+  if (opts.termStatus === 'expiring_90d') {
+    const today = new Date().toISOString().slice(0, 10);
+    const in90d = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    query = query.neq('term_status', 'expired').gte('term_end_date', today).lte('term_end_date', in90d);
+  }
+  if (opts.termStatus === 'past_due') {
+    const today = new Date().toISOString().slice(0, 10);
+    query = query.neq('term_status', 'expired').lt('term_end_date', today);
+  }
+  const term = sanitizeSearchTerm(opts.search);
+  if (term) {
+    query = query.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,certificate_no.ilike.%${term}%,district.ilike.%${term}%`);
+  }
+  return query;
+}
+
 export async function fetchCommitteesPage(opts: {
   page: number;
   pageSize: number;
   province?: string;
   trainedOnly?: boolean;
-  termStatus?: '' | 'active' | 'expired' | 'expiring_90d';
+  termStatus?: CommitteeTermStatusFilter;
   search?: string;
 }) {
-  let q = supabase
-    .from('mediation_center_committees')
-    .select('id, center_id, title, first_name, last_name, committee_role, term_status, term_end_date, extension_order_no, extension_order_year, district, province, phone, certificate_no, training_batch', {
-      count: 'exact',
-    })
-    .neq('term_status', 'deleted');
-  if (opts.province) q = q.eq('province', opts.province);
-  if (opts.trainedOnly) q = q.or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true');
-  if (opts.termStatus === 'active') q = q.neq('term_status', 'expired');
-  if (opts.termStatus === 'expired') q = q.eq('term_status', 'expired');
-  if (opts.termStatus === 'expiring_90d') {
-    const today = new Date().toISOString().slice(0, 10);
-    const in90d = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    q = q.neq('term_status', 'expired').gte('term_end_date', today).lte('term_end_date', in90d);
-  }
-  const term = sanitizeSearchTerm(opts.search);
-  if (term) {
-    q = q.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,certificate_no.ilike.%${term}%,district.ilike.%${term}%`);
-  }
+  const q = applyCommitteeFilters(
+    supabase
+      .from('mediation_center_committees')
+      .select('id, center_id, title, first_name, last_name, committee_role, term_status, term_end_date, extension_order_no, extension_order_year, district, province, phone, certificate_no, training_batch', {
+        count: 'exact',
+      }),
+    opts
+  );
   const from = (opts.page - 1) * opts.pageSize;
-  const { data, count, error } = await q.order('first_name', { ascending: true }).range(from, from + opts.pageSize - 1);
+  const { data, count, error } = await q
+    .order('first_name', { ascending: true })
+    .order('id', { ascending: true })
+    .range(from, from + opts.pageSize - 1);
   if (error) throw error;
   return { rows: (data as CenterCommittee[]) || [], count: count || 0 };
 }

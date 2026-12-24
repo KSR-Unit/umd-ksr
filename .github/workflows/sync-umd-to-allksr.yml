@@ -1,0 +1,23 @@
+name: Sync UMD Master Data to All_KSR
+
+on:
+  workflow_dispatch:
+  schedule:
+    # รันอัตโนมัติทุกวันเวลา 03:00 น. (เวลาประเทศไทย = 20:00 UTC)
+    - cron: '0 20 * * *'
+
+jobs:
+  sync-to-allksr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - name: Sync centers, committees, and assessments from UMD DB to All_KSR DB
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ALL_KSR_DATABASE_URL: ${{ secrets.ALL_KSR_DATABASE_URL }}
+        run: node scripts/sync-umd-to-allksr.mjs
