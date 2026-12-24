@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import { syncLegacyOrdersFromSheets } from './lib/syncLegacyOrders.mjs';
 
 const SHEET1_ID = '1SmxXS_DOKr_o8z7ShnRNHwZMBUzw62ZQVAJ_9K1j1uw'; // DBUC & คณะทำงาน
 const SHEET2_ID = '1e4G1abaJHn-dI7rMJnllderWTT6dBkmb9ET9wsktoZ0'; // คะแนนตรวจตั้ง & คะแนนประจำปี
@@ -360,6 +361,7 @@ async function main() {
       'supabase/migrations/20261217_enforce_ready_requires_assessment.sql',
       'supabase/migrations/20261224_phase6_cutover_prep_backfill_and_pdpa.sql',
       'supabase/migrations/20261224_phase7_all_4_order_batches_and_legacy_cleanup.sql',
+      'supabase/migrations/20261224_phase10_order_history_and_term_rules.sql',
     ];
     for (const relPath of postSyncMigrations) {
       const fullPath = path.join(process.cwd(), relPath);
@@ -368,6 +370,10 @@ async function main() {
         await pool.query(fs.readFileSync(fullPath, 'utf8'));
       }
     }
+
+    console.log('8. Syncing legacy extension & amendment order histories directly from source sheets (bypassing #REF!)...');
+    const legacyOrdSummary = await syncLegacyOrdersFromSheets(pool, fetchSheet, token, SHEET1_ID);
+    console.log('   Legacy order sync result:', legacyOrdSummary);
 
     const summary = await pool.query(`
       SELECT

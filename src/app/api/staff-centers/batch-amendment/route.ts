@@ -181,7 +181,44 @@ export async function POST(req: NextRequest) {
         const alignedTermEnd = activeTermRow?.term_end_date || addYearsIsoDate(signedDate, termYears);
 
         let centerChangedCount = 0;
-        for (const ch of staged.changes || []) {
+        const changedNames: string[] = [];
+        const addedNames: string[] = [];
+        const expiredNames: string[] = [];
+
+        const { count: prevAmdCount } = await admin
+          .from('mediation_center_orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('center_id', c.id)
+          .eq('order_type', 'amendment');
+        const nextRoundNo = (prevAmdCount || 0) + 1;
+
+        const chList = staged.changes || [];
+        const existMap = new Map<string, any>();
+        if (chList.length > 0) {
+          const { data: existRows } = await admin
+            .from('mediation_center_committees')
+            .select('id, title, first_name, last_name, order_history')
+            .in('id', chList.map((x) => x.id));
+          for (const r of existRows || []) existMap.set(r.id as string, r);
+        }
+
+        for (const ch of chList) {
+          const prev = existMap.get(ch.id);
+          const fullName = prev ? `${prev.title || ''}${prev.first_name} ${prev.last_name}`.trim() : ch.id;
+          const prevHist = Array.isArray(prev?.order_history) ? prev.order_history : [];
+          const isExp = ch.term_status === 'expired';
+          const nextHist = [
+            ...prevHist,
+            {
+              type: 'amendment',
+              order_no: orderNo,
+              order_year: orderYear,
+              signed_date: signedDate,
+              role: ch.committee_role,
+              status: ch.term_status,
+              action: isExp ? 'expired_by_amendment' : 'role_updated',
+            },
+          ];
           const { error: uErr } = await admin
             .from('mediation_center_committees')
             .update({
@@ -189,47 +226,66 @@ export async function POST(req: NextRequest) {
               term_status: ch.term_status,
               amendment_order_no: orderNo,
               amendment_order_year: orderYear,
+              order_history: nextHist,
               updated_at: nowIso,
             })
             .eq('id', ch.id);
           if (uErr) throw uErr;
           centerChangedCount += 1;
+          if (isExp) expiredNames.push(fullName);
+          else changedNames.push(fullName);
         }
 
         if (Array.isArray(staged.new_members) && staged.new_members.length > 0) {
-          const inserts = staged.new_members.map((nm) => ({
-            center_id: c.id,
-            citizen_id: String(nm.citizen_id || '').replace(/\D/g, ''),
-            title: nm.title || null,
-            first_name: nm.first_name.trim(),
-            last_name: nm.last_name.trim(),
-            committee_role: nm.committee_role,
-            phone: nm.phone?.trim() || null,
-            email: nm.email?.trim() || null,
-            social_position: nm.social_position?.trim() || null,
-            address_no: nm.address_no?.trim() || null,
-            moo: nm.moo?.trim() || null,
-            village_or_building: nm.village_or_building?.trim() || null,
-            road_soi: nm.road_soi?.trim() || null,
-            province: nm.province?.trim() || c.province,
-            district: nm.district?.trim() || c.district,
-            subdistrict: nm.subdistrict?.trim() || c.subdistrict,
-            postcode: nm.postcode?.trim() || null,
-            is_trained_mediator: Boolean(nm.is_trained_mediator),
-            is_trained_center_committee: Boolean(nm.is_trained_mediator),
-            certificate_no: nm.certificate_no?.trim() || null,
-            training_batch: nm.training_batch?.trim() || null,
-            training_organizer: nm.training_organizer?.trim() || null,
-            is_competent: true,
-            has_no_imprisonment: true,
-            is_verified: true,
-            term_status: 'active',
-            term_start_date: signedDate,
-            term_end_date: alignedTermEnd || null,
-            amendment_order_no: orderNo,
-            amendment_order_year: orderYear,
-            updated_at: nowIso,
-          }));
+          const inserts = staged.new_members.map((nm) => {
+            addedNames.push(`${nm.title || ''}${nm.first_name.trim()} ${nm.last_name.trim()}`.trim());
+            return {
+              center_id: c.id,
+              citizen_id: String(nm.citizen_id || '').replace(/\D/g, ''),
+              title: nm.title || null,
+              first_name: nm.first_name.trim(),
+              last_name: nm.last_name.trim(),
+              committee_role: nm.committee_role,
+              phone: nm.phone?.trim() || null,
+              email: nm.email?.trim() || null,
+              social_position: nm.social_position?.trim() || null,
+              address_no: nm.address_no?.trim() || null,
+              moo: nm.moo?.trim() || null,
+              village_or_building: nm.village_or_building?.trim() || null,
+              road_soi: nm.road_soi?.trim() || null,
+              province: nm.province?.trim() || c.province,
+              district: nm.district?.trim() || c.district,
+              subdistrict: nm.subdistrict?.trim() || c.subdistrict,
+              postcode: nm.postcode?.trim() || null,
+              is_trained_mediator: Boolean(nm.is_trained_mediator),
+              is_trained_center_committee: Boolean(nm.is_trained_mediator),
+              certificate_no: nm.certificate_no?.trim() || null,
+              training_batch: nm.training_batch?.trim() || null,
+              training_organizer: nm.training_organizer?.trim() || null,
+              is_competent: true,
+              has_no_imprisonment: true,
+              is_verified: true,
+              term_status: 'active',
+              term_start_date: signedDate,
+              term_end_date: alignedTermEnd || null,
+              amendment_order_no: orderNo,
+              amendment_order_year: orderYear,
+              order_history: [
+                {
+                  type: 'amendment',
+                  order_no: orderNo,
+                  order_year: orderYear,
+                  signed_date: signedDate,
+                  effective_start_date: signedDate,
+                  effective_end_date: alignedTermEnd || null,
+                  role: nm.committee_role,
+                  status: 'active',
+                  action: 'appointed_by_amendment',
+                },
+              ],
+              updated_at: nowIso,
+            };
+          });
           const { error: insErr } = await admin.from('mediation_center_committees').insert(inserts);
           if (insErr) throw insErr;
           centerChangedCount += inserts.length;
@@ -252,24 +308,31 @@ export async function POST(req: NextRequest) {
 
         totalAffectedMembers += centerChangedCount;
 
-        await admin.from('mediation_center_orders').insert([
-          {
-            center_id: c.id,
-            center_code: c.center_code,
-            province: c.province,
-            order_type: 'amendment',
-            batch_no: batchNo || null,
-            order_no: orderNo,
-            order_year: orderYear,
-            signed_date: signedDate,
-            reason: staged.reason || null,
-            summary: `คำสั่งแก้ไขคณะทำงานที่ ${orderNo}/${orderYear}${batchNo ? ` ครั้งที่ ${batchNo}` : ''} (ปรับปรุง ${centerChangedCount.toLocaleString('th-TH')} รายชื่อ)`,
-            pdf_url: body.pdfUrl?.trim() || null,
-            affected_count: centerChangedCount,
-            created_by: profile.id,
-            created_by_name: profile.name || profile.unit_code || profile.email,
-          },
-        ]);
+        const { error: ordErr } = await admin.from('mediation_center_orders').upsert(
+          [
+            {
+              center_id: c.id,
+              center_code: c.center_code,
+              province: c.province,
+              order_type: 'amendment',
+              batch_no: batchNo || null,
+              order_no: orderNo,
+              order_year: orderYear,
+              signed_date: signedDate,
+              round_no: nextRoundNo,
+              source: 'web',
+              reason: staged.reason || null,
+              summary: `คำสั่งแก้ไขคณะทำงาน (ครั้งที่ ${nextRoundNo}) ที่ ${orderNo}/${orderYear}${batchNo ? ` ชุดที่ ${batchNo}` : ''} (ปรับปรุง ${centerChangedCount.toLocaleString('th-TH')} รายชื่อ)`,
+              member_snapshot: { changed: changedNames, added: addedNames, expired: expiredNames },
+              pdf_url: body.pdfUrl?.trim() || null,
+              affected_count: centerChangedCount,
+              created_by: profile.id,
+              created_by_name: profile.name || profile.unit_code || profile.email,
+            },
+          ],
+          { onConflict: 'center_id,order_type,order_no,order_year' }
+        );
+        if (ordErr) throw ordErr;
 
         await admin
           .from('mediation_centers')

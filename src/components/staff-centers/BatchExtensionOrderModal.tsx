@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CalendarClock, Loader2, Save } from 'lucide-react';
+import { AlertCircle, CalendarClock, Loader2, RotateCcw, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { fetchRegistrySettings } from '@/services/registrySettingsService';
 import type { MasterCenter } from '@/types/staffCenters';
@@ -9,6 +9,7 @@ import { ModalDialog } from '@/components/ui/ModalDialog';
 import { HybridFileField } from '@/components/ui/HybridFileField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
+import { addDaysIso, addTermYearsIso, formatThaiDateMedium } from '@/utils/termDateHelpers';
 
 interface Props {
   open: boolean;
@@ -20,11 +21,13 @@ interface Props {
   onSaved: () => void;
 }
 
-function addYearsIso(startIso: string, years: number): string {
-  const parts = startIso.split('-').map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
-  const d = new Date(Date.UTC(parts[0] + years, parts[1] - 1, parts[2] - 1));
-  return d.toISOString().slice(0, 10);
+function buildInitialPerCenterDates(centers: MasterCenter[], fallbackStart: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const c of centers) {
+    const nextDay = c.current_term_end_date ? addDaysIso(c.current_term_end_date, 1) : '';
+    map[c.id] = nextDay || fallbackStart;
+  }
+  return map;
 }
 
 export function BatchExtensionOrderModal({
@@ -41,10 +44,8 @@ export function BatchExtensionOrderModal({
   const [orderNo, setOrderNo] = useState('');
   const [orderYear, setOrderYear] = useState(String(new Date().getFullYear() + 543));
   const [signedDate, setSignedDate] = useState(todayIso);
-  const [termStartDate, setTermStartDate] = useState(todayIso);
-  const [termEndDate, setTermEndDate] = useState(() => addYearsIso(todayIso, 3));
   const [termYears, setTermYears] = useState(3);
-  const [unlockEndDate, setUnlockEndDate] = useState(false);
+  const [perCenterStart, setPerCenterStart] = useState<Record<string, string>>({});
   const [pdfUrl, setPdfUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -55,20 +56,26 @@ export function BatchExtensionOrderModal({
     setOrderNo('');
     setOrderYear(String(new Date().getFullYear() + 543));
     setSignedDate(now);
-    setTermStartDate(now);
     setTermYears(3);
-    setTermEndDate(addYearsIso(now, 3));
-    setUnlockEndDate(false);
+    setPerCenterStart(buildInitialPerCenterDates(presetCenters, now));
     setPdfUrl('');
     setErrorMsg('');
     fetchRegistrySettings()
       .then((cfg) => {
-        const yrs = cfg.default_term_years || 3;
-        setTermYears(yrs);
-        setTermEndDate(addYearsIso(now, yrs));
+        setTermYears(cfg.default_term_years || 3);
       })
       .catch(() => {});
-  }, [open]);
+  }, [open, presetCenters]);
+
+  const applyAllSameDate = (iso: string) => {
+    const next: Record<string, string> = {};
+    for (const c of presetCenters) next[c.id] = iso;
+    setPerCenterStart(next);
+  };
+
+  const resetAutoContinuity = () => {
+    setPerCenterStart(buildInitialPerCenterDates(presetCenters, signedDate));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +84,16 @@ export function BatchExtensionOrderModal({
       setErrorMsg('ไม่พบศูนย์ในชุดที่เลือก');
       return;
     }
+    const perCenterEffectiveDates: Record<string, { startDate: string; endDate: string }> = {};
+    for (const c of presetCenters) {
+      const startDate = (perCenterStart[c.id] || signedDate).trim();
+      if (!startDate) {
+        setErrorMsg(`กรุณาระบุวันที่มีผลของศูนย์ ${c.center_code}`);
+        return;
+      }
+      perCenterEffectiveDates[c.id] = { startDate, endDate: addTermYearsIso(startDate, termYears) };
+    }
+
     setSaving(true);
     try {
       const { data: sess } = await supabase.auth.getSession();
@@ -93,8 +110,9 @@ export function BatchExtensionOrderModal({
           orderNo: orderNo.trim(),
           orderYear: orderYear.trim(),
           signedDate,
-          termStartDate,
-          termEndDate,
+          termStartDate: signedDate,
+          termEndDate: addTermYearsIso(signedDate, termYears),
+          perCenterEffectiveDates,
           pdfUrl,
         }),
       });
@@ -118,8 +136,8 @@ export function BatchExtensionOrderModal({
       open={open}
       onClose={onClose}
       title={batchTitle ? `บันทึกเลขคำสั่งต่อวาระ • ${batchTitle}` : 'บันทึกคำสั่งต่อวาระคณะทำงานเป็นชุด'}
-      subtitle={`จำนวน ${presetCenters.length.toLocaleString('th-TH')} ศูนย์ • ต่อวาระให้คณะทำงานที่ดำรงตำแหน่งทั้งหมดในชุดนี้`}
-      maxWidthClass="max-w-2xl"
+      subtitle={`จำนวน ${presetCenters.length.toLocaleString('th-TH')} ศูนย์ • ใช้เลขคำสั่งและวันที่ลงนามร่วมกัน โดยกำหนดวันมีผลแยกรายศูนย์ได้`}
+      maxWidthClass="max-w-3xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
@@ -135,7 +153,7 @@ export function BatchExtensionOrderModal({
             <input
               id="be-no"
               required
-              placeholder="เช่น 157 หรือ 157/2569"
+              placeholder="เช่น 321 หรือ 321/2569"
               value={orderNo}
               onChange={(e) => {
                 const v = e.target.value;
@@ -152,38 +170,59 @@ export function BatchExtensionOrderModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="be-signed" className="block text-sm font-semibold text-slate-800">วันที่ลงนาม <span className="text-red-600">*</span></label>
-            <input id="be-signed" type="date" required value={signedDate} onChange={(e) => { setSignedDate(e.target.value); setTermStartDate(e.target.value); if (!unlockEndDate) setTermEndDate(addYearsIso(e.target.value, termYears)); }} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base" />
+            <input id="be-signed" type="date" required value={signedDate} onChange={(e) => setSignedDate(e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base" />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-bold text-emerald-950">
-            <span className="inline-flex items-center gap-1.5"><CalendarClock className="h-4 w-4 text-emerald-700" />กำหนดวาระใหม่ ({termYears} ปี)</span>
-            <button type="button" onClick={() => { const next = !unlockEndDate; setUnlockEndDate(next); if (!next && termStartDate) setTermEndDate(addYearsIso(termStartDate, termYears)); }} className="text-blue-700 hover:underline">
-              {unlockEndDate ? 'คำนวณอัตโนมัติ' : 'กำหนดวันครบวาระเอง'}
-            </button>
+        <div className="space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-950">
+              <CalendarClock className="h-4 w-4 text-emerald-700" />
+              วันที่มีผลบังคับใช้แยกรายศูนย์ (วาระใหม่ {termYears} ปี)
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={resetAutoContinuity} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-50">
+                <RotateCcw className="h-3 w-3" /><span>ต่อจากวันครบวาระเดิม</span>
+              </button>
+              <button type="button" onClick={() => applyAllSameDate(signedDate)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">
+                ใช้วันที่ลงนามทั้งชุด
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="be-start" className="block text-xs font-semibold text-slate-800">วันเริ่มวาระ <span className="text-red-600">*</span></label>
-              <input id="be-start" type="date" required value={termStartDate} onChange={(e) => { setTermStartDate(e.target.value); if (!unlockEndDate) setTermEndDate(addYearsIso(e.target.value, termYears)); }} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="be-end" className="block text-xs font-semibold text-slate-800">วันครบวาระ <span className="text-red-600">*</span></label>
-              <input id="be-end" type="date" required readOnly={!unlockEndDate} value={termEndDate} onChange={(e) => setTermEndDate(e.target.value)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-base ${!unlockEndDate ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600' : 'border-slate-300 bg-white'}`} />
-            </div>
+
+          <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+            {presetCenters.map((c, idx) => {
+              const effStart = perCenterStart[c.id] || signedDate;
+              const effEnd = addTermYearsIso(effStart, termYears);
+              return (
+                <div key={c.id} className="flex flex-col justify-between gap-2 rounded-xl border border-emerald-200/80 bg-white p-2.5 text-xs sm:flex-row sm:items-center">
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900">
+                      <span className="text-slate-500">{idx + 1}.</span> <span className="text-blue-700">{c.center_code}</span> • {formatThaiArea(c.subdistrict, c.district, c.province)}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      วาระเดิมสิ้นสุด: {c.current_term_end_date ? formatThaiDateMedium(c.current_term_end_date) : 'ไม่ระบุ'}
+                      {effEnd ? ` → ครบวาระใหม่: ${formatThaiDateMedium(effEnd)}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <label htmlFor={`eff-${c.id}`} className="text-[11px] font-bold text-slate-700">มีผล:</label>
+                    <input
+                      id={`eff-${c.id}`}
+                      type="date"
+                      required
+                      value={effStart}
+                      onChange={(e) => setPerCenterStart((prev) => ({ ...prev, [c.id]: e.target.value }))}
+                      className="min-h-10 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-base sm:text-xs"
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         <HybridFileField label="แนบไฟล์คำสั่งต่อวาระ (PDF หรือลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
-
-        <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs">
-          {presetCenters.map((c, idx) => (
-            <div key={c.id} className="rounded-lg bg-white px-2.5 py-1.5 font-medium text-slate-800">
-              <span className="font-bold text-slate-500">{idx + 1}.</span> <span className="font-bold text-blue-700">{c.center_code}</span> • {formatThaiArea(c.subdistrict, c.district, c.province)}
-            </div>
-          ))}
-        </div>
 
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">ยกเลิก</button>

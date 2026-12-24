@@ -130,6 +130,7 @@ export interface MasterCenter {
   termination_order_no: string | null;
   termination_order_year: string | null;
   termination_date: string | null;
+  current_term_end_date?: string | null;
   notes: string | null;
 }
 
@@ -175,6 +176,19 @@ export interface CenterCommittee {
   extension_order_year: string | null;
   amendment_order_no: string | null;
   amendment_order_year: string | null;
+  order_history?: CommitteeOrderHistoryEntry[] | null;
+}
+
+export interface CommitteeOrderHistoryEntry {
+  type: 'establishment' | 'amendment' | 'extension' | 'termination';
+  order_no: string;
+  order_year: string;
+  signed_date?: string | null;
+  effective_start_date?: string | null;
+  effective_end_date?: string | null;
+  role?: string | null;
+  status?: string | null;
+  action?: string | null;
 }
 
 export interface CenterAssessment {
@@ -273,6 +287,14 @@ export interface CenterOrderRecord {
   summary: string | null;
   pdf_url: string | null;
   affected_count: number;
+  source?: string | null;
+  round_no?: number | null;
+  member_snapshot?: {
+    renewed?: string[];
+    added?: string[];
+    changed?: string[];
+    expired?: string[];
+  } | null;
   created_by_name: string | null;
   created_at: string;
 }

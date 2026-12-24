@@ -68,6 +68,19 @@ export function CommitteeOptionalDetails({
               {form.extension_order_no && <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-800 border border-indigo-200">ต่อวาระ {form.extension_order_no}/{form.extension_order_year || '-'}</span>}
             </div>
           )}
+          {Array.isArray(form.order_history) && form.order_history.length > 0 && (
+            <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-2.5 text-[11px]">
+              <p className="font-bold text-slate-700">ประวัติคำสั่งรายบุคคล ({form.order_history.length.toLocaleString('th-TH')} รายการ)</p>
+              {form.order_history.map((h, i) => (
+                <p key={`${h.type}-${h.order_no}-${h.order_year}-${i}`} className="text-slate-600">
+                  • {h.type === 'extension' ? 'ต่อวาระ' : h.type === 'amendment' ? 'แก้ไข' : 'แต่งตั้ง'} คำสั่งที่ <strong>{h.order_no}/{h.order_year}</strong>
+                  {h.role ? ` (${h.role})` : ''}
+                  {h.status === 'expired' ? ' • พ้นวาระ' : ''}
+                  {h.effective_start_date && h.effective_end_date ? ` • มีผล ${h.effective_start_date} ถึง ${h.effective_end_date}` : h.signed_date ? ` • ลงวันที่ ${h.signed_date}` : ''}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </details>

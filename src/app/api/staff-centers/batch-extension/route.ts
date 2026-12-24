@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
       signedDate?: string;
       termStartDate?: string;
       termEndDate?: string;
+      perCenterEffectiveDates?: Record<string, { startDate?: string; endDate?: string }>;
       pdfUrl?: string;
     };
 
@@ -131,17 +132,21 @@ export async function POST(req: NextRequest) {
       const orderNo = String(body.orderNo || '').trim();
       const orderYear = String(body.orderYear || '').replace(/\D/g, '').slice(0, 4);
       const signedDate = String(body.signedDate || '').trim() || nowIso.slice(0, 10);
-      const termStartDate = String(body.termStartDate || '').trim() || signedDate;
-      const termEndDate = String(body.termEndDate || '').trim() || addYearsIso(termStartDate, 3);
+      const defaultStartDate = String(body.termStartDate || '').trim() || signedDate;
+      const perCenterDates = body.perCenterEffectiveDates || {};
 
       if (centerIds.length === 0 || !orderNo || orderYear.length !== 4) {
         return NextResponse.json({ error: 'กรุณาเลือกศูนย์และระบุเลขคำสั่งต่อวาระกับปี พ.ศ. 4 หลักให้ครบถ้วน' }, { status: 400 });
       }
 
-      const { data: centers } = await admin
-        .from('mediation_centers')
-        .select('id, center_code, name, province, district, subdistrict, pending_extension_data')
-        .in('id', centerIds);
+      const [{ data: cfgRow }, { data: centers }] = await Promise.all([
+        admin.from('mediation_registry_settings').select('default_term_years').eq('id', 1).maybeSingle(),
+        admin
+          .from('mediation_centers')
+          .select('id, center_code, name, province, district, subdistrict, pending_extension_data')
+          .in('id', centerIds),
+      ]);
+      const termYears = Number(cfgRow?.default_term_years) >= 1 ? Math.round(Number(cfgRow?.default_term_years)) : 3;
 
       if (!centers || centers.length === 0) {
         return NextResponse.json({ error: 'ไม่พบศูนย์ในชุดที่เลือก' }, { status: 404 });
@@ -154,88 +159,180 @@ export async function POST(req: NextRequest) {
         if (!canAccessProvince(profile, c.province)) {
           return NextResponse.json({ error: `ไม่มีสิทธิ์ออกคำสั่งข้ามจังหวัด (${c.province})` }, { status: 403 });
         }
+        const customDates = perCenterDates[c.id];
+        const cStart = String(customDates?.startDate || '').trim() || defaultStartDate;
+        const cEnd = String(customDates?.endDate || '').trim() || addYearsIso(cStart, termYears);
         const staged = (c.pending_extension_data || {}) as PendingExtensionData;
+
+        const { count: prevExtCount } = await admin
+          .from('mediation_center_orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('center_id', c.id)
+          .eq('order_type', 'extension');
+        const nextRoundNo = (prevExtCount || 0) + 1;
+
+        const renewedNames: string[] = [];
+        const addedNames: string[] = [];
+        const expiredNames: string[] = [];
         let centerExtendedCount = 0;
 
         if (Array.isArray(staged.changes) && staged.changes.length > 0) {
+          const chIds = staged.changes.map((x) => x.id);
+          const { data: existingRows } = await admin
+            .from('mediation_center_committees')
+            .select('id, title, first_name, last_name, order_history')
+            .in('id', chIds);
+          const existMap = new Map((existingRows || []).map((r) => [r.id as string, r]));
+
           for (const ch of staged.changes) {
             const isActive = ch.term_status === 'active';
-            const { error: uErr } = await admin
-              .from('mediation_center_committees')
-              .update({
-                committee_role: ch.committee_role,
-                term_status: ch.term_status,
-                extension_order_no: orderNo,
-                extension_order_year: orderYear,
-                ...(isActive ? { term_start_date: termStartDate, term_end_date: termEndDate } : {}),
-                updated_at: nowIso,
-              })
-              .eq('id', ch.id);
+            const prev = existMap.get(ch.id);
+            const fullName = prev ? `${prev.title || ''}${prev.first_name} ${prev.last_name}`.trim() : ch.id;
+            const prevHist = Array.isArray(prev?.order_history) ? prev.order_history : [];
+            const nextHist = [
+              ...prevHist,
+              {
+                type: 'extension',
+                order_no: orderNo,
+                order_year: orderYear,
+                signed_date: signedDate,
+                effective_start_date: isActive ? cStart : null,
+                effective_end_date: isActive ? cEnd : null,
+                role: ch.committee_role,
+                status: ch.term_status,
+                action: isActive ? 'renewed' : 'expired_at_renewal',
+              },
+            ];
+            // คงเลขคำสั่งเดิมของคนพ้นวาระไว้ไม่ลบทิ้ง และอัปเดตเลขคำสั่งต่อวาระเฉพาะคนที่ได้รับการต่อวาระจริง
+            const updateFields = isActive
+              ? {
+                  committee_role: ch.committee_role,
+                  term_status: 'active',
+                  extension_order_no: orderNo,
+                  extension_order_year: orderYear,
+                  term_start_date: cStart,
+                  term_end_date: cEnd,
+                  order_history: nextHist,
+                  updated_at: nowIso,
+                }
+              : {
+                  committee_role: ch.committee_role,
+                  term_status: 'expired',
+                  order_history: nextHist,
+                  updated_at: nowIso,
+                };
+            const { error: uErr } = await admin.from('mediation_center_committees').update(updateFields).eq('id', ch.id);
             if (uErr) throw uErr;
-            if (isActive) centerExtendedCount += 1;
+            if (isActive) {
+              centerExtendedCount += 1;
+              renewedNames.push(fullName);
+            } else {
+              expiredNames.push(fullName);
+            }
           }
         } else {
           let targetIds = Array.isArray(staged.selected_member_ids) ? staged.selected_member_ids : [];
+          let targetRows: any[] = [];
           if (targetIds.length === 0) {
             const { data: activeMembers } = await admin
               .from('mediation_center_committees')
-              .select('id')
+              .select('id, title, first_name, last_name, committee_role, order_history')
               .eq('center_id', c.id)
               .neq('term_status', 'deleted')
               .neq('term_status', 'expired');
-            targetIds = (activeMembers || []).map((m) => m.id);
+            targetRows = activeMembers || [];
+            targetIds = targetRows.map((m) => m.id);
+          } else {
+            const { data: selRows } = await admin
+              .from('mediation_center_committees')
+              .select('id, title, first_name, last_name, committee_role, order_history')
+              .in('id', targetIds);
+            targetRows = selRows || [];
           }
-          if (targetIds.length > 0) {
+          for (const m of targetRows) {
+            const prevHist = Array.isArray(m.order_history) ? m.order_history : [];
+            const nextHist = [
+              ...prevHist,
+              {
+                type: 'extension',
+                order_no: orderNo,
+                order_year: orderYear,
+                signed_date: signedDate,
+                effective_start_date: cStart,
+                effective_end_date: cEnd,
+                role: m.committee_role,
+                status: 'active',
+                action: 'renewed',
+              },
+            ];
             const { error: uErr } = await admin
               .from('mediation_center_committees')
               .update({
                 extension_order_no: orderNo,
                 extension_order_year: orderYear,
-                term_start_date: termStartDate,
-                term_end_date: termEndDate,
+                term_start_date: cStart,
+                term_end_date: cEnd,
                 term_status: 'active',
+                order_history: nextHist,
                 updated_at: nowIso,
               })
-              .in('id', targetIds);
+              .eq('id', m.id);
             if (uErr) throw uErr;
-            centerExtendedCount += targetIds.length;
+            renewedNames.push(`${m.title || ''}${m.first_name} ${m.last_name}`.trim());
           }
+          centerExtendedCount += targetRows.length;
         }
 
         if (Array.isArray(staged.new_members) && staged.new_members.length > 0) {
-          const inserts = staged.new_members.map((nm) => ({
-            center_id: c.id,
-            citizen_id: String(nm.citizen_id || '').replace(/\D/g, ''),
-            title: nm.title || null,
-            first_name: nm.first_name.trim(),
-            last_name: nm.last_name.trim(),
-            committee_role: nm.committee_role,
-            phone: nm.phone?.trim() || null,
-            email: nm.email?.trim() || null,
-            social_position: nm.social_position?.trim() || null,
-            address_no: nm.address_no?.trim() || null,
-            moo: nm.moo?.trim() || null,
-            village_or_building: nm.village_or_building?.trim() || null,
-            road_soi: nm.road_soi?.trim() || null,
-            province: nm.province?.trim() || c.province,
-            district: nm.district?.trim() || c.district,
-            subdistrict: nm.subdistrict?.trim() || c.subdistrict,
-            postcode: nm.postcode?.trim() || null,
-            is_trained_mediator: Boolean(nm.is_trained_mediator),
-            is_trained_center_committee: Boolean(nm.is_trained_mediator),
-            certificate_no: nm.certificate_no?.trim() || null,
-            training_batch: nm.training_batch?.trim() || null,
-            training_organizer: nm.training_organizer?.trim() || null,
-            is_competent: true,
-            has_no_imprisonment: true,
-            is_verified: true,
-            term_status: 'active',
-            term_start_date: termStartDate,
-            term_end_date: termEndDate,
-            extension_order_no: orderNo,
-            extension_order_year: orderYear,
-            updated_at: nowIso,
-          }));
+          const inserts = staged.new_members.map((nm) => {
+            addedNames.push(`${nm.title || ''}${nm.first_name.trim()} ${nm.last_name.trim()}`.trim());
+            return {
+              center_id: c.id,
+              citizen_id: String(nm.citizen_id || '').replace(/\D/g, ''),
+              title: nm.title || null,
+              first_name: nm.first_name.trim(),
+              last_name: nm.last_name.trim(),
+              committee_role: nm.committee_role,
+              phone: nm.phone?.trim() || null,
+              email: nm.email?.trim() || null,
+              social_position: nm.social_position?.trim() || null,
+              address_no: nm.address_no?.trim() || null,
+              moo: nm.moo?.trim() || null,
+              village_or_building: nm.village_or_building?.trim() || null,
+              road_soi: nm.road_soi?.trim() || null,
+              province: nm.province?.trim() || c.province,
+              district: nm.district?.trim() || c.district,
+              subdistrict: nm.subdistrict?.trim() || c.subdistrict,
+              postcode: nm.postcode?.trim() || null,
+              is_trained_mediator: Boolean(nm.is_trained_mediator),
+              is_trained_center_committee: Boolean(nm.is_trained_mediator),
+              certificate_no: nm.certificate_no?.trim() || null,
+              training_batch: nm.training_batch?.trim() || null,
+              training_organizer: nm.training_organizer?.trim() || null,
+              is_competent: true,
+              has_no_imprisonment: true,
+              is_verified: true,
+              term_status: 'active',
+              term_start_date: cStart,
+              term_end_date: cEnd,
+              extension_order_no: orderNo,
+              extension_order_year: orderYear,
+              order_history: [
+                {
+                  type: 'extension',
+                  order_no: orderNo,
+                  order_year: orderYear,
+                  signed_date: signedDate,
+                  effective_start_date: cStart,
+                  effective_end_date: cEnd,
+                  role: nm.committee_role,
+                  status: 'active',
+                  action: 'appointed_at_renewal',
+                },
+              ],
+              updated_at: nowIso,
+            };
+          });
           const { error: insErr } = await admin.from('mediation_center_committees').insert(inserts);
           if (insErr) throw insErr;
           centerExtendedCount += inserts.length;
@@ -244,25 +341,32 @@ export async function POST(req: NextRequest) {
 
         totalExtendedMembers += centerExtendedCount;
 
-        await admin.from('mediation_center_orders').insert([
-          {
-            center_id: c.id,
-            center_code: c.center_code,
-            province: c.province,
-            order_type: 'extension',
-            order_no: orderNo,
-            order_year: orderYear,
-            signed_date: signedDate,
-            effective_start_date: termStartDate,
-            effective_end_date: termEndDate,
-            reason: staged.reason || null,
-            summary: `คำสั่งต่อวาระคณะทำงาน ที่ ${orderNo}/${orderYear} (${centerExtendedCount} คน)`,
-            pdf_url: body.pdfUrl?.trim() || null,
-            affected_count: centerExtendedCount,
-            created_by: profile.id,
-            created_by_name: profile.name || profile.unit_code || profile.email,
-          },
-        ]);
+        const { error: ordErr } = await admin.from('mediation_center_orders').upsert(
+          [
+            {
+              center_id: c.id,
+              center_code: c.center_code,
+              province: c.province,
+              order_type: 'extension',
+              order_no: orderNo,
+              order_year: orderYear,
+              signed_date: signedDate,
+              effective_start_date: cStart,
+              effective_end_date: cEnd,
+              round_no: nextRoundNo,
+              source: 'web',
+              reason: staged.reason || null,
+              summary: `คำสั่งต่อวาระคณะทำงาน (รอบที่ ${nextRoundNo}) ที่ ${orderNo}/${orderYear} (${centerExtendedCount.toLocaleString('th-TH')} คน)`,
+              member_snapshot: { renewed: renewedNames, added: addedNames, expired: expiredNames },
+              pdf_url: body.pdfUrl?.trim() || null,
+              affected_count: centerExtendedCount,
+              created_by: profile.id,
+              created_by_name: profile.name || profile.unit_code || profile.email,
+            },
+          ],
+          { onConflict: 'center_id,order_type,order_no,order_year' }
+        );
+        if (ordErr) throw ordErr;
 
         await admin
           .from('mediation_centers')
@@ -293,8 +397,8 @@ export async function POST(req: NextRequest) {
         action: 'committee_extension_batch',
         entityType: 'committee',
         entityId: body.batchId || null,
-        summary: `บันทึกคำสั่งต่อวาระแบบกลุ่ม ที่ ${orderNo}/${orderYear} จำนวน ${centers.length} ศูนย์ (${totalExtendedMembers} คน${totalAddedMembers > 0 ? `, แต่งตั้งใหม่ ${totalAddedMembers} คน` : ''})`,
-        metadata: { orderNo, orderYear, signedDate, termStartDate, termEndDate, centerCount: centers.length, totalExtendedMembers, totalAddedMembers },
+        summary: `บันทึกคำสั่งต่อวาระแบบกลุ่ม ที่ ${orderNo}/${orderYear} จำนวน ${centers.length.toLocaleString('th-TH')} ศูนย์ (${totalExtendedMembers.toLocaleString('th-TH')} คน${totalAddedMembers > 0 ? `, แต่งตั้งใหม่ ${totalAddedMembers.toLocaleString('th-TH')} คน` : ''})`,
+        metadata: { orderNo, orderYear, signedDate, perCenterEffectiveDates: perCenterDates, centerCount: centers.length, totalExtendedMembers, totalAddedMembers },
       });
 
       return NextResponse.json({
