@@ -14,6 +14,9 @@ import {
   UserCheck,
   FileCheck2,
   SlidersHorizontal,
+  FilePlus2,
+  FilePenLine,
+  CalendarClock,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -130,29 +133,60 @@ export const NAV_SECTIONS: NavSection[] = [
 
 export const STAFF_NAV_SECTIONS: NavSection[] = [
   {
-    heading: 'งานทะเบียนศูนย์ (เจ้าหน้าที่)',
+    heading: 'คิวงานและคำสั่งนายทะเบียน',
     items: [
       {
-        label: 'ทะเบียนศูนย์ไกล่เกลี่ยฯ',
+        label: 'ขอตั้งศูนย์ใหม่',
+        href: '/staff-centers/establishment',
+        icon: FilePlus2,
+        adminOrSubadminOnly: true,
+        description: 'รับคำขอ ตรวจคณะทำงาน ประเมินตั้งศูนย์ และจัดชุดออกประกาศ/คำสั่งตั้งศูนย์',
+      },
+      {
+        label: 'แก้ไขคณะทำงาน & ยุบเลิก',
+        href: '/staff-centers/amendments',
+        icon: FilePenLine,
+        adminOrSubadminOnly: true,
+        description: 'จัดชุดคำสั่งแก้ไขเปลี่ยนแปลงคณะทำงาน และคำสั่งยุบ/ยกเลิกศูนย์เป็นชุด',
+      },
+      {
+        label: 'ต่อวาระคณะทำงาน',
+        href: '/staff-centers/extensions',
+        icon: CalendarClock,
+        adminOrSubadminOnly: true,
+        description: 'คิวคำสั่งต่อวาระเป็นชุด และแจ้งเตือนศูนย์ที่ใกล้ครบวาระภายใน 90 วันอัตโนมัติ',
+      },
+    ],
+  },
+  {
+    heading: 'ทะเบียนและข้อมูลกลาง',
+    items: [
+      {
+        label: 'ศูนย์ที่ขึ้นทะเบียนแล้ว',
         href: '/staff-centers',
         icon: Building2,
         adminOrSubadminOnly: true,
-        description: 'ขึ้นทะเบียนศูนย์ใหม่ แก้ไขที่ตั้ง คำสั่งตั้ง/ยุบศูนย์ และออกรหัสเข้าใช้งาน',
+        description: 'ฐานข้อมูลศูนย์ที่เปิดดำเนินการ ชุดประกาศ/คำสั่ง และศูนย์ที่ยุติแล้ว',
       },
       {
-        label: 'คณะทำงานบริหารประจำศูนย์',
+        label: 'ทำเนียบคณะทำงาน',
         href: '/staff-centers/committees',
         icon: UserCheck,
         adminOrSubadminOnly: true,
         description: 'ค้นหาและตรวจสอบรายชื่อคณะทำงาน วาระ และประวัติการอบรม',
       },
       {
-        label: 'ผลตรวจตั้งและประเมินประจำปี',
+        label: 'การประเมินศูนย์',
         href: '/staff-centers/assessments',
         icon: FileCheck2,
         adminOrSubadminOnly: true,
         description: 'บันทึกผลตรวจประเมินเพื่อตั้งศูนย์ และผลประเมินมาตรฐานประจำปี',
       },
+    ],
+  },
+  {
+    heading: 'ระบบ',
+    items: [
       {
         label: 'ตั้งค่าเกณฑ์และตัวเลือกทะเบียน',
         href: '/staff-centers/settings',

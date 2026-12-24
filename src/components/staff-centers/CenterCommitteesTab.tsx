@@ -164,7 +164,7 @@ export function CenterCommitteesTab({
                 <XCircle className="h-3.5 w-3.5" /><span>นำออกจากคิว</span>
               </button>
             )}
-            <Link href="/staff-centers?status=pending_amendment" className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-amber-700 px-3 py-1.5 font-bold text-white hover:bg-amber-800">
+            <Link href="/staff-centers/amendments" className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-amber-700 px-3 py-1.5 font-bold text-white hover:bg-amber-800">
               <span>ไปคิวออกคำสั่งแก้ไขเป็นชุด</span>
             </Link>
           </div>

@@ -223,7 +223,7 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
   const handleDeleteUnregisteredCenter = async () => {
     if (!canDeleteUnregisteredNow) {
       if (inDraftBatch) {
-        toast('ศูนย์นี้อยู่ในชุดเสนอลงนามแล้ว กรุณานำออกจากชุดในแท็บ "2. รอออกประกาศ" ก่อนย้อนขั้น', 'info');
+        toast('ศูนย์นี้อยู่ในชุดเสนอลงนามแล้ว กรุณานำออกจากชุดในเมนู "ขอตั้งศูนย์ใหม่" แท็บ "2. รอออกประกาศ/คำสั่งตั้งศูนย์" ก่อนย้อนขั้น', 'info');
         return;
       }
       if (hasAnyAssessments) {
@@ -258,15 +258,16 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
       return;
     }
     toast(json.summary || 'ลบคำร้องตั้งศูนย์เรียบร้อยแล้ว');
-    router.push('/staff-centers');
+    router.push('/staff-centers/establishment');
   };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <Link href="/staff-centers" className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /><span>กลับหน้ารวมทะเบียนศูนย์</span>
+          <Link href={!terminated && !isRegistered ? '/staff-centers/establishment' : '/staff-centers'} className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>{!terminated && !isRegistered ? 'กลับหน้าขอตั้งศูนย์ใหม่' : 'กลับหน้าศูนย์ที่ขึ้นทะเบียนแล้ว'}</span>
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{center.name}</h1>

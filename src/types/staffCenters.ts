@@ -328,3 +328,18 @@ export interface RegisteredOrderGroup {
   signed_date_label: string | null;
   pdf_url: string | null;
 }
+
+export interface ExpiringExtensionCenterRow {
+  id: string;
+  center_code: string;
+  name: string;
+  province: string;
+  district: string;
+  subdistrict: string;
+  phone: string | null;
+  order_no: string | null;
+  order_year: string | null;
+  active_members: number;
+  affected_members: number;
+  earliest_term_end: string | null;
+}

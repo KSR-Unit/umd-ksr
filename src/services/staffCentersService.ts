@@ -10,6 +10,7 @@ import type {
   CenterAssessment,
   CenterCommittee,
   CenterOrderRecord,
+  ExpiringExtensionCenterRow,
   LinkedCenterAccount,
   MasterCenter,
   RegisteredOrderGroup,
@@ -63,7 +64,7 @@ export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
 
 export function applyCenterStatusFilter(q: any, statusFilter?: CenterListStatusFilter) {
   if (statusFilter === 'active') {
-    return q.or('termination_order_no.is.null,termination_order_no.eq.').neq('status', 'ยุติ');
+    return q.or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%').neq('status', 'ยุติ');
   }
   if (statusFilter === 'pending') {
     return q
@@ -93,7 +94,7 @@ export function applyCenterStatusFilter(q: any, statusFilter?: CenterListStatusF
   }
   if (statusFilter === 'registered') {
     return q
-      .or('termination_order_no.is.null,termination_order_no.eq.')
+      .or('termination_order_no.is.null,termination_order_no.eq.,termination_order_no.like.-%')
       .not('status', 'in', '("รอตรวจตั้ง","ขาดคำขอ","ไม่พร้อมขึ้น","พร้อมขึ้นทะเบียน","พร้อมจัดตั้ง","ยุติ")');
   }
   if (statusFilter === 'pending_amendment') {
@@ -512,4 +513,33 @@ export async function fetchCentersByAnnouncementOrder(
   const { data, error } = await q;
   if (error) throw error;
   return (data as MasterCenter[]) || [];
+}
+
+export async function fetchExpiringExtensionCenters(opts: {
+  mode: 'expiring_90d' | 'past_due';
+  province?: string;
+  search?: string;
+  page: number;
+  pageSize: number;
+}): Promise<{
+  expiring90dCenters: number;
+  pastDueCenters: number;
+  total: number;
+  rows: ExpiringExtensionCenterRow[];
+}> {
+  const { data, error } = await supabase.rpc('get_expiring_extension_centers_rpc', {
+    p_mode: opts.mode,
+    p_province: opts.province || '',
+    p_search: sanitizeSearchTerm(opts.search),
+    p_limit: opts.pageSize,
+    p_offset: (opts.page - 1) * opts.pageSize,
+  });
+  if (error) throw error;
+  const d = (data || {}) as Record<string, any>;
+  return {
+    expiring90dCenters: Number(d.expiring90dCenters) || 0,
+    pastDueCenters: Number(d.pastDueCenters) || 0,
+    total: Number(d.total) || 0,
+    rows: Array.isArray(d.rows) ? (d.rows as ExpiringExtensionCenterRow[]) : [],
+  };
 }
