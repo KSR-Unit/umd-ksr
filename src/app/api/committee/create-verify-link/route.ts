@@ -8,6 +8,7 @@ import {
 import { recordRegistryAudit } from '@/lib/registryAudit';
 
 const DEFAULT_VERIFY_TOKEN_TTL_MINUTES = 1440; // 24 ชั่วโมง (ปรับได้ในหน้าตั้งค่าผู้ดูแลระบบสูงสุด)
+const normCode = (s?: string | null) => String(s || '').trim().replace(/\s+/g, '').toLowerCase();
 
 /**
  * สร้างลิงก์แบบใช้ครั้งเดียวพร้อมวันหมดอายุ 7 วัน ให้คณะทำงานยืนยันข้อมูลและเปิดใช้งานบัญชี
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
       .from('mediation_center_committees')
       .select('id, center_id, legacy_center_key, province, title, first_name, last_name, term_status')
       .eq('id', committeeId)
-      .neq('term_status', 'deleted')
+      .or('term_status.is.null,term_status.neq.deleted')
       .maybeSingle();
 
     if (!targetMember) {
@@ -56,26 +57,30 @@ export async function POST(req: Request) {
 
     let isCenterLeaderAllowed = false;
     if (!isStaffAllowed && profile.role === 'user') {
-      const myCenterCode = (profile.center_code || profile.unit_code || '').trim();
+      const myCodes = [profile.center_code, profile.unit_code].map(normCode).filter(Boolean);
+      const targetNorm = normCode(targetCenterCode);
+      const targetKey = String(targetMember.legacy_center_key || '').trim();
+      const myKey = String(profile.legacy_center_key || '').trim();
       const sameCenter =
-        (targetCenterCode && myCenterCode === targetCenterCode) ||
-        (targetMember.legacy_center_key &&
-          profile.legacy_center_key &&
-          profile.legacy_center_key === targetMember.legacy_center_key);
+        (Boolean(targetNorm) && myCodes.includes(targetNorm)) ||
+        (Boolean(targetKey) && Boolean(myKey) && myKey === targetKey);
 
       if (sameCenter) {
-        const { data: myComm } = await admin
+        const { data: myComms } = await admin
           .from('mediation_center_committees')
-          .select('committee_role')
+          .select('committee_role, term_status')
           .eq('auth_user_id', user.id)
-          .neq('term_status', 'deleted')
-          .limit(1)
-          .maybeSingle();
+          .or('term_status.is.null,term_status.neq.deleted')
+          .limit(5);
 
+        const activeComms = (myComms || []).filter((r) => r.term_status !== 'expired');
         const isPresident =
-          !myComm ||
-          (String(myComm.committee_role || '').includes('ประธาน') &&
-            !String(myComm.committee_role || '').includes('รองประธาน'));
+          activeComms.length === 0 ||
+          activeComms.some(
+            (r) =>
+              String(r.committee_role || '').includes('ประธาน') &&
+              !String(r.committee_role || '').includes('รองประธาน')
+          );
         isCenterLeaderAllowed = isPresident;
       }
     }

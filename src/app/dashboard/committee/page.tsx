@@ -74,6 +74,7 @@ export default function CenterCommitteePage() {
         profile.role === 'user'
           ? rawList.filter(
               (m) =>
+                m.term_status !== 'expired' &&
                 !String(m.term_status || '').includes('หมดวาระ') &&
                 !String(m.committee_role || '').includes('หมดวาระ')
             )
