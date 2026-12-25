@@ -5,7 +5,7 @@ import pg from 'pg';
 const targetDbUrl = process.env.TRAINING_DATABASE_URL || '';
 
 if (!targetDbUrl) {
-  console.log('Skipping training schema sync: TRAINING_DATABASE_URL is not set.');
+  console.warn('::warning::Skipping training schema sync: TRAINING_DATABASE_URL secret is not set.');
   process.exit(0);
 }
 
@@ -49,7 +49,7 @@ async function main() {
       const migFiles = fs
         .readdirSync(migDir)
         .filter((f) => f.endsWith('.sql') && !f.startsWith('._'))
-        .sort();
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       for (const file of migFiles) {
         console.log(`  Applying migration: ${file}...`);
         const migSql = fs.readFileSync(path.join(migDir, file), 'utf8');
