@@ -50,9 +50,25 @@ export function AnnualAssessmentSummaryPanel({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-600"><Building2 className="h-4 w-4 text-blue-600" /><span>ศูนย์ขึ้นทะเบียนทั้งหมด</span></div>
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+            <Building2 className="h-4 w-4 text-blue-600" />
+            <span>{fiscalYear ? `เป้าหมายประเมินปี ${fiscalYear}` : 'ศูนย์ขึ้นทะเบียนทั้งหมด'}</span>
+          </div>
           <p className="mt-1.5 text-2xl font-bold text-slate-900">{summary.registeredCenters.toLocaleString('th-TH')}</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">เฉพาะศูนย์ที่เปิดดำเนินการ</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {fiscalYear && ((summary.newCentersExcluded || 0) > 0 || (summary.yutiExcludedCenters || 0) > 0)
+              ? [
+                  (summary.newCentersExcluded || 0) > 0
+                    ? `ไม่รวมตั้งใหม่ปี ${fiscalYear} (${(summary.newCentersExcluded || 0).toLocaleString('th-TH')} แห่ง)`
+                    : '',
+                  (summary.yutiExcludedCenters || 0) > 0
+                    ? `แจ้งยุติ ${(summary.yutiExcludedCenters || 0).toLocaleString('th-TH')} แห่ง`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' • ')
+              : 'เฉพาะศูนย์ที่ขึ้นทะเบียนก่อนปีประเมิน'}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
