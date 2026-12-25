@@ -55,31 +55,50 @@ async function main() {
     }
   }
 
-  const [{ data: statuses }, { data: laws }, { data: award }] = await Promise.all([
+  const [{ data: statuses }, { data: laws }, { data: award }, { data: regSettings }] = await Promise.all([
     prodDb.from('dispute_case_statuses').select('case_type, status_name'),
     prodDb.from('dispute_other_law_options').select('law_name, category_name, display_label'),
     prodDb.from('mediation_award_settings').select('*').eq('id', 1),
+    prodDb.from('mediation_registry_settings').select('*'),
   ]);
 
   if (statuses?.length) await upsertChunks('dispute_case_statuses', statuses, 'case_type,status_name');
   if (laws?.length) await upsertChunks('dispute_other_law_options', laws, 'display_label');
   if (award?.length) await upsertChunks('mediation_award_settings', award, 'id');
+  if (regSettings?.length) {
+    const safeSettings = regSettings.map((s) => ({ ...s, updated_by: null }));
+    await upsertChunks('mediation_registry_settings', safeSettings, 'id');
+  }
 
-  // 1. คัดลอก mediation_centers ทั้งหมดก่อน (เพื่อรองรับ Foreign Key ของคณะทำงานและผลประเมิน)
+  // 1. คัดลอก mediation_centers ทั้งหมดก่อน (รวม order_pdf_url และล้าง draft_*_batch_id เพื่อไม่ติด FK)
   for (let from = 0; ; from += 1000) {
-    const { data: centers } = await prodDb.from('mediation_centers').select('*').range(from, from + 999);
+    const { data: centers, error } = await prodDb
+      .from('mediation_centers')
+      .select('*')
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`fetch mediation_centers: ${error.message}`);
     if (!centers?.length) break;
     const safeCenters = centers.map((c) => ({
       ...c,
+      draft_registration_batch_id: null,
+      draft_amendment_batch_id: null,
+      draft_extension_batch_id: null,
+      draft_termination_batch_id: null,
       ...(c.zip_code ? { zip_code: String(c.zip_code).slice(0, 10) } : {}),
     }));
     await upsertChunks('mediation_centers', safeCenters, 'id');
     if (centers.length < 1000) break;
   }
 
-  // 2. นำเข้าคณะทำงานทั้งหมดโดยตัดเลขบัตรประชาชนและเบอร์โทรส่วนตัวออก (PDPA Safe)
+  // 2. นำเข้าคณะทำงานทั้งหมด (รวม order_history) โดยตัดเลขบัตรประชาชนและเบอร์โทรส่วนตัวออก (PDPA Safe)
   for (let from = 0; ; from += 1000) {
-    const { data: comms } = await prodDb.from('mediation_center_committees').select('*').range(from, from + 999);
+    const { data: comms, error } = await prodDb
+      .from('mediation_center_committees')
+      .select('*')
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`fetch mediation_center_committees: ${error.message}`);
     if (!comms?.length) break;
     const scrubbed = comms.map((c) => ({
       ...c,
@@ -92,9 +111,31 @@ async function main() {
     if (comms.length < 1000) break;
   }
 
-  // 3. คัดลอกผลประเมินศูนย์ (mediation_center_assessments) ทั้งหมด
+  // 3. คัดลอกทะเบียนประวัติประกาศและคำสั่งนายทะเบียน (mediation_center_orders พร้อม pdf_url และ member_snapshot)
   for (let from = 0; ; from += 1000) {
-    const { data: assess } = await prodDb.from('mediation_center_assessments').select('*').range(from, from + 999);
+    const { data: orders, error } = await prodDb
+      .from('mediation_center_orders')
+      .select('*')
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`fetch mediation_center_orders: ${error.message}`);
+    if (!orders?.length) break;
+    const safeOrders = orders.map(({ id: _ignoreId, ...o }) => ({
+      ...o,
+      created_by: null,
+    }));
+    await upsertChunks('mediation_center_orders', safeOrders, 'center_id,order_type,order_no,order_year');
+    if (orders.length < 1000) break;
+  }
+
+  // 4. คัดลอกผลประเมินศูนย์ (mediation_center_assessments) ทั้งหมด
+  for (let from = 0; ; from += 1000) {
+    const { data: assess, error } = await prodDb
+      .from('mediation_center_assessments')
+      .select('*')
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`fetch mediation_center_assessments: ${error.message}`);
     if (!assess?.length) break;
     await upsertChunks('mediation_center_assessments', assess, 'id');
     if (assess.length < 1000) break;

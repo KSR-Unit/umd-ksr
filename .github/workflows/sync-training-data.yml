@@ -1,6 +1,11 @@
 name: Reset and Sync UMD Training Data
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/seed-or-reset-training.mjs'
+      - '.github/workflows/sync-training-data.yml'
   workflow_dispatch:
 
 jobs:
@@ -12,6 +17,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
+      - name: Ensure Training DB schema is up to date (when TRAINING_DATABASE_URL is set)
+        env:
+          TRAINING_DATABASE_URL: ${{ secrets.TRAINING_DATABASE_URL }}
+        run: |
+          node scripts/sync-training-schema.mjs
+          node -e "import('pg').then(async ({default:pg})=>{if(!process.env.TRAINING_DATABASE_URL)return;const p=new pg.Pool({connectionString:process.env.TRAINING_DATABASE_URL,ssl:{rejectUnauthorized:false}});await p.query(\"NOTIFY pgrst, 'reload schema'\");await p.end();})"
+          sleep 3
       - name: Run seed-or-reset-training.mjs
         env:
           PROD_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
