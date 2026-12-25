@@ -35,7 +35,11 @@ export function AssessmentProvinceView({
       setLoading(true);
       const gradeYear = String((parseInt(selectedYear, 10) || 2569) - 1);
       const [{ data: grades }, { data: centers }, { data: apps }] = await Promise.all([
-        supabase.from('mediation_center_grades').select('unit_code, grade, score').eq('year', gradeYear),
+        supabase
+          .from('mediation_center_grades')
+          .select('unit_code, grade, score, year')
+          .in('year', [selectedYear, gradeYear])
+          .order('year', { ascending: false }),
         supabase
           .from('mediation_centers')
           .select('center_code, name, subdistrict, district, province')
@@ -54,11 +58,14 @@ export function AssessmentProvinceView({
         (apps || []).map((a) => [String(a.unit_code || '').trim().toUpperCase(), a])
       );
 
+      const seenCodes = new Set<string>();
       const list: EligibleCenterRow[] = [];
       (grades || []).forEach((g) => {
         const code = String(g.unit_code || '').trim().toUpperCase();
+        if (seenCodes.has(code)) return;
         const center = centerMap.get(code);
         if (!center) return;
+        seenCodes.add(code);
         const app = appMap.get(code);
         const loc =
           province === 'กรุงเทพมหานคร'
@@ -144,7 +151,7 @@ export function AssessmentProvinceView({
                 )}
               </div>
               <p className="text-[11px] text-slate-500">
-                เกรดปีก่อนหน้า: <strong>{r.grade}</strong> ({r.gradeScore} คะแนน)
+                เกรดที่ได้รับอนุมัติ: <strong>{r.grade}</strong> ({r.gradeScore} คะแนน)
               </p>
             </div>
           ))}

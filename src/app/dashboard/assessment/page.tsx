@@ -50,24 +50,42 @@ export default function AssessmentPage() {
         regulation_link: st?.regulation_link || '',
       });
 
+      const centerCode = (profile.center_code || '').trim();
+      const unitCode = (profile.unit_code || '').trim();
+      const candidateCodes = Array.from(
+        new Set([centerCode, unitCode, centerCode.toUpperCase(), unitCode.toUpperCase()].filter(Boolean))
+      );
+
+      const centerLookupQuery = profile.legacy_center_key
+        ? supabase
+            .from('mediation_centers')
+            .select('order_no, order_year, termination_order_no, termination_order_year, order_date_day, order_date_month, order_date_year')
+            .eq('legacy_rowkey', profile.legacy_center_key)
+            .maybeSingle()
+        : supabase
+            .from('mediation_centers')
+            .select('order_no, order_year, termination_order_no, termination_order_year, order_date_day, order_date_month, order_date_year')
+            .ilike('center_code', centerCode || unitCode)
+            .maybeSingle();
+
       const [{ data: grantedRow }, { data: sa }, { data: centerRow }] = await Promise.all([
-        supabase
-          .from('mediation_center_grades')
-          .select('grade, score, year')
-          .ilike('unit_code', (profile.unit_code || '').trim())
-          .eq('year', targetYear)
-          .maybeSingle(),
+        candidateCodes.length > 0
+          ? supabase
+              .from('mediation_center_grades')
+              .select('grade, score, year')
+              .in('unit_code', candidateCodes)
+              .in('year', [targetYear, checkedYear])
+              .order('year', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
         supabase
           .from('mediation_self_assessments')
           .select('status, total_score, criteria')
           .eq('user_id', profile.id)
           .eq('year', targetYear)
           .maybeSingle(),
-        supabase
-          .from('mediation_centers')
-          .select('order_no, order_year, termination_order_no, termination_order_year, order_date_day, order_date_month, order_date_year')
-          .ilike('center_code', (profile.unit_code || '').trim())
-          .maybeSingle(),
+        centerLookupQuery,
       ]);
 
       const autoEligible = Boolean(
@@ -124,7 +142,7 @@ export default function AssessmentPage() {
   const p = profile as { committee_role?: string; committee_position?: string; position?: string; role_label?: string };
   const pos = p.committee_role || p.committee_position || p.position || p.role_label || '';
   const isPresident = profile.role === 'admin' || !pos || pos.includes('ประธาน');
-  const checkedYear = String((parseInt(settings.target_year, 10) || 2569) - 1);
+  const displayGradeYear = gradeRecord?.year || settings.target_year;
 
   const handleSaveAssessment = async (
     criteria: Record<string, CriterionAnswer>,
@@ -132,10 +150,11 @@ export default function AssessmentPage() {
     submitFinal: boolean
   ) => {
     const status = submitFinal ? 'Submitted' : 'Draft';
+    const effectiveCode = (profile.center_code || profile.unit_code || '').trim();
     const { error } = await supabase.from('mediation_self_assessments').upsert(
       {
         user_id: profile.id,
-        unit_code: profile.unit_code,
+        unit_code: effectiveCode,
         year: settings.target_year,
         total_score: totalScore,
         status,
@@ -183,7 +202,7 @@ export default function AssessmentPage() {
         <AssessmentEligibilityView
           isOpen={isOpen}
           isEligible={isEligible}
-          checkedYear={checkedYear}
+          checkedYear={displayGradeYear}
           settings={settings}
           gradeRecord={gradeRecord}
           myAssessment={myAssessment}

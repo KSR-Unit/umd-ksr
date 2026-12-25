@@ -4,6 +4,8 @@ export type TrainingViewMode = 'admin' | 'subadmin' | 'president' | 'member';
 export interface UserProfile {
   id: string;
   unit_code: string;
+  center_code?: string | null;
+  legacy_center_key?: string | null;
   email: string;
   role: UserRole;
   status: 'เปิด' | 'ปิด';
