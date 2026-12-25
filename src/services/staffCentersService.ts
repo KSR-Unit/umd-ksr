@@ -392,6 +392,8 @@ export async function fetchAnnualAssessmentSummary(fiscalYear: string, province 
     registeredCenters: Number(d.registeredCenters) || 0,
     evaluatedActiveCenters: Number(d.evaluatedActiveCenters) || 0,
     pendingActiveCenters: Number(d.pendingActiveCenters) || 0,
+    newCentersExcluded: Number(d.newCentersExcluded) || 0,
+    yutiExcludedCenters: Number(d.yutiExcludedCenters) || 0,
     totalAssessmentRecords: Number(d.totalAssessmentRecords) || 0,
     passedCount: Number(d.passedCount) || 0,
     needsImprovementCount: Number(d.needsImprovementCount) || 0,

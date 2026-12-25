@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, ChevronRight, Clock, Download, FileCheck2, ListChecks } from 'lucide-react';
+import { AlertTriangle, BarChart3, ChevronRight, Clock, Download, FileCheck2, ListChecks, RefreshCw } from 'lucide-react';
 import { THAI_PROVINCES, formatProvinceLabel } from '@/config/provinces';
 import { DEFAULT_GRADE_TIERS } from '@/config/centerStandards';
 import { useAuth } from '@/context/AuthContext';
@@ -40,6 +40,7 @@ export default function StaffAssessmentsPage() {
   const [grade, setGrade] = useState('');
   const [gradeOptions, setGradeOptions] = useState<GradeTierRule[]>(DEFAULT_GRADE_TIERS);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const effectiveProvince = profile?.role === 'subadmin' ? profile.province || '' : province;
@@ -53,6 +54,7 @@ export default function StaffAssessmentsPage() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       if (type === 'annual' && annualMode === 'summary') {
         const sum = await fetchAnnualAssessmentSummary(fiscalYear, effectiveProvince);
@@ -82,7 +84,12 @@ export default function StaffAssessmentsPage() {
         setTotalItems(res.count);
       }
     } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'โหลดผลประเมินไม่สำเร็จ', 'error');
+      const msg = err instanceof Error ? err.message : 'โหลดผลประเมินไม่สำเร็จ';
+      setLoadError(msg);
+      setMissingRows([]);
+      setRows([]);
+      setTotalItems(0);
+      toast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -216,6 +223,19 @@ export default function StaffAssessmentsPage() {
 
           {loading ? (
             <RlpdLoadingIndicator message="กำลังโหลดรายการ..." />
+          ) : loadError ? (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 py-12 text-center text-sm text-rose-800">
+              <AlertTriangle className="mx-auto h-9 w-9 text-rose-500" aria-hidden="true" />
+              <p className="mt-2 font-bold">โหลดข้อมูลไม่สำเร็จ: {loadError}</p>
+              <button
+                type="button"
+                onClick={loadData}
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>ลองโหลดใหม่</span>
+              </button>
+            </div>
           ) : type === 'annual' && annualMode === 'unevaluated' ? (
             missingRows.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-emerald-300 bg-white py-14 text-center text-sm text-emerald-800">

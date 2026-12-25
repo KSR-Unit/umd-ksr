@@ -315,6 +315,8 @@ export interface AnnualAssessmentSummary {
   registeredCenters: number;
   evaluatedActiveCenters: number;
   pendingActiveCenters: number;
+  newCentersExcluded?: number;
+  yutiExcludedCenters?: number;
   totalAssessmentRecords: number;
   passedCount: number;
   needsImprovementCount: number;
