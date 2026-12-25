@@ -153,6 +153,8 @@ export function AssessmentEligibilityView({
   isPresident?: boolean;
   onStartWizard: () => void;
 }) {
+  const [showPrintModal, setShowPrintModal] = React.useState(false);
+
   if (!isOpen && myAssessment?.status !== 'Submitted') {
     return (
       <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
@@ -184,8 +186,6 @@ export function AssessmentEligibilityView({
       </div>
     );
   }
-
-  const [showPrintModal, setShowPrintModal] = React.useState(false);
 
   return (
     <div className="mx-auto max-w-3xl rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-yellow-50 p-6 shadow-md sm:p-8">
