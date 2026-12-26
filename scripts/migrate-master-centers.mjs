@@ -134,6 +134,8 @@ async function main() {
       const code = cell(r, 3) || `ศกช.-${rowkey}`;
       const prov = cell(r, 12) || 'ไม่ระบุ';
       const [lat, lng] = parseLatLng(cell(r, 28));
+      const termNo = cell(r, 44);
+      const hasRealTerm = Boolean(termNo) && !termNo.startsWith('-') && termNo !== '0';
       const termDate = [cell(r, 46), cell(r, 47), cell(r, 48)].filter(Boolean).join(' ') || null;
       centerMap.set(rowkey, {
         legacy_rowkey: rowkey,
@@ -143,7 +145,7 @@ async function main() {
         center_type_current: cell(r, 5),
         center_type_original: cell(r, 6),
         center_type_new: cell(r, 7),
-        status: cell(r, 0) || 'ขึ้นทะเบียนแล้ว',
+        status: hasRealTerm ? 'ยุติ' : (cell(r, 0) || 'ขึ้นทะเบียนแล้ว'),
         address_no: cell(r, 8),
         moo: cell(r, 9),
         village_or_building: cell(r, 10),
@@ -193,18 +195,28 @@ async function main() {
     for (const r of commRows.slice(1)) {
       const firstName = cell(r, 4);
       const lastName = cell(r, 5);
-      if (!firstName || !lastName) continue;
-      if (/^[-–—.*\s]+$/.test(firstName) && /^[-–—.*\s]+$/.test(lastName)) continue;
+      const isBlankOrDash = (s) => !s || /^[-–—.*\s]+$/.test(s);
+      if (isBlankOrDash(firstName) && isBlankOrDash(lastName)) continue;
       commSeq++;
-      const key = cell(r, 44) || `comm-${commSeq}`;
+      const resolvedFirst = isBlankOrDash(firstName) ? lastName : firstName;
+      const resolvedLast = isBlankOrDash(firstName) ? '' : (isBlankOrDash(lastName) ? '' : lastName);
+      const centerKey = cell(r, 1);
+      let key = cell(r, 44) || `comm-${commSeq}`;
+      const prev = commMap.get(key);
+      if (
+        prev &&
+        (prev.first_name !== resolvedFirst || prev.last_name !== resolvedLast || prev.legacy_center_key !== centerKey)
+      ) {
+        key = `${key}-r${commSeq}`;
+      }
       const role = cell(r, 25) || 'คณะทำงาน';
       commMap.set(key, {
         legacy_committee_key: key,
-        legacy_center_key: cell(r, 1),
+        legacy_center_key: centerKey,
         citizen_id: cell(r, 2),
         title: cell(r, 3),
-        first_name: firstName,
-        last_name: lastName,
+        first_name: resolvedFirst,
+        last_name: resolvedLast,
         ethnicity: cell(r, 6) || 'ไทย',
         nationality: cell(r, 7) || 'ไทย',
         address_no: cell(r, 8),

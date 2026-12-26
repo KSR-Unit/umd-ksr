@@ -211,7 +211,7 @@ export function CommitteeFormModal({
       const valJson = await valRes.json();
       if (!valRes.ok) { setErrorMsg(valJson.error || 'ข้อมูลไม่ผ่านเกณฑ์การตรวจสอบ'); return; }
       const cleanPhone = (form.phone || '').replace(/\D/g, '');
-      await onSave({ ...form, citizen_id: cleanCid, phone: cleanPhone || null }, editing?.id);
+      await onSave({ ...form, last_name: (form.last_name || '').trim(), citizen_id: cleanCid, phone: cleanPhone || null }, editing?.id);
       onClose();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ');
@@ -292,7 +292,19 @@ export function CommitteeFormModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1"><label htmlFor="cm-title" className="block text-sm font-semibold text-slate-800">คำนำหน้า</label><input id="cm-title" value={form.title || ''} onChange={(e) => patchForm({ title: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" /></div>
             <div className="space-y-1"><label htmlFor="cm-fn" className="block text-sm font-semibold text-slate-800">ชื่อ <span className="text-red-600">*</span></label><input id="cm-fn" required value={form.first_name || ''} onChange={(e) => patchForm({ first_name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" /></div>
-            <div className="space-y-1"><label htmlFor="cm-ln" className="block text-sm font-semibold text-slate-800">นามสกุล <span className="text-red-600">*</span></label><input id="cm-ln" required value={form.last_name || ''} onChange={(e) => patchForm({ last_name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" /></div>
+            <div className="space-y-1">
+              <label htmlFor="cm-ln" className="block text-sm font-semibold text-slate-800">
+                นามสกุล {!(/^(พระ|สามเณร|แม่ชี|เจ้าคุณ)/.test(`${form.title || ''}${form.first_name || ''}`.trim())) && <span className="text-red-600">*</span>}
+              </label>
+              <input
+                id="cm-ln"
+                required={!(/^(พระ|สามเณร|แม่ชี|เจ้าคุณ)/.test(`${form.title || ''}${form.first_name || ''}`.trim()))}
+                placeholder="เว้นว่างได้กรณีสมณศักดิ์"
+                value={form.last_name || ''}
+                onChange={(e) => patchForm({ last_name: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
