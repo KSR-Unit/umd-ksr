@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canAccessProvince, requireRegistryStaff, sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
+import { isRealOrderNo, isTerminatedCenterRecord } from '@/config/centerStandards';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 import type { PendingTerminationData } from '@/types/staffCenters';
 
@@ -42,12 +43,15 @@ export async function POST(req: NextRequest) {
       if (!body.centerId) return NextResponse.json({ error: 'ไม่พบรหัสศูนย์' }, { status: 400 });
       const { data: center } = await admin
         .from('mediation_centers')
-        .select('id, center_code, province')
+        .select('id, center_code, province, status, termination_order_no')
         .eq('id', body.centerId)
         .single();
       if (!center) return NextResponse.json({ error: 'ไม่พบข้อมูลศูนย์' }, { status: 404 });
       if (!canAccessProvince(profile, center.province)) {
         return NextResponse.json({ error: 'ดำเนินการได้เฉพาะศูนย์ในจังหวัดที่รับผิดชอบเท่านั้น' }, { status: 403 });
+      }
+      if (body.action === 'stage' && isTerminatedCenterRecord(center)) {
+        return NextResponse.json({ error: 'ศูนย์นี้มีคำสั่งยุติการดำเนินการไปแล้ว' }, { status: 409 });
       }
 
       if (body.action === 'unstage') {
@@ -87,8 +91,8 @@ export async function POST(req: NextRequest) {
       const disableAccounts = body.disableAccounts !== false;
       const expireCommittees = body.expireCommittees !== false;
 
-      if (centerIds.length === 0 || !orderNo || orderYear.length !== 4) {
-        return NextResponse.json({ error: 'กรุณาเลือกศูนย์และระบุเลขคำสั่งยุติกับปี พ.ศ. 4 หลักให้ครบถ้วน' }, { status: 400 });
+      if (centerIds.length === 0 || !isRealOrderNo(orderNo) || orderYear.length !== 4) {
+        return NextResponse.json({ error: 'กรุณาเลือกศูนย์และระบุเลขคำสั่งยุติจริง (ไม่ใช่ 0 หรือค่าติดลบ) กับปี พ.ศ. 4 หลักให้ครบถ้วน' }, { status: 400 });
       }
 
       const { data: centers } = await admin
@@ -138,6 +142,20 @@ export async function POST(req: NextRequest) {
             .or(`center_code.eq.${safeCode},unit_code.eq.${safeCode},legacy_center_key.eq.${rowkey}`)
             .select('id');
           totalDisabled += (disabled || []).length;
+
+          const { data: cmRows } = await admin
+            .from('mediation_center_committees')
+            .select('auth_user_id')
+            .eq('center_id', c.id)
+            .not('auth_user_id', 'is', null);
+          const linkedIds = Array.from(new Set((cmRows || []).map((r) => r.auth_user_id).filter(Boolean) as string[]));
+          if (linkedIds.length > 0) {
+            await admin
+              .from('app_user_profiles')
+              .update({ status: 'ปิด', updated_at: nowIso })
+              .in('id', linkedIds)
+              .eq('role', 'user');
+          }
         }
 
         if (expireCommittees) {

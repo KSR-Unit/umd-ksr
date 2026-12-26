@@ -80,6 +80,7 @@ export interface MasterCenter {
   region: string;
   coordinator_name: string | null;
   phone: string | null;
+  email?: string | null;
   mediators_count: number;
   status: string | null;
   legacy_rowkey: string | null;
@@ -153,6 +154,7 @@ export interface CenterCommittee {
   subdistrict: string | null;
   phone: string | null;
   email: string | null;
+  photo_url?: string | null;
   is_establishment_applicant: boolean;
   is_trained_mediator: boolean;
   is_trained_center_committee: boolean;

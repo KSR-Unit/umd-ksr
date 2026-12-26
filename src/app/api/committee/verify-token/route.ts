@@ -1,7 +1,14 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { isTerminatedCenterRecord } from '@/config/centerStandards';
+import { sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
 import { isValidThaiCitizenId } from '@/utils/thaiValidators';
+
+function isPresidentRole(role?: string | null): boolean {
+  const r = String(role || '').trim();
+  return r.includes('ประธาน') && !r.includes('รองประธาน');
+}
 
 function isTokenExpired(expiresAt?: string | null): boolean {
   if (!expiresAt) return false;
@@ -22,7 +29,7 @@ export async function GET(req: Request) {
 
   const { data: m } = await admin
     .from('mediation_center_committees')
-    .select('id, title, first_name, last_name, committee_role, phone, citizen_id, verify_token_used_at, verify_token_expires_at, term_status')
+    .select('id, center_id, legacy_center_key, title, first_name, last_name, committee_role, phone, citizen_id, auth_user_id, verify_token_used_at, verify_token_expires_at, term_status')
     .eq('verify_token', token)
     .neq('term_status', 'deleted')
     .maybeSingle();
@@ -35,10 +42,38 @@ export async function GET(req: Request) {
     return NextResponse.json({ expired: true, error: 'ลิงก์นี้หมดอายุแล้ว กรุณาขอออกลิงก์ใหม่จากประธานศูนย์หรือเจ้าหน้าที่' }, { status: 410 });
   }
 
+  let willCloseLegacyShared = false;
+  const president = isPresidentRole(m.committee_role);
+  if (m.center_id) {
+    const { data: cRow } = await admin
+      .from('mediation_centers')
+      .select('center_code, legacy_rowkey, status, termination_order_no')
+      .eq('id', m.center_id)
+      .maybeSingle();
+    if (cRow && isTerminatedCenterRecord(cRow)) {
+      return NextResponse.json({ error: 'ศูนย์นี้มีคำสั่งยุติการดำเนินการแล้ว ไม่สามารถเปิดใช้งานบัญชีได้' }, { status: 410 });
+    }
+    if (president && cRow) {
+      const safeCode = sanitizePostgrestTerm(cRow.center_code) || '__none__';
+      const rowkey = sanitizePostgrestTerm(cRow.legacy_rowkey || m.legacy_center_key) || '__none__';
+      const { data: legacyOpen } = await admin
+        .from('app_user_profiles')
+        .select('id')
+        .eq('role', 'user')
+        .eq('status', 'เปิด')
+        .not('unit_code', 'like', 'CM-%')
+        .or(`center_code.eq.${safeCode},unit_code.eq.${safeCode},legacy_center_key.eq.${rowkey}`)
+        .limit(1);
+      willCloseLegacyShared = (legacyOpen || []).length > 0;
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     fullName: `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim(),
     role: m.committee_role || 'คณะทำงาน',
+    isPresident: president,
+    willCloseLegacyShared,
     phone: m.phone && /^0[0-9]{9}$/.test(m.phone.replace(/\D/g, '')) ? m.phone : '',
     hasId: Boolean(m.citizen_id && m.citizen_id.replace(/\D/g, '').length === 13),
   });
@@ -58,7 +93,7 @@ export async function POST(req: Request) {
 
     const { data: m } = await admin
       .from('mediation_center_committees')
-      .select('id, center_id, legacy_center_key, title, first_name, last_name, citizen_id, auth_user_id, verify_token_used_at, verify_token_expires_at, term_status')
+      .select('id, center_id, legacy_center_key, title, first_name, last_name, committee_role, citizen_id, auth_user_id, verify_token_used_at, verify_token_expires_at, term_status')
       .eq('verify_token', String(token || '').trim())
       .neq('term_status', 'deleted')
       .maybeSingle();
@@ -106,37 +141,56 @@ export async function POST(req: Request) {
       );
     }
 
+    let centerCode = 'CENTER';
+    let centerName = '';
+    let legacyRowkey = m.legacy_center_key || null;
+    let province = '';
+    let district = '';
+    let subdistrict = '';
+
+    if (m.center_id) {
+      const { data: centerRow } = await admin
+        .from('mediation_centers')
+        .select('center_code, name, legacy_rowkey, province, district, subdistrict, status, termination_order_no')
+        .eq('id', m.center_id)
+        .maybeSingle();
+      if (centerRow) {
+        if (isTerminatedCenterRecord(centerRow)) {
+          return NextResponse.json({ error: 'ศูนย์นี้มีคำสั่งยุติการดำเนินการแล้ว ไม่สามารถสร้างบัญชีเข้าใช้งานได้' }, { status: 403 });
+        }
+        centerCode = centerRow.center_code || centerCode;
+        centerName = centerRow.name || '';
+        legacyRowkey = centerRow.legacy_rowkey || legacyRowkey;
+        province = centerRow.province || '';
+        district = centerRow.district || '';
+        subdistrict = centerRow.subdistrict || '';
+      }
+    }
+
+    // หาก auth_user_id เดิมผูกอยู่กับบัญชีกลางของศูนย์ (unit_code ไม่ขึ้นต้นด้วย CM-) ให้สร้างบัญชีส่วนตัวใหม่แทน
     let authUserId = m.auth_user_id;
+    let legacySharedAuthIdToClose: string | null = null;
+    if (authUserId) {
+      const { data: linkedProf } = await admin
+        .from('app_user_profiles')
+        .select('id, unit_code')
+        .eq('id', authUserId)
+        .maybeSingle();
+      if (!linkedProf || !String(linkedProf.unit_code || '').startsWith('CM-')) {
+        legacySharedAuthIdToClose = authUserId;
+        authUserId = null;
+      }
+    }
+
     let initialPassword: string | null = null;
+    const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || centerCode;
 
     if (!authUserId) {
-      let centerCode = 'CENTER';
-      let legacyRowkey = m.legacy_center_key || null;
-      let province = '';
-      let district = '';
-      let subdistrict = '';
-
-      if (m.center_id) {
-        const { data: centerRow } = await admin
-          .from('mediation_centers')
-          .select('center_code, legacy_rowkey, province, district, subdistrict')
-          .eq('id', m.center_id)
-          .maybeSingle();
-        if (centerRow) {
-          centerCode = centerRow.center_code || centerCode;
-          legacyRowkey = centerRow.legacy_rowkey || legacyRowkey;
-          province = centerRow.province || '';
-          district = centerRow.district || '';
-          subdistrict = centerRow.subdistrict || '';
-        }
-      }
-
       const shortId = String(m.id).replace(/-/g, '').slice(0, 8);
       const personalUnitCode = `CM-${shortId.toUpperCase()}`;
       const cleanUnit = String(centerCode).toLowerCase().replace(/[^a-z0-9]/g, '') || 'umd';
       const loginEmail = `${cleanUnit}-${shortId.toLowerCase()}@umd.ksr.local`;
       initialPassword = generateTempPassword();
-      const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || centerCode;
 
       const { data: created, error: cErr } = await admin.auth.admin.createUser({
         email: loginEmail,
@@ -176,13 +230,14 @@ export async function POST(req: Request) {
             unit_code: personalUnitCode,
             center_code: centerCode,
             legacy_center_key: legacyRowkey,
-            name: fullName,
+            name: centerName || centerCode,
             province,
             district,
             subdistrict,
             phone: cleanPhone,
             role: 'user',
             status: 'เปิด',
+            pdpa_accepted_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'id' }
@@ -206,11 +261,39 @@ export async function POST(req: Request) {
       .eq('id', m.id);
 
     if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 });
+
+    // เมื่อประธานคณะทำงานสร้างบัญชีส่วนตัวเรียบร้อยแล้ว ให้ปิดบัญชีกลางเดิมของศูนย์อัตโนมัติ
+    let closedLegacyShared = false;
+    if (isPresidentRole(m.committee_role)) {
+      const safeCode = sanitizePostgrestTerm(centerCode) || '__none__';
+      const rowkey = sanitizePostgrestTerm(legacyRowkey) || '__none__';
+      const { data: closedRows } = await admin
+        .from('app_user_profiles')
+        .update({ status: 'ปิด', updated_at: new Date().toISOString() })
+        .eq('role', 'user')
+        .eq('status', 'เปิด')
+        .not('unit_code', 'like', 'CM-%')
+        .or(`center_code.eq.${safeCode},unit_code.eq.${safeCode},legacy_center_key.eq.${rowkey}`)
+        .select('id');
+      if ((closedRows || []).length > 0) closedLegacyShared = true;
+
+      if (legacySharedAuthIdToClose && legacySharedAuthIdToClose !== authUserId) {
+        const { data: closedPrev } = await admin
+          .from('app_user_profiles')
+          .update({ status: 'ปิด', updated_at: new Date().toISOString() })
+          .eq('id', legacySharedAuthIdToClose)
+          .not('unit_code', 'like', 'CM-%')
+          .select('id');
+        if ((closedPrev || []).length > 0) closedLegacyShared = true;
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       phone: cleanPhone,
       citizenId: cleanId,
       initialPassword,
+      closedLegacyShared,
     });
   } catch (err: unknown) {
     return NextResponse.json(

@@ -12,6 +12,8 @@ export interface CallerProfile {
   role: 'user' | 'subadmin' | 'admin';
   status: string;
   province: string | null;
+  phone?: string | null;
+  avatar_url?: string | null;
   central_group: string | null;
   can_manage_registry: boolean;
 }
@@ -78,7 +80,7 @@ export async function requireAuthenticatedUser(req: Request): Promise<AuthGuardS
 
   const { data: profile } = await admin
     .from('app_user_profiles')
-    .select('id, unit_code, name, center_code, legacy_center_key, email, role, status, province, central_group, can_manage_registry')
+    .select('id, unit_code, name, center_code, legacy_center_key, email, role, status, province, phone, avatar_url, central_group, can_manage_registry')
     .eq('id', userData.user.id)
     .maybeSingle();
 

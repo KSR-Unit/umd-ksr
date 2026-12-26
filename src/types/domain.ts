@@ -13,6 +13,7 @@ export interface UserProfile {
   district: string | null;
   subdistrict: string | null;
   phone: string | null;
+  avatar_url?: string | null;
   chairman_national_id?: string | null;
   central_group?: string | null;
   can_manage_registry?: boolean;

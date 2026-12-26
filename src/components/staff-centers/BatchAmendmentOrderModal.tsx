@@ -7,7 +7,7 @@ import { THAI_PROVINCES, formatProvinceLabel } from '@/config/provinces';
 import type { MasterCenter, PendingAmendmentData } from '@/types/staffCenters';
 import { fetchAllPendingAmendmentCenters } from '@/services/staffCentersService';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { openBatchAmendmentOrderPrint } from '@/utils/amendmentOrderPrint';
@@ -194,7 +194,7 @@ export function BatchAmendmentOrderModal({
           </div>
         </div>
 
-        <HybridFileField label="แนบไฟล์คำสั่งแก้ไขคณะทำงานชุดนี้ (PDF หรือลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
+        <OrderDriveLinkField category="amendment" label="ลิงก์คำสั่งแก้ไขคณะทำงานชุดนี้ (Google Drive)" value={pdfUrl} onChange={setPdfUrl} />
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

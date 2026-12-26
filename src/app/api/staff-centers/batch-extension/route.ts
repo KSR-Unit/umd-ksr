@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isExcludedFromQuota15 } from '@/config/centerStandards';
+import { isExcludedFromQuota15, isTerminatedCenterRecord } from '@/config/centerStandards';
 import { canAccessProvince, requireRegistryStaff } from '@/lib/serverAuthGuard';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 import type {
@@ -59,12 +59,15 @@ export async function POST(req: NextRequest) {
       if (!body.centerId) return NextResponse.json({ error: 'ไม่พบรหัสศูนย์' }, { status: 400 });
       const { data: center } = await admin
         .from('mediation_centers')
-        .select('id, center_code, province')
+        .select('id, center_code, province, status, termination_order_no')
         .eq('id', body.centerId)
         .single();
       if (!center) return NextResponse.json({ error: 'ไม่พบข้อมูลศูนย์' }, { status: 404 });
       if (!canAccessProvince(profile, center.province)) {
         return NextResponse.json({ error: 'ดำเนินการได้เฉพาะศูนย์ในจังหวัดที่รับผิดชอบเท่านั้น' }, { status: 403 });
+      }
+      if (body.action === 'stage' && isTerminatedCenterRecord(center)) {
+        return NextResponse.json({ error: 'ศูนย์นี้ยุติการดำเนินการแล้ว ไม่สามารถส่งคำขอต่อวาระได้' }, { status: 403 });
       }
 
       if (body.action === 'unstage') {

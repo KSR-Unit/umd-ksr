@@ -1,6 +1,7 @@
 import { Lock, Unlock } from 'lucide-react';
 import type { MasterCenter } from '@/types/staffCenters';
 import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { deriveOwnerRefCode } from '@/utils/registrarDocFormatters';
 import { isPendingCenterStatus, isReadyCenterStatus } from '@/config/centerStandards';
 
@@ -108,7 +109,7 @@ export function CenterRegistryFields({
         </div>
       </div>
 
-      <HybridFileField label="ไฟล์ประกาศ/คำสั่งจัดตั้งศูนย์ (PDF / ลิงก์)" value={form.order_pdf_url || ''} onChange={(url) => onChange({ order_pdf_url: url })} folderPrefix="staff_center_orders" userId={userId} compact />
+      <OrderDriveLinkField category="establishment" label="ลิงก์ประกาศ/คำสั่งจัดตั้งศูนย์ (Google Drive)" value={form.order_pdf_url || ''} onChange={(url) => onChange({ order_pdf_url: url })} />
     </div>
   );
 

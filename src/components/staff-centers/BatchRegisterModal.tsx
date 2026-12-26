@@ -8,7 +8,7 @@ import { fetchRegistrySettings } from '@/services/registrySettingsService';
 import type { MasterCenter } from '@/types/staffCenters';
 import { fetchAllReadyCenters } from '@/services/staffCentersService';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { downloadCsv } from '@/utils/csvHelper';
@@ -273,7 +273,7 @@ export function BatchRegisterModal({
             <strong>ผลที่จะบันทึกอัตโนมัติ:</strong> ประกาศขึ้นทะเบียน ครั้งที่ <strong>{normalizedBatchNo || '...'}</strong> • คำสั่งแต่งตั้งคณะทำงาน ที่ <strong>{orderNo || '...'}/{orderYear || '...'}</strong> • นับวาระคณะทำงาน <strong>{termYears} ปี</strong> ({formatOfficialThaiDate(signedDateIso)} ถึง {formatOfficialThaiDate(termEndPreview)}) พร้อมกำหนดเลขเจ้าของเรื่อง <code>ยธ 0403 (...)</code> ทุกศูนย์
           </div>
 
-          <HybridFileField label="แนบไฟล์ประกาศและคำสั่งที่ลงนามแล้ว (PDF หรือลิงก์)" value={orderPdfUrl} onChange={setOrderPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
+          <OrderDriveLinkField category="establishment" label="ลิงก์ประกาศและคำสั่งที่ลงนามแล้ว (Google Drive)" value={orderPdfUrl} onChange={setOrderPdfUrl} />
 
           <label className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/60 px-3.5 py-2.5 text-xs font-semibold text-blue-950">
             <input type="checkbox" checked={autoProvision} onChange={(e) => setAutoProvision(e.target.checked)} className="h-4 w-4 rounded" />

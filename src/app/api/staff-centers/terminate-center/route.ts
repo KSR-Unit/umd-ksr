@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isSuperAdminProfile } from '@/types/domain';
+import { isRealOrderNo } from '@/config/centerStandards';
 import { canAccessProvince, requireRegistryStaff, sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 
@@ -118,8 +119,8 @@ export async function POST(req: NextRequest) {
     // action === 'terminate'
     const termNo = String(body.terminationOrderNo || '').trim();
     const termYr = String(body.terminationOrderYear || '').replace(/\D/g, '').slice(0, 4);
-    if (!termNo || termYr.length !== 4) {
-      return NextResponse.json({ error: 'กรุณาระบุเลขที่คำสั่งยุติและปีคำสั่ง (พ.ศ. 4 หลัก)' }, { status: 400 });
+    if (!isRealOrderNo(termNo) || termYr.length !== 4) {
+      return NextResponse.json({ error: 'กรุณาระบุเลขที่คำสั่งยุติจริง (ไม่ใช่ 0 หรือค่าติดลบ) และปีคำสั่ง 4 หลัก' }, { status: 400 });
     }
 
     const termDateThai = formatIsoToThaiDate(body.terminationDateIso) || null;

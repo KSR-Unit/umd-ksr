@@ -2,9 +2,12 @@
 
 import React from 'react';
 import type { CenterCommittee } from '@/types/staffCenters';
+import { HybridFileField } from '@/components/ui/HybridFileField';
+import { toDisplayImageUrl } from '@/utils/imageUrl';
 
 interface Props {
   form: Partial<CenterCommittee>;
+  userId?: string;
   postcodeOptions: string[];
   canEditOrderFields?: boolean;
   onChange: (patch: Partial<CenterCommittee>) => void;
@@ -12,6 +15,7 @@ interface Props {
 
 export function CommitteeOptionalDetails({
   form,
+  userId = '',
   postcodeOptions,
   canEditOrderFields = false,
   onChange,
@@ -19,9 +23,31 @@ export function CommitteeOptionalDetails({
   return (
     <details className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5">
       <summary className="cursor-pointer text-xs font-bold text-slate-700 select-none">
-        ข้อมูลเพิ่มเติม เช่น ที่อยู่รายบุคคล อีเมล และเลขคำสั่งแต่งตั้ง (ไม่บังคับกรอก)
+        ข้อมูลเพิ่มเติม เช่น รูปภาพคณะทำงาน ที่อยู่รายบุคคล อีเมล และเลขคำสั่งแต่งตั้ง (ไม่บังคับกรอก)
       </summary>
       <div className="mt-3 space-y-3">
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+          {form.photo_url && (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={toDisplayImageUrl(form.photo_url, 'w240')}
+                alt="รูปคณะทำงาน"
+                loading="lazy"
+                className="h-14 w-14 rounded-full border border-slate-200 object-cover"
+              />
+              <span className="text-xs font-semibold text-slate-600">รูปโปรไฟล์คณะทำงานปัจจุบัน</span>
+            </div>
+          )}
+          <HybridFileField
+            label="รูปภาพคณะทำงาน (ใช้ร่วมกับหน้าโปรไฟล์ฝั่งศูนย์)"
+            value={form.photo_url || ''}
+            onChange={(url) => onChange({ photo_url: url })}
+            folderPrefix="committee_avatar"
+            userId={userId || 'staff'}
+            compact
+          />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="cm-eth" className="block text-xs font-semibold text-slate-700">เชื้อชาติ</label>

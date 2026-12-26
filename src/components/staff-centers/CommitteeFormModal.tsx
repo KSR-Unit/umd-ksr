@@ -21,6 +21,8 @@ interface CommitteeFormModalProps {
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
   isCenterRegistered?: boolean;
+  isCenterTerminated?: boolean;
+  userId?: string;
   onSave: (payload: Partial<CenterCommittee>, id?: string) => Promise<void>;
   onVerify?: (id: string) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
@@ -36,6 +38,8 @@ export function CommitteeFormModal({
   isAdmin = false,
   isSuperAdmin = false,
   isCenterRegistered = false,
+  isCenterTerminated = false,
+  userId = '',
   onSave,
   onVerify,
   onDelete,
@@ -363,6 +367,7 @@ export function CommitteeFormModal({
 
           <CommitteeOptionalDetails
             form={form}
+            userId={userId}
             postcodeOptions={postcodeOptions}
             canEditOrderFields={Boolean(isSuperAdmin && isEditMode)}
             onChange={patchForm}
@@ -372,24 +377,26 @@ export function CommitteeFormModal({
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-end">
           {editing ? (
             <>
-              {onVerify && (
+              {onVerify && (!isCenterTerminated || isSuperAdmin) && (
                 <button type="button" disabled={saving} onClick={async () => { setSaving(true); try { await onVerify(editing.id); onClose(); } finally { setSaving(false); } }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" /><span>ยืนยันผ่าน</span>
                 </button>
               )}
               {!isEditMode ? (
                 <>
-                  <button
-                    type="button"
-                    disabled={cidLoading}
-                    onClick={async () => {
-                      if (!cidRevealed) await fetchCommitteeCid(editing.id, true);
-                      setIsEditMode(true);
-                    }}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden="true" /><span>{cidLoading ? 'กำลังโหลด...' : 'แก้ไข'}</span>
-                  </button>
+                  {(!isCenterTerminated || isSuperAdmin) && (
+                    <button
+                      type="button"
+                      disabled={cidLoading}
+                      onClick={async () => {
+                        if (!cidRevealed) await fetchCommitteeCid(editing.id, true);
+                        setIsEditMode(true);
+                      }}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" /><span>{cidLoading ? 'กำลังโหลด...' : 'แก้ไข'}</span>
+                    </button>
+                  )}
                   <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">ปิด</button>
                 </>
               ) : (

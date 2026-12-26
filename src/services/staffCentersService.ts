@@ -39,7 +39,7 @@ export type CenterListStatusFilter =
 
 const COMMITTEE_SAFE_COLUMNS =
   'id, legacy_committee_key, legacy_center_key, center_id, title, first_name, last_name, ethnicity, nationality, address_no, moo, road_soi, postcode, province, district, subdistrict, phone, email, is_establishment_applicant, is_trained_mediator, is_trained_center_committee, training_batch, training_organizer, certificate_no, social_position, committee_role, term_status, term_start_date, term_end_date, pdpa_accepted_at, is_competent, has_no_imprisonment, is_verified, auth_user_id, order_no, order_year, extension_order_no, extension_order_year, amendment_order_no, amendment_order_year';
-const COMMITTEE_DETAIL_COLUMNS = `${COMMITTEE_SAFE_COLUMNS}, order_history`;
+const COMMITTEE_DETAIL_COLUMNS = `${COMMITTEE_SAFE_COLUMNS}, photo_url, order_history`;
 
 export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
   const { data, error } = await supabase.rpc('get_staff_centers_summary_rpc');

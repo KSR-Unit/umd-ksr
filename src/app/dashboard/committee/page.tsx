@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useDashboardHeader } from '@/context/DashboardHeaderContext';
 import { formatCenterFullName } from '@/utils/formatters';
+import { toDisplayImageUrl } from '@/utils/imageUrl';
+import { StaffCommitteeLinkManager } from '@/components/committee/StaffCommitteeLinkManager';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -17,6 +19,8 @@ interface CommitteeMember {
   last_name: string | null;
   committee_role: string | null;
   phone: string | null;
+  email?: string | null;
+  photo_url?: string | null;
   citizen_id: string | null;
   auth_user_id: string | null;
   term_status: string | null;
@@ -50,7 +54,7 @@ export default function CenterCommitteePage() {
   const [linkModal, setLinkModal] = useState<{ fullName: string; url: string; expiresText?: string } | null>(null);
 
   const loadMembers = useCallback(async () => {
-    if (!profile?.unit_code) {
+    if (!profile?.unit_code || profile.role === 'admin' || profile.role === 'subadmin') {
       setLoading(false);
       return;
     }
@@ -110,14 +114,14 @@ export default function CenterCommitteePage() {
   };
 
   if (!profile) return null;
+  if (profile.role === 'admin' || profile.role === 'subadmin') {
+    return <StaffCommitteeLinkManager profile={profile} />;
+  }
 
-  // เฉพาะประธานคณะทำงาน (หรือบัญชีหลักเดิมของศูนย์ / Admin) เท่านั้นที่เห็นปุ่มสร้างลิงก์
+  // เฉพาะประธานคณะทำงาน (หรือบัญชีหลักเดิมของศูนย์) เท่านั้นที่เห็นปุ่มสร้างลิงก์
+  const isLoggedInLegacyShared = !String(profile.unit_code || '').startsWith('CM-');
   const myMember = members.find((m) => m.auth_user_id === profile.id);
-  const canCreateLinks =
-    profile.role === 'admin' ||
-    profile.role === 'subadmin' ||
-    !myMember ||
-    getRoleTier(myMember.committee_role) === 1;
+  const canCreateLinks = !myMember || getRoleTier(myMember.committee_role) === 1;
 
   const tiers = [1, 2, 3, 4, 5].map((t) => members.filter((m) => getRoleTier(m.committee_role) === t));
 
@@ -125,15 +129,21 @@ export default function CenterCommitteePage() {
     const fullName = `${m.title || ''}${m.first_name || ''} ${m.last_name || ''}`.trim() || '-';
     const hasId = Boolean(m.citizen_id && m.citizen_id.replace(/\D/g, '').length === 13);
     const hasPhone = /^0[0-9]{9}$/.test((m.phone || '').replace(/\D/g, ''));
-    const needsVerification = !hasId || !hasPhone || !m.auth_user_id;
+    const isLinkedToLegacyShared = Boolean(m.auth_user_id && isLoggedInLegacyShared && m.auth_user_id === profile.id);
+    const needsVerification = !hasId || !hasPhone || !m.auth_user_id || isLinkedToLegacyShared;
 
     return (
       <div
         key={m.id}
         className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm"
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-400">
-          <UserCircle2 className="h-11 w-11" aria-hidden="true" />
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-slate-400">
+          {m.photo_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={toDisplayImageUrl(m.photo_url, 'w240')} alt={fullName} loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <UserCircle2 className="h-11 w-11" aria-hidden="true" />
+          )}
         </div>
         <p className="mt-3 text-base font-bold text-slate-900">{fullName}</p>
         <p className="mt-0.5 text-xs font-semibold text-blue-700">{m.committee_role || 'คณะทำงาน'}</p>
@@ -156,7 +166,13 @@ export default function CenterCommitteePage() {
               className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
             >
               <Link2 className="h-4 w-4" aria-hidden="true" />
-              <span>{creatingLinkId === m.id ? 'กำลังสร้างลิงก์...' : 'สร้างลิงก์ยืนยันข้อมูล'}</span>
+              <span>
+                {creatingLinkId === m.id
+                  ? 'กำลังสร้างลิงก์...'
+                  : isLinkedToLegacyShared
+                    ? 'สร้างบัญชีส่วนตัว (แทนบัญชีกลางเดิม)'
+                    : 'สร้างลิงก์ยืนยันข้อมูล'}
+              </span>
             </button>
           )
         )}

@@ -60,6 +60,29 @@ export default function DashboardLayout({
     );
   }
 
+  if (profile.status === 'ปิด') {
+    const isPersonal = Boolean(profile.unit_code && profile.unit_code.startsWith('CM-'));
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 text-center">
+        <div className="max-w-md space-y-4 rounded-3xl border border-rose-200 bg-white p-7 shadow-sm">
+          <h1 className="text-lg font-bold text-rose-800">บัญชีนี้ถูกปิดการใช้งานแล้ว</h1>
+          <p className="text-sm leading-relaxed text-slate-600">
+            {isPersonal
+              ? 'บัญชีคณะทำงานรายบุคคลนี้ถูกปิดสิทธิ์การเข้าใช้งานแล้ว (อาจเนื่องจากพ้นวาระหรือศูนย์มีคำสั่งยุติการดำเนินการ) ข้อมูลและสถิติย้อนหลังทั้งหมดยังคงถูกเก็บรักษาในระบบ'
+              : 'บัญชีกลางของศูนย์นี้ถูกปิดสิทธิ์การเข้าใช้งานแล้ว (อาจเนื่องจากประธานคณะทำงานย้ายไปใช้บัญชีส่วนตัวแล้ว หรือศูนย์มีคำสั่งยุติการดำเนินการ) กรุณาเข้าสู่ระบบด้วยบัญชีส่วนตัวของคณะทำงาน หรือติดต่อเจ้าหน้าที่จังหวัด'}
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="min-h-11 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+          >
+            ออกจากระบบและกลับหน้าเข้าสู่ระบบ
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DashboardHeaderProvider>
       <DashboardShell

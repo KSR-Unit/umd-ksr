@@ -4,6 +4,7 @@ import React from 'react';
 import { Phone, MapPin } from 'lucide-react';
 import type { CenterTrackingItem } from '@/types/domain';
 import { formatThaiDate } from '@/utils/formatters';
+import { formatThaiArea } from '@/utils/formatThaiArea';
 
 export function TrackingCenterGrid({ items }: { items: CenterTrackingItem[] }) {
   if (items.length === 0) {
@@ -37,7 +38,7 @@ export function TrackingCenterGrid({ items }: { items: CenterTrackingItem[] }) {
                 }`}
               >
                 {c.status === 'green'
-                  ? `มีผลงาน (${c.reportCount})`
+                  ? `มีผลงาน (${c.reportCount.toLocaleString('th-TH')})`
                   : c.status === 'yellow'
                     ? 'ไม่มีผลงาน'
                     : 'ยังไม่ส่ง'}
@@ -46,7 +47,7 @@ export function TrackingCenterGrid({ items }: { items: CenterTrackingItem[] }) {
 
             <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <span>ต.{c.subdistrict} อ.{c.district} จ.{c.province}</span>
+              <span>{formatThaiArea(c.subdistrict, c.district, c.province, true)}</span>
             </p>
 
             {c.zeroInfo && (
