@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isCoreExecutiveRole, isExcludedFromQuota15 } from '@/config/centerStandards';
+import { isCoreExecutiveRole, isExcludedFromQuota15, isTerminatedCenterRecord } from '@/config/centerStandards';
 import { canAccessProvince, requireRegistryStaff, sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 import type { PendingAmendmentData, StagedCommitteeChange, StagedNewCommitteeMember } from '@/types/staffCenters';
@@ -58,12 +58,15 @@ export async function POST(req: NextRequest) {
       if (!body.centerId) return NextResponse.json({ error: 'ไม่พบรหัสศูนย์' }, { status: 400 });
       const { data: center } = await admin
         .from('mediation_centers')
-        .select('id, center_code, name, province, legacy_rowkey')
+        .select('id, center_code, name, province, legacy_rowkey, status, termination_order_no')
         .eq('id', body.centerId)
         .single();
       if (!center) return NextResponse.json({ error: 'ไม่พบข้อมูลศูนย์' }, { status: 404 });
       if (!canAccessProvince(profile, center.province)) {
         return NextResponse.json({ error: 'ไม่มีสิทธิ์จัดการศูนย์ข้ามจังหวัด' }, { status: 403 });
+      }
+      if (isTerminatedCenterRecord(center)) {
+        return NextResponse.json({ error: 'ศูนย์นี้ยุติการดำเนินการแล้ว ไม่สามารถยื่นคำขอแก้ไขคณะทำงานได้' }, { status: 403 });
       }
 
       const changes = Array.isArray(body.changes) ? body.changes : [];

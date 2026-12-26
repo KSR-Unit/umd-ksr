@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { fetchRegistrySettings } from '@/services/registrySettingsService';
 import type { MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { addDaysIso, addTermYearsIso, formatThaiDateMedium } from '@/utils/termDateHelpers';
@@ -222,7 +222,7 @@ export function BatchExtensionOrderModal({
           </div>
         </div>
 
-        <HybridFileField label="แนบไฟล์คำสั่งต่อวาระ (PDF หรือลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
+        <OrderDriveLinkField category="extension" label="ลิงก์คำสั่งต่อวาระคณะทำงาน (Google Drive)" value={pdfUrl} onChange={setPdfUrl} />
 
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">ยกเลิก</button>

@@ -2,9 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CalendarClock, CheckCircle2, Clock, Download, Eye, FilePenLine, Plus, Trash2, Upload, UserCheck, XCircle } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Clock, Download, Eye, FilePenLine, Plus, Trash2, Upload, UserCheck, UserCircle2, XCircle } from 'lucide-react';
 import type { CenterCommittee, MasterCenter } from '@/types/staffCenters';
 import { downloadCsv } from '@/utils/csvHelper';
+import { toDisplayImageUrl } from '@/utils/imageUrl';
 
 interface Props {
   center: MasterCenter;
@@ -82,18 +83,28 @@ export function CenterCommitteesTab({
 
   const renderCard = (cm: CenterCommittee) => (
     <div key={cm.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="min-w-0 space-y-1">
-        <p className="font-bold text-slate-900">{cm.title || ''}{cm.first_name} {cm.last_name}</p>
-        <p className="text-xs font-semibold text-blue-700">
-          {cm.committee_role} {cm.term_status === 'expired' ? '(หมดวาระ)' : ''}
-          {cm.order_no ? ` • ตั้งศูนย์ ${cm.order_no}/${cm.order_year || '-'}` : ''}
-          {cm.extension_order_no ? ` • ต่อวาระ ${cm.extension_order_no}/${cm.extension_order_year || '-'}` : ''}
-          {cm.amendment_order_no ? ` • แก้ไข ${cm.amendment_order_no}/${cm.amendment_order_year || '-'}` : ''}
-        </p>
-        <p className="text-xs text-slate-500">
-          โทร: {cm.phone || '-'} • วุฒิบัตร: {cm.certificate_no || '-'}
-          {cm.term_end_date ? ` • ครบวาระ ${cm.term_end_date}` : ''}
-        </p>
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-slate-400">
+          {cm.photo_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={toDisplayImageUrl(cm.photo_url, 'w160')} alt={`${cm.first_name} ${cm.last_name}`} loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <UserCircle2 className="h-7 w-7" aria-hidden="true" />
+          )}
+        </div>
+        <div className="min-w-0 space-y-1">
+          <p className="font-bold text-slate-900">{cm.title || ''}{cm.first_name} {cm.last_name}</p>
+          <p className="text-xs font-semibold text-blue-700">
+            {cm.committee_role} {cm.term_status === 'expired' ? '(หมดวาระ)' : ''}
+            {cm.order_no ? ` • ตั้งศูนย์ ${cm.order_no}/${cm.order_year || '-'}` : ''}
+            {cm.extension_order_no ? ` • ต่อวาระ ${cm.extension_order_no}/${cm.extension_order_year || '-'}` : ''}
+            {cm.amendment_order_no ? ` • แก้ไข ${cm.amendment_order_no}/${cm.amendment_order_year || '-'}` : ''}
+          </p>
+          <p className="text-xs text-slate-500">
+            โทร: {cm.phone || '-'} • วุฒิบัตร: {cm.certificate_no || '-'}
+            {cm.term_end_date ? ` • ครบวาระ ${cm.term_end_date}` : ''}
+          </p>
+        </div>
       </div>
       <button
         type="button"

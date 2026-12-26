@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
     let tokenToUse = ksrAccessToken;
     let verifiedEmail = '';
     let verifiedMetaName = '';
+    let verifiedMetaAvatar = '';
 
     if (!tokenToUse && directEmail && directPassword) {
       const ksrLogin = createClient(ksrUrl, ksrAnon, { auth: { persistSession: false } });
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
       tokenToUse = signData.session.access_token;
       verifiedEmail = signData.user.email.toLowerCase();
       verifiedMetaName = signData.user.user_metadata?.full_name || '';
+      verifiedMetaAvatar = String(signData.user.user_metadata?.avatar_url || '');
     }
 
     if (!tokenToUse) {
@@ -57,14 +59,36 @@ export async function POST(req: NextRequest) {
       }
       verifiedEmail = ksrAuth.user.email.toLowerCase();
       verifiedMetaName = ksrAuth.user.user_metadata?.full_name || '';
+      verifiedMetaAvatar = String(ksrAuth.user.user_metadata?.avatar_url || '');
     }
 
     const email = verifiedEmail;
-    const { data: ksrRole } = await ksrClient
+    let ksrRole: {
+      full_name?: string | null;
+      role?: string | null;
+      province?: string | null;
+      department?: string | null;
+      phone?: string | null;
+      status?: string | null;
+      avatar_url?: string | null;
+    } | null = null;
+
+    const firstRoleRes = await ksrClient
       .from('app_user_roles')
-      .select('full_name, role, province, department, phone, status')
+      .select('full_name, role, province, department, phone, status, avatar_url')
       .ilike('email', email)
       .maybeSingle();
+
+    if (firstRoleRes.error && /avatar_url/i.test(firstRoleRes.error.message || '')) {
+      const retryRes = await ksrClient
+        .from('app_user_roles')
+        .select('full_name, role, province, department, phone, status')
+        .ilike('email', email)
+        .maybeSingle();
+      ksrRole = retryRes.data;
+    } else {
+      ksrRole = firstRoleRes.data;
+    }
 
     if (ksrRole?.status === 'suspended' || ksrRole?.status === 'unregistered') {
       return NextResponse.json({ error: 'บัญชีของท่านในระบบ All KSR ยังไม่อนุมัติหรือถูกระงับ' }, { status: 403 });
@@ -120,6 +144,7 @@ export async function POST(req: NextRequest) {
           name: ksrRole?.full_name || verifiedMetaName || email.split('@')[0],
           province: isProvincial ? ksrRole?.province || null : ksrRole?.province || 'กรุงเทพมหานคร',
           phone: ksrRole?.phone || null,
+          avatar_url: ksrRole?.avatar_url || verifiedMetaAvatar || null,
           central_group: department,
           can_manage_registry: canManageRegistry,
           updated_at: new Date().toISOString(),

@@ -7,6 +7,7 @@ import { LogOut, Settings } from 'lucide-react';
 import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
 import { canUserManageRegistry, type UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
+import { toDisplayImageUrl } from '@/utils/imageUrl';
 
 interface DesktopSidebarProps {
   profile: UserProfile;
@@ -133,14 +134,24 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
       </nav>
 
       <div className="border-t border-slate-200 bg-slate-50/70 p-4">
-        <div className="mb-3">
-          <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
-            {badge.text}
-          </span>
-          <p className="mt-2 line-clamp-2 text-sm font-bold text-slate-900">
-            {formatCenterFullName(profile)}
-          </p>
-          <p className="text-xs text-slate-500">รหัส: {profile.unit_code}</p>
+        <div className="mb-3 flex items-start gap-2.5">
+          {profile.avatar_url && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={toDisplayImageUrl(profile.avatar_url, 'w160')}
+              alt={profile.name || 'รูปโปรไฟล์'}
+              className="mt-0.5 h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
+            />
+          )}
+          <div className="min-w-0">
+            <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
+              {badge.text}
+            </span>
+            <p className="mt-1.5 line-clamp-2 text-sm font-bold text-slate-900">
+              {formatCenterFullName(profile)}
+            </p>
+            <p className="text-xs text-slate-500">รหัส: {profile.unit_code}</p>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button

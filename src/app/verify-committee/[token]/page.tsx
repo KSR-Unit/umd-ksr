@@ -1,22 +1,35 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { CheckCircle2, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
+import { CheckCircle2, AlertCircle, ShieldCheck, LogIn, AlertTriangle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { isValidThaiCitizenId } from '@/utils/thaiValidators';
 
 export default function VerifyCommitteePage() {
   const { token } = useParams<{ token: string }>();
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [info, setInfo] = useState<{ fullName: string; role: string; phone: string; hasId: boolean } | null>(null);
+  const [info, setInfo] = useState<{
+    fullName: string;
+    role: string;
+    phone: string;
+    hasId: boolean;
+    isPresident?: boolean;
+    willCloseLegacyShared?: boolean;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [citizenId, setCitizenId] = useState('');
   const [phone, setPhone] = useState('');
   const [pdpaAccepted, setPdpaAccepted] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [doneInfo, setDoneInfo] = useState<{ phone: string; citizenId: string; initialPassword: string | null } | null>(null);
+  const [doneInfo, setDoneInfo] = useState<{
+    phone: string;
+    citizenId: string;
+    initialPassword: string | null;
+    closedLegacyShared?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     fetch(`/api/committee/verify-token?token=${encodeURIComponent(token || '')}`)
@@ -75,6 +88,7 @@ export default function VerifyCommitteePage() {
           phone: json.phone || phone.replace(/\D/g, ''),
           citizenId: json.citizenId || citizenId.replace(/\D/g, ''),
           initialPassword: json.initialPassword || null,
+          closedLegacyShared: Boolean(json.closedLegacyShared),
         });
         setConfirmOpen(false);
       }
@@ -113,13 +127,25 @@ export default function VerifyCommitteePage() {
                 <p><strong>รหัสผ่านชั่วคราว:</strong> <code className="rounded bg-amber-50 px-1.5 py-0.5 font-bold text-amber-900">{doneInfo.initialPassword}</code></p>
               )}
             </div>
-            <Link
-              href="/login"
+            {doneInfo.closedLegacyShared && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                <p className="font-bold">ปิดบัญชีกลางเดิมของศูนย์อัตโนมัติเรียบร้อยแล้ว</p>
+                <p className="mt-0.5">
+                  กรุณาเข้าสู่ระบบด้วยเลขบัตรประชาชนหรือเบอร์โทรศัพท์และรหัสผ่านส่วนตัวด้านบน และสร้างลิงก์ยืนยันตัวตนให้เลขานุการ/คณะทำงานท่านอื่นในเมนู &ldquo;ทำเนียบคณะทำงานฯ&rdquo;
+                </p>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut().catch(() => {});
+                router.push('/login');
+              }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>ไปหน้าเข้าสู่ระบบ</span>
-            </Link>
+              <span>{doneInfo.closedLegacyShared ? 'ออกจากบัญชีเดิมและเข้าสู่ระบบด้วยบัญชีส่วนตัว' : 'ไปหน้าเข้าสู่ระบบ'}</span>
+            </button>
           </div>
         ) : !info ? (
           <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-center text-red-900">
@@ -132,6 +158,18 @@ export default function VerifyCommitteePage() {
               <p className="font-bold text-slate-900">{info.fullName}</p>
               <p className="text-xs text-slate-600">ตำแหน่ง: {info.role}</p>
             </div>
+
+            {info.willCloseLegacyShared && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                <div>
+                  <p className="font-bold">หมายเหตุสำหรับประธานคณะทำงาน</p>
+                  <p className="mt-0.5">
+                    เมื่อท่านยืนยันตัวตนเพื่อเปิดใช้บัญชีส่วนตัวเรียบร้อยแล้ว ระบบจะ<strong>ปิดบัญชีกลางเดิมของศูนย์โดยอัตโนมัติ</strong> เพื่อความปลอดภัย คณะทำงานท่านอื่น (เช่น เลขานุการ) จะต้องเข้าใช้งานด้วยบัญชีส่วนตัวจากลิงก์ยืนยันตัวตนที่ท่านหรือเจ้าหน้าที่จังหวัดสร้างให้
+                  </p>
+                </div>
+              </div>
+            )}
 
             {errorMsg && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">

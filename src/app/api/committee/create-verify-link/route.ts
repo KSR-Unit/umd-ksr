@@ -5,6 +5,8 @@ import {
   isRegistryManagerProfile,
   requireAuthenticatedUser,
 } from '@/lib/serverAuthGuard';
+import { isTerminatedCenterRecord } from '@/config/centerStandards';
+import { isSuperAdminProfile } from '@/types/domain';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 
 const DEFAULT_VERIFY_TOKEN_TTL_MINUTES = 1440; // 24 ชั่วโมง (ปรับได้ในหน้าตั้งค่าผู้ดูแลระบบสูงสุด)
@@ -43,17 +45,24 @@ export async function POST(req: Request) {
     if (targetMember.center_id) {
       const { data: cRow } = await admin
         .from('mediation_centers')
-        .select('center_code, province')
+        .select('center_code, province, status, termination_order_no')
         .eq('id', targetMember.center_id)
         .maybeSingle();
       if (cRow) {
+        if (isTerminatedCenterRecord(cRow) && !isSuperAdminProfile(profile as any)) {
+          return NextResponse.json(
+            { error: 'ศูนย์นี้มีคำสั่งยุติการดำเนินการแล้ว ไม่สามารถสร้างลิงก์ยืนยันตัวตนได้' },
+            { status: 403 }
+          );
+        }
         targetCenterCode = cRow.center_code || '';
         targetProvince = cRow.province || targetProvince;
       }
     }
 
     const isStaffAllowed =
-      isRegistryManagerProfile(profile) && canAccessProvince(profile, targetProvince);
+      (isRegistryManagerProfile(profile) || profile.role === 'subadmin') &&
+      canAccessProvince(profile, targetProvince);
 
     let isCenterLeaderAllowed = false;
     if (!isStaffAllowed && profile.role === 'user') {

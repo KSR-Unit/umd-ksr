@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { COMMITTEE_ROLE_OPTIONS, getRoleBucket, isExcludedFromQuota15 } from '@/config/centerStandards';
 import type { CenterCommittee, MasterCenter, StagedNewCommitteeMember } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { AmendmentNewMemberBox } from './AmendmentNewMemberBox';
 
@@ -214,7 +214,7 @@ export function CommitteeAmendmentModal({ open, onClose, center, committees, max
               <input id="am-date" type="date" value={signedDate} onChange={(e) => setSignedDate(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-base" />
             </div>
             <div className="sm:col-span-3">
-              <HybridFileField label="แนบไฟล์คำสั่งแก้ไข (PDF / ลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
+              <OrderDriveLinkField category="amendment" label="ลิงก์คำสั่งแก้ไขคณะทำงาน (Google Drive)" value={pdfUrl} onChange={setPdfUrl} />
             </div>
           </div>
         )}

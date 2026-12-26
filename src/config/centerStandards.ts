@@ -45,6 +45,16 @@ export function isReadyCenterStatus(status?: string | null): boolean {
   return READY_CENTER_STATUSES.includes((status || '').trim() as any);
 }
 
+export function isRealOrderNo(val?: string | null): boolean {
+  const s = String(val || '').trim();
+  return Boolean(s) && !s.startsWith('-') && s !== '0';
+}
+
+export function isTerminatedCenterRecord(center?: { status?: string | null; termination_order_no?: string | null } | null): boolean {
+  if (!center) return false;
+  return isRealOrderNo(center.termination_order_no) || String(center.status || '').trim() === 'ยุติ';
+}
+
 export function isExcludedFromQuota15(role?: string | null, termStatus?: string | null): boolean {
   if (termStatus === 'expired' || termStatus === 'deleted') return true;
   const r = (role || '').trim();

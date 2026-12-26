@@ -5,7 +5,7 @@ import { AlertTriangle, Loader2, ShieldOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { MasterCenter } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 
 interface Props {
@@ -166,7 +166,7 @@ export function TerminateCenterModal({ open, onClose, center, userId, onTerminat
           <input placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..." value={customReason} onChange={(e) => setCustomReason(e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base" />
         </div>
 
-        <HybridFileField label="แนบไฟล์คำสั่งยุติศูนย์ (PDF หรือลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} />
+        <OrderDriveLinkField category="termination" label="ลิงก์ประกาศ/คำสั่งยุติศูนย์ (Google Drive)" value={pdfUrl} onChange={setPdfUrl} />
 
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs font-semibold text-slate-800">
           <label className="flex cursor-pointer items-center gap-2.5">

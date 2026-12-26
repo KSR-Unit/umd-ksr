@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Pencil, Plus, MapPin, Phone, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw, Lock, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, MapPin, Phone, Mail, CheckCircle2, AlertTriangle, ExternalLink, ShieldOff, RotateCcw, Lock, Trash2, ImageIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { isSuperAdminProfile } from '@/types/domain';
@@ -38,6 +38,7 @@ import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { deriveOwnerRefCode } from '@/utils/registrarDocFormatters';
+import { toDisplayImageUrl } from '@/utils/imageUrl';
 
 type DetailTabKey = 'info' | 'committees' | 'assessments' | 'account' | 'history';
 
@@ -418,7 +419,8 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
             <div><span className="text-xs text-slate-500">ประเภท / ลักษณะสถานที่ตั้ง</span><p className="font-semibold text-slate-900">{[center.venue_type, center.organization_type].filter(Boolean).join(' • ') || center.center_type_current || '-'}</p></div>
             <div><span className="text-xs text-slate-500">ที่ตั้ง</span><p className="flex items-center gap-1 font-semibold text-slate-900"><MapPin className="h-4 w-4 shrink-0 text-slate-400" />{formatThaiArea(center.subdistrict, center.district, center.province)} {center.postcode || ''}</p></div>
             <div><span className="text-xs text-slate-500">เลขประจำของเจ้าของเรื่อง</span><p className="font-semibold text-slate-900">{deriveOwnerRefCode(center.center_code, center.owner_ref_code)}</p></div>
-            <div><span className="text-xs text-slate-500">เบอร์โทรติดต่อ</span><p className="flex items-center gap-1 font-semibold text-slate-900"><Phone className="h-4 w-4 text-slate-400" />{center.phone || '-'}</p></div>
+            <div><span className="text-xs text-slate-500">เบอร์โทรติดต่อกลางศูนย์</span><p className="flex items-center gap-1 font-semibold text-slate-900"><Phone className="h-4 w-4 text-slate-400" />{center.phone || '-'}</p></div>
+            <div><span className="text-xs text-slate-500">อีเมลกลางศูนย์</span><p className="flex items-center gap-1 font-semibold text-slate-900"><Mail className="h-4 w-4 text-slate-400" />{center.email || '-'}</p></div>
             <div>
               <span className="text-xs text-slate-500">ประกาศขึ้นทะเบียนศูนย์</span>
               <p className="font-semibold text-slate-900">
@@ -432,6 +434,25 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
               )}
             </div>
             <div><span className="text-xs text-slate-500">คำสั่งยุติ/ยกเลิก</span><p className="font-semibold text-rose-700">{terminated ? (center.termination_order_no ? `คำสั่งที่ ${center.termination_order_no}/${center.termination_order_year || '-'} (${center.termination_date || '-'})` : 'ยุติการดำเนินการ') : 'ยังเปิดดำเนินการ'}</p></div>
+            {center.photo_url && (
+              <div className="sm:col-span-2">
+                <span className="text-xs text-slate-500">ภาพถ่ายสถานที่ตั้งศูนย์ / ป้ายศูนย์</span>
+                <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center">
+                  <img
+                    src={toDisplayImageUrl(center.photo_url)}
+                    alt={`ภาพถ่าย ${center.name}`}
+                    loading="lazy"
+                    className="h-28 w-44 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div className="space-y-1 text-xs text-slate-600">
+                    <p className="flex items-center gap-1 font-bold text-slate-800"><ImageIcon className="h-3.5 w-3.5 text-blue-600" />ภาพถ่ายสถานที่ตั้งศูนย์</p>
+                    <a href={center.photo_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">
+                      <ExternalLink className="h-3.5 w-3.5" /><span>เปิดดูภาพขนาดเต็ม</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <CenterOrdersHistoryCard orders={orders} />
         </div>
@@ -527,11 +548,20 @@ export default function CenterDetailPage({ params }: { params: Promise<{ id: str
         );
       })()}
 
-      {tab === 'account' && <CenterAccountCard center={center} account={account} committees={committees} onUpdated={loadDetail} />}
+      {tab === 'account' && (
+        <CenterAccountCard
+          center={center}
+          account={account}
+          committees={committees}
+          isTerminated={terminated}
+          isSuperAdmin={isSuperAdminProfile(profile)}
+          onUpdated={loadDetail}
+        />
+      )}
       {tab === 'history' && <RegistryAuditLogPanel centerId={center.id} />}
 
       <CenterFormModal open={editCenterOpen} onClose={() => setEditCenterOpen(false)} editing={center} userId={profile.id} isSuperAdmin={isSuperAdminProfile(profile)} onSave={async (p, cid) => { await saveMasterCenter(p, cid); toast('บันทึกข้อมูลศูนย์เรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} />
-      <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} activeQuotaCount={readiness.activeCount} maxQuota={settings.committee_quota} isAdmin={profile.role === 'admin'} isSuperAdmin={isSuperAdminProfile(profile)} isCenterRegistered={isRegistered} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onVerify={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ is_verified: true, updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ยืนยันผ่านการตรวจสอบคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onDelete={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ term_status: 'deleted', updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ลบรายชื่อคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} />
+      <CommitteeFormModal open={commModalOpen} onClose={() => setCommModalOpen(false)} center={center} editing={editingComm} activeQuotaCount={readiness.activeCount} maxQuota={settings.committee_quota} isAdmin={profile.role === 'admin'} isSuperAdmin={isSuperAdminProfile(profile)} isCenterRegistered={isRegistered} isCenterTerminated={terminated} userId={profile.id} onSave={async (p, cmId) => { await saveCommitteeMember(p, cmId); toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onVerify={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ is_verified: true, updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ยืนยันผ่านการตรวจสอบคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} onDelete={async (cmId) => { const { error } = await supabase.from('mediation_center_committees').update({ term_status: 'deleted', updated_at: new Date().toISOString() }).eq('id', cmId); if (error) { toast(error.message, 'error'); return; } toast('ลบรายชื่อคณะทำงานเรียบร้อยแล้ว'); await refreshWithAutoStatus(); }} />
       <CommitteeCsvImportModal open={csvImportOpen} onClose={() => setCsvImportOpen(false)} center={center} activeQuotaCount={readiness.activeCount} maxQuota={settings.committee_quota} onImported={refreshWithAutoStatus} />
       <CommitteeAmendmentModal open={amendModalOpen} onClose={() => setAmendModalOpen(false)} center={center} committees={committees} maxQuota={settings.committee_quota} userId={profile.id} onSaved={refreshWithAutoStatus} />
       <CommitteeExtensionModal open={extendModalOpen} onClose={() => setExtendModalOpen(false)} center={center} committees={committees} maxQuota={settings.committee_quota} userId={profile.id} onSaved={refreshWithAutoStatus} />

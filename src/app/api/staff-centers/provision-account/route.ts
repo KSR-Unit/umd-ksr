@@ -6,6 +6,8 @@ import {
   syncCenterProfileInfo,
 } from '@/lib/centerAccountProvisioner';
 import { canAccessProvince, requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { isSuperAdminProfile } from '@/types/domain';
+import { isTerminatedCenterRecord } from '@/config/centerStandards';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 
 export async function POST(req: NextRequest) {
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     const { data: center } = await admin
       .from('mediation_centers')
-      .select('id, center_code, name, center_type_current, province, district, subdistrict, phone, legacy_rowkey')
+      .select('id, center_code, name, center_type_current, province, district, subdistrict, phone, legacy_rowkey, status, termination_order_no')
       .eq('id', body.centerId)
       .single();
 
@@ -35,6 +37,13 @@ export async function POST(req: NextRequest) {
 
     if (!canAccessProvince(profile, center.province)) {
       return NextResponse.json({ error: 'สามารถจัดการได้เฉพาะศูนย์ในจังหวัดของตนเองเท่านั้น' }, { status: 403 });
+    }
+
+    if (isTerminatedCenterRecord(center) && !isSuperAdminProfile(profile as any)) {
+      return NextResponse.json(
+        { error: 'ศูนย์นี้มีคำสั่งยุติแล้ว ปิดการจัดการบัญชีถาวร (เฉพาะผู้ดูแลระบบสูงสุดเท่านั้น)' },
+        { status: 403 }
+      );
     }
 
     if (body.action === 'toggle_status' && body.status) {

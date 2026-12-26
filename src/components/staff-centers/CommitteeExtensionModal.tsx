@@ -7,7 +7,7 @@ import { COMMITTEE_ROLE_OPTIONS, getRoleBucket, isExcludedFromQuota15 } from '@/
 import { fetchRegistrySettings } from '@/services/registrySettingsService';
 import type { CenterCommittee, MasterCenter, StagedNewCommitteeMember } from '@/types/staffCenters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
-import { HybridFileField } from '@/components/ui/HybridFileField';
+import { OrderDriveLinkField } from './OrderDriveLinkField';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { AmendmentNewMemberBox } from './AmendmentNewMemberBox';
 
@@ -236,7 +236,7 @@ export function CommitteeExtensionModal({ open, onClose, center, committees, max
                 <input id="ex-end" type="date" required readOnly={!unlockEndDate} value={termEndDate} onChange={(e) => setTermEndDate(e.target.value)} className={`min-h-10 w-full rounded-xl border px-3 py-1.5 text-base ${!unlockEndDate ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600' : 'border-slate-300 bg-white'}`} />
               </div>
             </div>
-            <HybridFileField label="แนบไฟล์คำสั่งต่อวาระ (PDF / ลิงก์)" value={pdfUrl} onChange={setPdfUrl} folderPrefix="staff_center_orders" userId={userId} compact />
+            <OrderDriveLinkField category="extension" label="ลิงก์คำสั่งต่อวาระคณะทำงาน (Google Drive)" value={pdfUrl} onChange={setPdfUrl} />
           </div>
         )}
 

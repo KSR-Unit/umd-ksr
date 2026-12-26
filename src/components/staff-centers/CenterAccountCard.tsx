@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { KeyRound, Copy, ShieldCheck, ShieldOff, Loader2, RotateCcw, RefreshCw, Link2, CheckCircle2 } from 'lucide-react';
+import { KeyRound, Copy, ShieldCheck, ShieldOff, Loader2, RotateCcw, RefreshCw, Link2, CheckCircle2, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { CenterCommittee, LinkedCenterAccount, MasterCenter } from '@/types/staffCenters';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -10,10 +10,19 @@ interface CenterAccountCardProps {
   center: MasterCenter;
   account: LinkedCenterAccount | null;
   committees: CenterCommittee[];
+  isTerminated?: boolean;
+  isSuperAdmin?: boolean;
   onUpdated: () => void;
 }
 
-export function CenterAccountCard({ center, account, committees, onUpdated }: CenterAccountCardProps) {
+export function CenterAccountCard({
+  center,
+  account,
+  committees,
+  isTerminated = false,
+  isSuperAdmin = false,
+  onUpdated,
+}: CenterAccountCardProps) {
   const { toast, confirm } = useFeedback();
   const [busy, setBusy] = useState(false);
   const [creatingLinkId, setCreatingLinkId] = useState<string | null>(null);
@@ -22,6 +31,9 @@ export function CenterAccountCard({ center, account, committees, onUpdated }: Ce
 
   const activeMembers = committees.filter((c) => c.term_status !== 'expired' && c.term_status !== 'deleted');
   const isLegacySheetAccount = Boolean(account?.unit_code && /^U-\d+/i.test(account.unit_code));
+  const lockedByTermination = isTerminated && !isSuperAdmin;
+  const linkedPersonalCount = activeMembers.filter((m) => Boolean(m.auth_user_id) && m.auth_user_id !== account?.id).length;
+  const migratedToPersonal = !isTerminated && account?.status === 'ปิด' && linkedPersonalCount > 0;
 
   const callProvisionApi = async (body: Record<string, any>) => {
     setBusy(true);
@@ -123,6 +135,30 @@ export function CenterAccountCard({ center, account, committees, onUpdated }: Ce
 
   return (
     <div className="space-y-4">
+      {isTerminated && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          <div>
+            <p className="font-bold">ศูนย์นี้มีคำสั่งยุติการดำเนินการแล้ว — ปิดสิทธิ์การเข้าสู่ระบบถาวร</p>
+            <p className="mt-0.5 text-rose-800">
+              ข้อมูลรายงานผลงานและสถิติย้อนหลังยังคงอยู่ในระบบครบถ้วน ห้ามเปิดบัญชีศูนย์ที่ยุติแล้วใช้งานซ้ำ (หากต้องการจัดตั้งศูนย์ใหม่ ณ สถานที่เดิม กรุณายื่นคำร้องขอตั้งศูนย์ใหม่)
+            </p>
+          </div>
+        </div>
+      )}
+
+      {migratedToPersonal && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <div>
+            <p className="font-bold">เปลี่ยนไปใช้บัญชีคณะทำงานรายบุคคลแล้ว (ปิดบัญชีกลางเดิมอัตโนมัติ)</p>
+            <p className="mt-0.5 text-emerald-800">
+              มีคณะทำงานที่เปิดใช้บัญชีส่วนตัวแล้ว {linkedPersonalCount.toLocaleString('th-TH')} จาก {activeMembers.length.toLocaleString('th-TH')} คน และศูนย์ยังคงเปิดดำเนินการตามปกติ
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
         <div>
           <h3 className="text-base font-bold text-slate-900">1. บัญชีเข้าใช้งานรายบุคคลของคณะทำงาน (ล็อกอินด้วยเลขบัตร 13 หลัก / เบอร์มือถือ)</h3>
@@ -162,12 +198,14 @@ export function CenterAccountCard({ center, account, committees, onUpdated }: Ce
                   <p className="truncate font-bold text-slate-900">{cm.title || ''}{cm.first_name} {cm.last_name}</p>
                   <p className="truncate text-slate-500">{cm.committee_role}</p>
                 </div>
-                {cm.auth_user_id ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" />ผูกบัญชีแล้ว</span>
+                {cm.auth_user_id && cm.auth_user_id !== account?.id ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" />บัญชีส่วนตัวแล้ว</span>
+                ) : lockedByTermination ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-semibold text-slate-600">ปิดสิทธิ์แล้ว</span>
                 ) : (
                   <button type="button" disabled={creatingLinkId === cm.id} onClick={() => handleCreateVerifyLink(cm)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-bold text-blue-700 hover:bg-blue-50">
                     {creatingLinkId === cm.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
-                    <span>ออกลิงก์รับรหัส</span>
+                    <span>{cm.auth_user_id ? 'ออกลิงก์บัญชีส่วนตัว' : 'ออกลิงก์รับรหัส'}</span>
                   </button>
                 )}
               </div>
@@ -186,7 +224,11 @@ export function CenterAccountCard({ center, account, committees, onUpdated }: Ce
               {isLegacySheetAccount ? 'คงไว้ชั่วคราวให้ศูนย์เดิมใช้งานต่อเนื่อง ก่อนจะยกเลิกบัญชีจาก Google Sheets ทั้งหมด' : 'สร้างโดยระบบอัตโนมัติโดยใช้รหัสศูนย์จริงและผูกกับประธานศูนย์'}
             </p>
           </div>
-          {!account ? (
+          {lockedByTermination ? (
+            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600">
+              <Lock className="h-3.5 w-3.5" /><span>ล็อกบัญชีถาวร</span>
+            </span>
+          ) : !account ? (
             <button type="button" disabled={busy} onClick={handleProvision} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               <span>สร้างบัญชีหลักของศูนย์</span>

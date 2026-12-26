@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isCoreExecutiveRole, isExcludedFromQuota15 } from '@/config/centerStandards';
+import { isCoreExecutiveRole, isExcludedFromQuota15, isTerminatedCenterRecord } from '@/config/centerStandards';
 import { canAccessProvince, requireRegistryStaff, sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
 import { recordRegistryAudit } from '@/lib/registryAudit';
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     const { data: center } = await admin
       .from('mediation_centers')
-      .select('id, center_code, name, province, legacy_rowkey, status')
+      .select('id, center_code, name, province, legacy_rowkey, status, termination_order_no')
       .eq('id', body.centerId)
       .single();
 
@@ -47,6 +47,9 @@ export async function POST(req: NextRequest) {
     }
     if (!canAccessProvince(profile, center.province)) {
       return NextResponse.json({ error: 'สามารถดำเนินการได้เฉพาะศูนย์ในจังหวัดที่รับผิดชอบเท่านั้น' }, { status: 403 });
+    }
+    if (isTerminatedCenterRecord(center)) {
+      return NextResponse.json({ error: 'ศูนย์นี้ยุติการดำเนินการแล้ว ไม่สามารถออกคำสั่งแก้ไขหรือต่อวาระได้' }, { status: 403 });
     }
 
     const rowkey = sanitizePostgrestTerm(center.legacy_rowkey) || '__none__';

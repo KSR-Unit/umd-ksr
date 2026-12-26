@@ -178,11 +178,15 @@ export function CenterLocationFields({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label htmlFor="mc-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ของศูนย์ฯ</label>
-          <input id="mc-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => onChange({ phone: e.target.value.replace(/\D/g, '') })} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+          <label htmlFor="mc-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์กลางของศูนย์ฯ</label>
+          <input id="mc-phone" type="tel" maxLength={10} pattern="0[0-9]{8,9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => onChange({ phone: e.target.value.replace(/\D/g, '') })} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
         </div>
-        {centerCode}
+        <div className="space-y-1">
+          <label htmlFor="mc-email" className="block text-sm font-semibold text-slate-800">อีเมลกลางของศูนย์ฯ (ถ้ามี)</label>
+          <input id="mc-email" type="email" inputMode="email" placeholder="เช่น center@example.com" value={form.email || ''} onChange={(e) => onChange({ email: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base" />
+        </div>
       </div>
+      {centerCode}
     </section>
   );
 }
