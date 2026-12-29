@@ -863,20 +863,24 @@ AS $$
     'activeCenters', (
       SELECT count(*) FROM public.mediation_centers
       WHERE coalesce(center_code, '') <> 'ศกช.กท 000000'
-        AND coalesce(trim(termination_order_no), '') = ''
+        AND (coalesce(trim(termination_order_no), '') = '' OR trim(termination_order_no) LIKE '-%')
+        AND coalesce(status, '') NOT IN ('รอตรวจตั้ง', 'ขาดคำขอ', 'ไม่พร้อมขึ้น', 'พร้อมขึ้นทะเบียน', 'พร้อมจัดตั้ง', 'ยุติ')
     ),
     'terminatedCenters', (
       SELECT count(*) FROM public.mediation_centers
       WHERE coalesce(center_code, '') <> 'ศกช.กท 000000'
-        AND coalesce(trim(termination_order_no), '') <> ''
+        AND ((coalesce(trim(termination_order_no), '') <> '' AND trim(termination_order_no) NOT LIKE '-%')
+          OR coalesce(status, '') = 'ยุติ')
     ),
     'totalCommittees', (
       SELECT count(*) FROM public.mediation_center_committees
       WHERE coalesce(legacy_center_key, '') <> 'DEMO_CENTER_000000'
+        AND coalesce(term_status, 'active') <> 'deleted'
     ),
     'trainedCommittees', (
       SELECT count(*) FROM public.mediation_center_committees
       WHERE coalesce(legacy_center_key, '') <> 'DEMO_CENTER_000000'
+        AND coalesce(term_status, 'active') <> 'deleted'
         AND (is_trained_mediator = true OR is_trained_center_committee = true)
     ),
     'establishmentAssessments', (

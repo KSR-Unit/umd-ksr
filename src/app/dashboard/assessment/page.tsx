@@ -10,6 +10,7 @@ import { AssessmentEligibilityView } from '@/components/assessment/AssessmentSub
 import { AssessmentProvinceView } from '@/components/assessment/AssessmentProvinceView';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { isActiveRegisteredCenter, isCenterEstablishedAtLeastYears } from '@/lib/centerEligibility';
+import { computeAutoRoundStatus } from '@/lib/awardRoundStatus';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import {
   AWARD_CRITERIA_SECTIONS,
@@ -55,6 +56,7 @@ export default function AssessmentPage() {
     consent_config: DEFAULT_AWARD_CONSENTS_2570,
   });
   const [gradeRecord, setGradeRecord] = useState<{ grade: string; score: number; year: string } | null>(null);
+  const [activeRoundMeta, setActiveRoundMeta] = useState<{ id: string | null; status: string }>({ id: null, status: 'open' });
   const [establishedOk, setEstablishedOk] = useState(false);
   const [isPresident, setIsPresident] = useState(false);
   const [centerMeta, setCenterMeta] = useState<{
@@ -114,7 +116,7 @@ export default function AssessmentPage() {
           : Promise.resolve({ data: null });
 
       const gradeYears = targetYear === '2569' ? ['2569', '2568'] : [targetYear];
-      const [{ data: grantedRow }, { data: sa }, { data: centerRow }, committeeRes] = await Promise.all([
+      const [{ data: grantedRow }, { data: sa }, { data: centerRow }, committeeRes, { data: roundMeta }] = await Promise.all([
         candidateCodes.length > 0
           ? supabase.from('mediation_center_grades').select('grade, score, year').in('unit_code', candidateCodes).in('year', gradeYears).order('year', { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null }),
@@ -123,7 +125,9 @@ export default function AssessmentPage() {
           : Promise.resolve({ data: null }),
         centerLookupQuery,
         profile.role === 'user' ? supabase.rpc('get_my_center_committees') : Promise.resolve({ data: [] }),
+        supabase.from('mediation_award_rounds').select('id, status').eq('year', targetYear).maybeSingle(),
       ]);
+      setActiveRoundMeta({ id: roundMeta?.id || null, status: roundMeta?.status || 'open' });
 
       const activeCommittees = ((committeeRes.data as CommitteeRpcRow[]) || []).filter(
         (m) =>
@@ -201,11 +205,8 @@ export default function AssessmentPage() {
 
   if (!profile) return null;
 
-  const now = new Date();
-  const isOpen =
-    Boolean(settings.start_date && settings.end_date) &&
-    now >= new Date(`${settings.start_date}T00:00:00`) &&
-    now <= new Date(`${settings.end_date}T23:59:59`);
+  const roundAutoStatus = computeAutoRoundStatus(activeRoundMeta.status, settings.start_date, settings.end_date);
+  const isOpen = roundAutoStatus.isAcceptingApplications;
 
   const isGradeQualified =
     Boolean(gradeRecord) &&
@@ -231,8 +232,10 @@ export default function AssessmentPage() {
       {
         user_id: profile.id,
         center_id: centerMeta.id,
+        round_id: activeRoundMeta.id,
         unit_code: effectiveCode,
         year: settings.target_year,
+        submission_channel: 'online',
         total_score: totalScore,
         status,
         criteria,

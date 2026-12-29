@@ -23,6 +23,9 @@ const prodDb = createClient(PROD_URL, PROD_KEY, { auth: { persistSession: false 
 const trainDb = createClient(TRAIN_URL, TRAIN_KEY, { auth: { persistSession: false } });
 
 const UMD_REPORT_TABLES = [
+  'mediation_award_reviews',
+  'mediation_award_assignments',
+  'mediation_award_assessors',
   'mediation_meeting_attendees',
   'mediation_meetings',
   'mediation_activities',
@@ -36,6 +39,32 @@ const UMD_REPORT_TABLES = [
   'pmo_center_budgets',
   'pmo_center_plans',
 ];
+
+async function emptyTrainingStorageBucket(bucketName) {
+  let deleted = 0;
+  async function listRecursive(prefix) {
+    const { data, error } = await trainDb.storage.from(bucketName).list(prefix, { limit: 1000 });
+    if (error || !data?.length) return [];
+    const files = [];
+    for (const item of data) {
+      const fullPath = prefix ? `${prefix}/${item.name}` : item.name;
+      if (item.id === null) {
+        const nested = await listRecursive(fullPath);
+        files.push(...nested);
+      } else {
+        files.push(fullPath);
+      }
+    }
+    return files;
+  }
+  const allPaths = await listRecursive('');
+  for (let i = 0; i < allPaths.length; i += 100) {
+    const batch = allPaths.slice(i, i + 100);
+    const { error } = await trainDb.storage.from(bucketName).remove(batch);
+    if (!error) deleted += batch.length;
+  }
+  console.log(`  - ล้างไฟล์ซ้อมมือใน Storage (${bucketName}): ${deleted} ไฟล์`);
+}
 
 async function upsertChunks(table, rows, conflict, size = 200) {
   for (let i = 0; i < rows.length; i += size) {
@@ -53,18 +82,21 @@ async function main() {
       await trainDb.from(tbl).delete().not('id', 'is', null);
       console.log(`  - ล้างข้อมูลซ้อมมือใน ${tbl} แล้ว`);
     }
+    await emptyTrainingStorageBucket('documents');
   }
 
-  const [{ data: statuses }, { data: laws }, { data: award }, { data: regSettings }] = await Promise.all([
+  const [{ data: statuses }, { data: laws }, { data: award }, { data: awardRounds }, { data: regSettings }] = await Promise.all([
     prodDb.from('dispute_case_statuses').select('case_type, status_name'),
     prodDb.from('dispute_other_law_options').select('law_name, category_name, display_label'),
     prodDb.from('mediation_award_settings').select('*').eq('id', 1),
+    prodDb.from('mediation_award_rounds').select('*'),
     prodDb.from('mediation_registry_settings').select('*'),
   ]);
 
   if (statuses?.length) await upsertChunks('dispute_case_statuses', statuses, 'case_type,status_name');
   if (laws?.length) await upsertChunks('dispute_other_law_options', laws, 'display_label');
   if (award?.length) await upsertChunks('mediation_award_settings', award, 'id');
+  if (awardRounds?.length) await upsertChunks('mediation_award_rounds', awardRounds, 'year');
   if (regSettings?.length) {
     const safeSettings = regSettings.map((s) => ({ ...s, updated_by: null }));
     await upsertChunks('mediation_registry_settings', safeSettings, 'id');

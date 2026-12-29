@@ -27,9 +27,35 @@ export async function POST(req: Request) {
       );
     }
 
-    await admin.from('mediation_center_assessments').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await admin.from('mediation_center_committees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await admin.from('mediation_centers').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    const nil = '00000000-0000-0000-0000-000000000000';
+    for (const tbl of [
+      'mediation_award_reviews',
+      'mediation_award_assignments',
+      'mediation_award_assessors',
+      'mediation_self_assessments',
+      'mediation_center_assessments',
+      'mediation_center_committees',
+      'mediation_centers',
+    ]) {
+      await admin.from(tbl).delete().neq('id', nil);
+    }
+
+    // ล้างไฟล์ซ้อมมือใน Supabase Storage บักเก็ต documents ฝั่งเทรนนิ่ง
+    const listRecursive = async (prefix: string): Promise<string[]> => {
+      const { data } = await admin.storage.from('documents').list(prefix, { limit: 1000 });
+      if (!data?.length) return [];
+      const out: string[] = [];
+      for (const item of data) {
+        const full = prefix ? `${prefix}/${item.name}` : item.name;
+        if (item.id === null) out.push(...(await listRecursive(full)));
+        else out.push(full);
+      }
+      return out;
+    };
+    const storedPaths = await listRecursive('');
+    for (let i = 0; i < storedPaths.length; i += 100) {
+      await admin.storage.from('documents').remove(storedPaths.slice(i, i + 100));
+    }
 
     const ghRes = await fetch(
       `https://api.github.com/repos/${ghRepo}/actions/workflows/sync-training-data.yml/dispatches`,

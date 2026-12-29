@@ -11,12 +11,13 @@ export const AWARD_TOPIC_TITLES: Record<string, string> = {
 
 export interface AwardEligibilityConfig {
   required_eval_year: string;
-  min_grade: 'A' | 'B' | 'C' | 'all';
+  min_grade: 'A' | 'B' | 'C' | 'D' | 'E' | 'all';
   min_score: number;
   min_registered_years: number;
   registered_before_date?: string | null;
   require_active_center: boolean;
   stage1_pass_score: number;
+  drive_folder_url?: string | null;
 }
 
 export interface AwardConsentItem {
@@ -274,14 +275,20 @@ export function resolveAwardEligibility(raw: unknown, targetYear: string): Award
   }
   const r = raw as Partial<AwardEligibilityConfig>;
   const rawBefore = typeof r.registered_before_date === 'string' ? r.registered_before_date.trim().slice(0, 10) : '';
+  const rawGrade = String(r.min_grade || 'A');
+  const validGrade: AwardEligibilityConfig['min_grade'] =
+    rawGrade === 'A' || rawGrade === 'B' || rawGrade === 'C' || rawGrade === 'D' || rawGrade === 'E' || rawGrade === 'all'
+      ? rawGrade
+      : 'A';
   return {
     required_eval_year: String(r.required_eval_year || prevYear).trim(),
-    min_grade: r.min_grade === 'B' || r.min_grade === 'C' || r.min_grade === 'all' ? r.min_grade : 'A',
+    min_grade: validGrade,
     min_score: typeof r.min_score === 'number' && !Number.isNaN(r.min_score) ? r.min_score : 81,
     min_registered_years: typeof r.min_registered_years === 'number' && r.min_registered_years >= 0 ? r.min_registered_years : 1,
     registered_before_date: /^\d{4}-\d{2}-\d{2}$/.test(rawBefore) ? rawBefore : null,
     require_active_center: r.require_active_center !== false,
     stage1_pass_score: typeof r.stage1_pass_score === 'number' && r.stage1_pass_score > 0 ? r.stage1_pass_score : 65,
+    drive_folder_url: typeof r.drive_folder_url === 'string' && r.drive_folder_url.trim() ? r.drive_folder_url.trim() : null,
   };
 }
 
@@ -306,6 +313,7 @@ export function getGradeTierMinScore(grade: string, tiers: GradeTierRule[] = DEF
   if (grade === 'B') return findBy((l) => l.toUpperCase().includes('B') || l.includes('ดีมาก'), 71);
   if (grade === 'C') return findBy((l) => l.toUpperCase().includes('C') || l.includes('ระดับดี C'), 61);
   if (grade === 'D') return findBy((l) => l.toUpperCase().includes('D') || l.includes('พอใช้'), 50.01);
+  if (grade === 'E') return findBy((l) => l.toUpperCase().includes('E') || l.includes('ต้องพัฒนา'), 0);
   return 0;
 }
 
@@ -334,6 +342,7 @@ export function matchesGradeAndScore(
   if (minGrade === 'B') return rank >= 3;
   if (minGrade === 'C') return rank >= 2;
   if (minGrade === 'D') return rank >= 1;
+  if (minGrade === 'E') return rank >= 0;
   return true;
 }
 
@@ -345,16 +354,23 @@ export function inferCompatibleMinGrade(
   const minA = getGradeTierMinScore('A', tiers);
   const minB = getGradeTierMinScore('B', tiers);
   const minC = getGradeTierMinScore('C', tiers);
+  const minD = getGradeTierMinScore('D', tiers);
   if (currentGrade === 'A' && score < minA) {
     if (score >= minB) return 'B';
     if (score >= minC) return 'C';
-    return 'all';
+    if (score >= minD) return 'D';
+    return 'E';
   }
   if (currentGrade === 'B' && score < minB) {
-    return score >= minC ? 'C' : 'all';
+    if (score >= minC) return 'C';
+    if (score >= minD) return 'D';
+    return 'E';
   }
   if (currentGrade === 'C' && score < minC) {
-    return 'all';
+    return score >= minD ? 'D' : 'E';
+  }
+  if (currentGrade === 'D' && score < minD) {
+    return 'E';
   }
   return currentGrade;
 }
