@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useId } from 'react';
-import { Upload, Link2, ExternalLink, Loader2, Trash2, Sparkles, AlertTriangle, Eye } from 'lucide-react';
-import { uploadHybridFile } from '@/utils/hybridStorage';
+import { Upload, Link2, ExternalLink, Loader2, Trash2, Sparkles, AlertTriangle, Eye, Clock, RotateCcw } from 'lucide-react';
+import { uploadHybridFile, validateHybridFile } from '@/utils/hybridStorage';
 import { useFeedback } from './ToastProvider';
 
 interface HybridFileFieldProps {
@@ -17,6 +17,11 @@ interface HybridFileFieldProps {
   externalMode?: 'upload' | 'cloud';
   hideModeToggle?: boolean;
   compact?: boolean;
+  deferred?: boolean;
+  pendingFile?: File | null;
+  pendingRemoved?: boolean;
+  onPendingFileChange?: (file: File | null) => void;
+  onMarkRemoveExisting?: (remove: boolean) => void;
 }
 
 /**
@@ -36,6 +41,11 @@ export function HybridFileField({
   externalMode,
   hideModeToggle = false,
   compact = false,
+  deferred = false,
+  pendingFile = null,
+  pendingRemoved = false,
+  onPendingFileChange,
+  onMarkRemoveExisting,
 }: HybridFileFieldProps) {
   const [mode, setMode] = useState<'upload' | 'cloud'>('upload');
   const activeMode = externalMode ?? mode;
@@ -47,6 +57,20 @@ export function HybridFileField({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (deferred && onPendingFileChange) {
+      const errMsg = validateHybridFile(file);
+      if (errMsg) {
+        setUploadError(errMsg);
+        toast(errMsg, 'error');
+        if (errMsg.includes('3 MB')) setMode('cloud');
+      } else {
+        setUploadError('');
+        onPendingFileChange(file);
+      }
+      e.target.value = '';
+      return;
+    }
 
     setUploading(true);
     setUploadError('');
@@ -106,7 +130,27 @@ export function HybridFileField({
         </div>
       )}
 
-      {value && value.startsWith('http') && (
+      {pendingFile && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-indigo-900">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-indigo-600" aria-hidden="true" />
+            <span className="truncate">
+              รออัปโหลด: {pendingFile.name} ({(pendingFile.size / 1024 / 1024 >= 1 ? `${(pendingFile.size / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(pendingFile.size / 1024))} KB`)})
+            </span>
+          </div>
+          {!disabled && onPendingFileChange && (
+            <button
+              type="button"
+              onClick={() => onPendingFileChange(null)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+            >
+              ยกเลิก
+            </button>
+          )}
+        </div>
+      )}
+
+      {value && value.startsWith('http') && !pendingRemoved && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
           <a
             href={value}
@@ -115,22 +159,41 @@ export function HybridFileField({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"
           >
             <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>เปิดดูเอกสาร</span>
+            <span>{pendingFile ? 'ไฟล์เดิม (จะแทนที่เมื่อบันทึก)' : 'เปิดดูเอกสาร'}</span>
           </a>
           {!disabled && (
             <button
               type="button"
-              onClick={() => onChange('')}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+              onClick={() => {
+                if (deferred && onMarkRemoveExisting) onMarkRemoveExisting(true);
+                else onChange('');
+              }}
+              aria-label="ลบไฟล์แนบ"
+              title="ลบไฟล์แนบ"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ลบ</span>
             </button>
           )}
         </div>
       )}
 
-      {!disabled && activeMode === 'upload' && !(compact && value && value.startsWith('http')) && (
+      {deferred && pendingRemoved && value && value.startsWith('http') && !pendingFile && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+          <span>จะลบไฟล์เดิมเมื่อกดบันทึก</span>
+          {!disabled && onMarkRemoveExisting && (
+            <button
+              type="button"
+              onClick={() => onMarkRemoveExisting(false)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-white px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+            >
+              <RotateCcw className="h-3 w-3" /><span>คืนไฟล์เดิม</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {!disabled && activeMode === 'upload' && !(compact && !deferred && value && value.startsWith('http')) && (
         <div>
           <label
             htmlFor={inputId}
@@ -150,7 +213,9 @@ export function HybridFileField({
             ) : compact ? (
               <>
                 <Upload className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                <span className="text-xs font-bold text-blue-700">แนบไฟล์</span>
+                <span className="text-xs font-bold text-blue-700">
+                  {pendingFile || (value && value.startsWith('http') && !pendingRemoved) ? 'เปลี่ยนไฟล์' : 'แนบไฟล์'}
+                </span>
               </>
             ) : (
               <>

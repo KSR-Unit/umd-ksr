@@ -25,6 +25,10 @@ export function AssessmentCriterionCard({
   readOnly,
   userId,
   targetYear,
+  pendingFile = null,
+  pendingRemoved = false,
+  onPendingFileChange,
+  onMarkRemoveExisting,
   onUpdate,
 }: {
   item: AwardCriterionItem;
@@ -32,6 +36,10 @@ export function AssessmentCriterionCard({
   readOnly: boolean;
   userId: string;
   targetYear?: string;
+  pendingFile?: File | null;
+  pendingRemoved?: boolean;
+  onPendingFileChange?: (file: File | null) => void;
+  onMarkRemoveExisting?: (remove: boolean) => void;
   onUpdate: (patch: Partial<CriterionAnswer>) => void;
 }) {
   const scoreOptions = getAllowedScoreOptions(item);
@@ -105,13 +113,22 @@ export function AssessmentCriterionCard({
               <HybridFileField
                 label={`หลักฐานข้อ ${item.id.replace('_', '.')}`}
                 value={ans.file_url || ''}
-                onChange={(url) => onUpdate({ file_url: url })}
+                onChange={(url) => {
+                  onPendingFileChange?.(null);
+                  onMarkRemoveExisting?.(false);
+                  onUpdate({ file_url: url });
+                }}
                 folderPrefix={folderPrefix}
                 userId={userId}
                 disabled={readOnly}
                 externalMode={fileMode}
                 hideModeToggle
                 compact
+                deferred={Boolean(onPendingFileChange)}
+                pendingFile={pendingFile}
+                pendingRemoved={pendingRemoved}
+                onPendingFileChange={onPendingFileChange}
+                onMarkRemoveExisting={onMarkRemoveExisting}
               />
             </div>
           )}
@@ -158,6 +175,9 @@ export function AssessmentEligibilityView({
   settings,
   gradeRecord,
   myAssessment,
+  returnDeadline = null,
+  adminFeedback = null,
+  isReturnOverdue = false,
   isPresident = true,
   defaultSenderName = '',
   defaultSenderAddress = '',
@@ -174,6 +194,9 @@ export function AssessmentEligibilityView({
   settings: { target_year: string; start_date: string; end_date: string; welcome_message: string; regulation_link: string };
   gradeRecord: { grade: string; score: number } | null;
   myAssessment: { status: string; total_score: number } | null;
+  returnDeadline?: string | null;
+  adminFeedback?: string | null;
+  isReturnOverdue?: boolean;
   isPresident?: boolean;
   defaultSenderName?: string;
   defaultSenderAddress?: string;
@@ -196,10 +219,21 @@ export function AssessmentEligibilityView({
           <CalendarX className="h-8 w-8" aria-hidden="true" />
         </div>
         <h2 className="text-xl font-bold text-slate-900">
-          {isPaused ? 'อยู่ระหว่างพักรับสมัครชั่วคราว' : isClosed ? `ปิดรอบการประกวดปี ${settings.target_year} แล้ว` : 'อยู่นอกช่วงเวลาเปิดรับสมัคร'}
+          {isReturnOverdue
+            ? 'พ้นกำหนดวันส่งแก้ไขแบบประเมินแล้ว'
+            : isPaused
+              ? 'อยู่ระหว่างพักรับสมัครชั่วคราว'
+              : isClosed
+                ? `ปิดรอบการประกวดปี ${settings.target_year} แล้ว`
+                : 'อยู่นอกช่วงเวลาเปิดรับสมัคร'}
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          {isPaused ? (
+          {isReturnOverdue && returnDeadline ? (
+            <>
+              กำหนดส่งแก้ไขรายศูนย์ของท่านสิ้นสุดเมื่อวันที่ <strong>{formatThaiDate(returnDeadline, true)}</strong>
+              {adminFeedback ? ` (${adminFeedback})` : ''} กรุณาติดต่อเจ้าหน้าที่หากต้องการขอขยายกำหนดส่ง
+            </>
+          ) : isPaused ? (
             <>ผู้ดูแลระบบพักการเปิดรับสมัครรอบปี {settings.target_year} ชั่วคราว กรุณารอประกาศเปิดรับสมัครอีกครั้ง</>
           ) : (
             <>
@@ -251,6 +285,19 @@ export function AssessmentEligibilityView({
           {gradeRecord?.score ? `(${gradeRecord.score} คะแนน)` : ''}
         </p>
       </div>
+
+      {myAssessment?.status === 'Draft' && returnDeadline && (
+        <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left text-xs text-amber-950">
+          <p className="text-sm font-extrabold text-amber-900">
+            เจ้าหน้าที่ส่งแบบประเมินกลับให้แก้ไข — กรุณาส่งคืนภายในวันที่ {formatThaiDate(returnDeadline, true)}
+          </p>
+          {adminFeedback && (
+            <p className="mt-1 whitespace-pre-line leading-relaxed">
+              <strong>รายการที่ให้แก้ไข:</strong> {adminFeedback}
+            </p>
+          )}
+        </div>
+      )}
 
       {settings.welcome_message && (
         <div className="mt-5 whitespace-pre-line rounded-2xl border border-amber-200/70 bg-white/90 p-4 text-sm text-slate-700">
