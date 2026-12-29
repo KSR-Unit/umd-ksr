@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, CalendarClock, Eye, Mail, RotateCcw } from 'lucide-react';
+import { Award, CalendarClock, Eye, Mail, RotateCcw, Search } from 'lucide-react';
 import { formatThaiDate } from '@/utils/formatters';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { PostalSubmissionModal } from './PostalSubmissionModal';
 import { ReturnForEditModal } from './ReturnForEditModal';
+
+function countFilledCriteria(criteria: unknown): number {
+  if (!criteria || typeof criteria !== 'object') return 0;
+  return Object.values(criteria as Record<string, any>).filter(
+    (v) => v && v.score !== null && v.score !== undefined && String(v.score) !== ''
+  ).length;
+}
 
 export function AwardSubmissionsTab({
   targetYear,
@@ -32,53 +39,102 @@ export function AwardSubmissionsTab({
 }) {
   const [postalModalOpen, setPostalModalOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<any | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'draft' | 'returned'>('all');
   const [channelFilter, setChannelFilter] = useState<'all' | 'online' | 'paper'>('all');
+  const [search, setSearch] = useState('');
 
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
 
+  const submittedCount = submissions.filter((s) => s.status === 'Submitted').length;
+  const returnedCount = submissions.filter((s) => s.status === 'Draft' && Boolean(s.return_deadline)).length;
+  const draftOnlyCount = submissions.filter((s) => s.status !== 'Submitted' && !s.return_deadline).length;
+
   const filtered = submissions.filter((s) => {
-    if (channelFilter === 'online') return !s.submission_channel || s.submission_channel === 'online';
-    if (channelFilter === 'paper') return s.submission_channel === 'postal' || s.submission_channel === 'walkin';
+    if (statusFilter === 'submitted' && s.status !== 'Submitted') return false;
+    if (statusFilter === 'returned' && !(s.status === 'Draft' && Boolean(s.return_deadline))) return false;
+    if (statusFilter === 'draft' && !(s.status !== 'Submitted' && !s.return_deadline)) return false;
+    if (channelFilter === 'online' && s.submission_channel && s.submission_channel !== 'online') return false;
+    if (channelFilter === 'paper' && s.submission_channel !== 'postal' && s.submission_channel !== 'walkin') return false;
+    const q = search.trim().toLowerCase();
+    if (q) {
+      const hay = `${s.unit_code || ''} ${s.app_user_profiles?.name || ''} ${s.app_user_profiles?.province || ''} ${s.certified_by_name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: 'all', label: `ทั้งหมด (${submissions.length.toLocaleString('th-TH')})` },
-            { id: 'online', label: `ยื่นออนไลน์ (${submissions.filter((s) => !s.submission_channel || s.submission_channel === 'online').length.toLocaleString('th-TH')})` },
-            { id: 'paper', label: `ไปรษณีย์ / ยื่นเอง (${submissions.filter((s) => s.submission_channel === 'postal' || s.submission_channel === 'walkin').length.toLocaleString('th-TH')})` },
-          ].map((btn) => (
-            <button
-              key={btn.id}
-              type="button"
-              onClick={() => setChannelFilter(btn.id as any)}
-              className={`min-h-10 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                channelFilter === btn.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {btn.label}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: `ทั้งหมด (${submissions.length.toLocaleString('th-TH')})` },
+              { id: 'submitted', label: `ส่งแล้ว (${submittedCount.toLocaleString('th-TH')})` },
+              { id: 'draft', label: `กำลังทำฉบับร่าง (${draftOnlyCount.toLocaleString('th-TH')})` },
+              { id: 'returned', label: `ส่งกลับแก้ไข (${returnedCount.toLocaleString('th-TH')})` },
+            ].map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setStatusFilter(btn.id as any)}
+                className={`min-h-10 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  statusFilter === btn.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+
+          {!locked && (
+            <button type="button" onClick={() => setPostalModalOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700">
+              <Mail className="h-4 w-4" /><span>+ บันทึกใบสมัครรูปเล่ม (ไปรษณีย์ / ยื่นด้วยตนเอง)</span>
             </button>
-          ))}
+          )}
         </div>
 
-        {!locked && (
-          <button type="button" onClick={() => setPostalModalOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700">
-            <Mail className="h-4 w-4" /><span>+ บันทึกใบสมัครรูปเล่ม (ไปรษณีย์ / ยื่นด้วยตนเอง)</span>
-          </button>
-        )}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: 'ทุกช่องทาง' },
+              { id: 'online', label: `ออนไลน์ (${submissions.filter((s) => !s.submission_channel || s.submission_channel === 'online').length.toLocaleString('th-TH')})` },
+              { id: 'paper', label: `ไปรษณีย์ / ยื่นเอง (${submissions.filter((s) => s.submission_channel === 'postal' || s.submission_channel === 'walkin').length.toLocaleString('th-TH')})` },
+            ].map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setChannelFilter(btn.id as any)}
+                className={`min-h-9 rounded-lg border px-3 py-1 text-[11px] font-bold transition ${
+                  channelFilter === btn.id ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="ค้นหารหัส / ชื่อศูนย์ / จังหวัด..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-base sm:text-xs"
+            />
+          </div>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">
-          ยังไม่มีศูนย์ยื่นใบสมัครในรอบปี {targetYear}
+          ไม่พบศูนย์ในสถานะหรือเงื่อนไขที่เลือกสำหรับรอบปี {targetYear}
         </div>
       ) : (
         filtered.map((sub) => {
           const score = Number(sub.total_score) || 0;
           const pass = score >= passScore;
+          const filledItems = countFilledCriteria(sub.criteria);
           const provLabel = sub.app_user_profiles?.province ? formatThaiArea(null, null, sub.app_user_profiles.province, true) : '';
           const isOnline = !sub.submission_channel || sub.submission_channel === 'online';
           const retDeadline = sub.return_deadline ? String(sub.return_deadline).slice(0, 10) : '';
@@ -97,6 +153,11 @@ export function AwardSubmissionsTab({
                   <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${pass ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
                     ประเมินตนเอง {Number.isInteger(score) ? score : score.toFixed(2)} / {totalCriteriaMax}
                   </span>
+                  {isOnline && (
+                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                      กรอกแล้ว {filledItems}/{totalCriteriaCount} ข้อ
+                    </span>
+                  )}
                   {isReturned && (
                     <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${isOverdue ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
                       <CalendarClock className="h-3 w-3" />ส่งคืนภายใน {formatThaiDate(retDeadline, true)}
