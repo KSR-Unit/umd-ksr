@@ -159,13 +159,7 @@ export function AssessmentAccordionList({
                   const domKey = `${a.id}:${dom.id}`;
                   const isDomOpen = Boolean(openDomains[domKey]);
 
-                  const yearNum = /^\d{4}$/.test(displayYear) ? Number(displayYear) : 0;
-        const isLockedHistorical =
-          !isSuperAdmin &&
-          settings.lock_past_assessments &&
-          (isEst ? isCenterRegistered : yearNum === 0 || yearNum < currentFy);
-
-        return (
+                  return (
                     <div key={dom.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <button
                         type="button"
@@ -184,13 +178,8 @@ export function AssessmentAccordionList({
                         <div className="divide-y divide-slate-100 border-t border-slate-100 px-3 py-2">
                           {dom.indicators.map((ind) => {
                             const val = scores[ind.code];
-                            const yearNum = /^\d{4}$/.test(displayYear) ? Number(displayYear) : 0;
-        const isLockedHistorical =
-          !isSuperAdmin &&
-          settings.lock_past_assessments &&
-          (isEst ? isCenterRegistered : yearNum === 0 || yearNum < currentFy);
 
-        return (
+                            return (
                               <div key={ind.code} className="flex items-start justify-between gap-3 py-1.5 text-xs">
                                 <span className="text-slate-700">
                                   <span className="font-semibold text-slate-900">{ind.code}</span> {ind.label}
