@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Building2, CheckCircle2, Clock, FileEdit } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
+import { formatThaiArea } from '@/utils/formatThaiArea';
 
 interface EligibleCenterRow {
   unit_code: string;
@@ -22,23 +23,23 @@ export function AssessmentProvinceView({
   province: string;
   defaultYear: string;
 }) {
-  const [selectedYear, setSelectedYear] = useState(defaultYear || '2569');
+  const [selectedYear, setSelectedYear] = useState(defaultYear || '2570');
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<EligibleCenterRow[]>([]);
 
-  const baseYr = parseInt(defaultYear || '2569', 10) || 2569;
+  const baseYr = parseInt(defaultYear || '2570', 10) || 2570;
   const yearOptions = [String(baseYr - 1), String(baseYr), String(baseYr + 1)];
 
   useEffect(() => {
     let active = true;
     (async () => {
       setLoading(true);
-      const gradeYear = String((parseInt(selectedYear, 10) || 2569) - 1);
+      const gradeYears = selectedYear === '2569' ? ['2569', '2568'] : [selectedYear];
       const [{ data: grades }, { data: centers }, { data: apps }] = await Promise.all([
         supabase
           .from('mediation_center_grades')
           .select('unit_code, grade, score, year')
-          .in('year', [selectedYear, gradeYear])
+          .in('year', gradeYears)
           .order('year', { ascending: false }),
         supabase
           .from('mediation_centers')
@@ -67,14 +68,10 @@ export function AssessmentProvinceView({
         if (!center) return;
         seenCodes.add(code);
         const app = appMap.get(code);
-        const loc =
-          province === 'กรุงเทพมหานคร'
-            ? `แขวง${center.subdistrict || '-'} เขต${center.district || '-'} กรุงเทพมหานคร`
-            : `ต.${center.subdistrict || '-'} อ.${center.district || '-'} จ.${center.province || '-'}`;
         list.push({
           unit_code: center.center_code,
           name: center.name || center.center_code,
-          location: loc,
+          location: formatThaiArea(center.subdistrict, center.district, center.province, true),
           grade: g.grade || 'ระดับดีเด่น A',
           gradeScore: Number(g.score) || 0,
           appStatus: app?.status === 'Submitted' ? 'Submitted' : app?.status === 'Draft' ? 'Draft' : 'None',
@@ -91,16 +88,17 @@ export function AssessmentProvinceView({
   }, [province, selectedYear]);
 
   const submittedCount = rows.filter((r) => r.appStatus === 'Submitted').length;
+  const provTitle = formatThaiArea(null, null, province, false);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-bold text-slate-900">
-            ศูนย์ที่มีสิทธิ์สมัครองค์กรต้นแบบ ({province})
+            ศูนย์ที่มีสิทธิ์สมัครองค์กรต้นแบบ ({provTitle})
           </h2>
           <p className="text-xs text-slate-600">
-            ทั้งหมด {rows.length} ศูนย์ • สมัครแล้ว {submittedCount} ศูนย์
+            ทั้งหมด {rows.length.toLocaleString('th-TH')} ศูนย์ • สมัครแล้ว {submittedCount.toLocaleString('th-TH')} ศูนย์
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,7 +107,7 @@ export function AssessmentProvinceView({
             id="prov-year"
             value={selectedYear}
             onChange={(e) => setSelectedYear(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"
+            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-semibold text-slate-900 sm:text-sm"
           >
             {yearOptions.map((y) => (
               <option key={y} value={y}>ปีงบประมาณ {y}</option>
@@ -119,10 +117,10 @@ export function AssessmentProvinceView({
       </div>
 
       {loading ? (
-        <RlpdLoadingIndicator message={`กำลังโหลดรายชื่อศูนย์ที่มีสิทธิ์ใน${province}...`} />
+        <RlpdLoadingIndicator message={`กำลังโหลดรายชื่อศูนย์ที่มีสิทธิ์ใน${provTitle}...`} />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          ยังไม่มีศูนย์ที่ได้รับอนุมัติสิทธิ์สมัครองค์กรต้นแบบในปี {selectedYear} สำหรับ{province}
+          ยังไม่มีศูนย์ที่ได้รับอนุมัติสิทธิ์สมัครองค์กรต้นแบบในปี {selectedYear} สำหรับ{provTitle}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -138,7 +136,7 @@ export function AssessmentProvinceView({
                 </div>
                 {r.appStatus === 'Submitted' ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />สมัครแล้ว ({r.appScore}/100)
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />สมัครแล้ว ({r.appScore !== null ? (Number.isInteger(r.appScore) ? r.appScore : r.appScore.toFixed(2)) : 0}/100)
                   </span>
                 ) : r.appStatus === 'Draft' ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
@@ -151,7 +149,7 @@ export function AssessmentProvinceView({
                 )}
               </div>
               <p className="text-[11px] text-slate-500">
-                เกรดที่ได้รับอนุมัติ: <strong>{r.grade}</strong> ({r.gradeScore} คะแนน)
+                เกรดที่ได้รับอนุมัติ: <strong>{r.grade}</strong> ({Number.isInteger(r.gradeScore) ? r.gradeScore : r.gradeScore.toFixed(2)} คะแนน)
               </p>
             </div>
           ))}

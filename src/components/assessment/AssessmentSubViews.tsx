@@ -1,10 +1,16 @@
 'use client';
 
 import React from 'react';
-import { Award, Lock, CalendarX, ExternalLink, FileSignature, Printer } from 'lucide-react';
-import type { AwardCriterionItem } from '@/config/awardCriteria';
+import { Award, Lock, CalendarX, ExternalLink, FileSignature, Printer, Info } from 'lucide-react';
+import {
+  getAllowedScoreOptions,
+  type AwardCriteriaSection,
+  type AwardCriterionItem,
+  type AwardEligibilityConfig,
+} from '@/config/awardCriteria';
 import { HybridFileField } from '@/components/ui/HybridFileField';
 import { formatThaiDate } from '@/utils/formatters';
+import { resolveRegisteredCutoffDate } from '@/lib/centerEligibility';
 import { AssessmentPrintModal } from './AssessmentPrintModal';
 
 export interface CriterionAnswer {
@@ -26,7 +32,7 @@ export function AssessmentCriterionCard({
   userId: string;
   onUpdate: (patch: Partial<CriterionAnswer>) => void;
 }) {
-  const scoreOptions = Array.from({ length: item.maxScore + 1 }, (_, i) => i);
+  const scoreOptions = getAllowedScoreOptions(item);
   const [fileMode, setFileMode] = React.useState<'upload' | 'cloud'>('upload');
 
   return (
@@ -37,6 +43,20 @@ export function AssessmentCriterionCard({
           เต็ม {item.maxScore}
         </span>
       </div>
+
+      {item.rubric && item.rubric.length > 0 && (
+        <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-xs leading-relaxed text-slate-700">
+          <div className="mb-1 flex items-center gap-1.5 font-bold text-blue-900">
+            <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>เกณฑ์การให้คะแนนย่อย</span>
+          </div>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {item.rubric.map((line, idx) => (
+              <li key={idx}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
         <div className="space-y-1 md:col-span-4">
@@ -52,7 +72,9 @@ export function AssessmentCriterionCard({
           >
             <option value="">-- เลือกคะแนน --</option>
             {scoreOptions.map((n) => (
-              <option key={n} value={String(n)}>{n} คะแนน</option>
+              <option key={n} value={String(n)}>
+                {Number.isInteger(n) ? n : n.toFixed(1)} คะแนน
+              </option>
             ))}
           </select>
           {!readOnly && (
@@ -61,10 +83,8 @@ export function AssessmentCriterionCard({
                 <button
                   type="button"
                   onClick={() => setFileMode('upload')}
-                  className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                    fileMode === 'upload'
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  className={`min-h-10 rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    fileMode === 'upload' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   อัปโหลดรูป / PDF
@@ -72,10 +92,8 @@ export function AssessmentCriterionCard({
                 <button
                   type="button"
                   onClick={() => setFileMode('cloud')}
-                  className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                    fileMode === 'cloud'
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  className={`min-h-10 rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    fileMode === 'cloud' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   วางลิงก์คลาวด์
@@ -106,29 +124,21 @@ export function AssessmentCriterionCard({
             disabled={readOnly}
             value={ans.desc || ''}
             onChange={(e) => onUpdate({ desc: e.target.value })}
-            placeholder="อธิบายวิธีปฏิบัติหรือผลลัพธ์โดยย่อ..."
+            placeholder="อธิบายวิธีปฏิบัติหรือผลลัพธ์โดยย่อให้สอดคล้องกับเกณฑ์คะแนนย่อย..."
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-base text-slate-900 disabled:bg-slate-100"
           />
         </div>
       </div>
 
       {!readOnly && (
-        <p className="truncate rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
           {fileMode === 'upload'
             ? 'คำแนะนำ: ไฟล์รูปภาพหรือ PDF ต้องไม่เกิน 3 MB หากเกินกรุณาอัปโหลดลง Google Drive แล้วใช้โหมด "วางลิงก์คลาวด์" แทน'
-            : 'ข้อควรระวัง: กรุณาตั้งค่าการแชร์ลิงก์เป็น “ทุกคนที่มีลิงก์สามารถดูได้” เพื่อให้คณะกรรมการเปิดตรวจได้ หากดูไม่ได้ถือว่าหลักฐานไม่สมบูรณ์'}
+            : 'ข้อควรระวัง: กรุณาตั้งค่าการแชร์ลิงก์เป็น “ทุกคนที่มีลิงก์สามารถดูได้” เพื่อให้คณะอนุกรรมการเปิดตรวจได้ หากดูไม่ได้ถือว่าหลักฐานไม่สมบูรณ์'}
         </p>
       )}
       {readOnly && ans.file_url && (
-        <HybridFileField
-          label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`}
-          value={ans.file_url}
-          onChange={() => {}}
-          folderPrefix={`award_${item.id}`}
-          userId={userId}
-          disabled
-          compact
-        />
+        <HybridFileField label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`} value={ans.file_url} onChange={() => {}} folderPrefix={`award_${item.id}`} userId={userId} disabled compact />
       )}
     </div>
   );
@@ -137,23 +147,40 @@ export function AssessmentCriterionCard({
 export function AssessmentEligibilityView({
   isOpen,
   isEligible,
+  establishedOk,
   checkedYear,
+  eligibilityConfig,
+  criteriaSections,
   settings,
   gradeRecord,
   myAssessment,
   isPresident = true,
+  defaultSenderName = '',
+  defaultSenderAddress = '',
+  defaultSenderPhone = '',
   onStartWizard,
 }: {
   isOpen: boolean;
   isEligible: boolean;
+  establishedOk: boolean;
   checkedYear: string;
+  eligibilityConfig: AwardEligibilityConfig;
+  criteriaSections: AwardCriteriaSection[];
   settings: { target_year: string; start_date: string; end_date: string; welcome_message: string; regulation_link: string };
   gradeRecord: { grade: string; score: number } | null;
   myAssessment: { status: string; total_score: number } | null;
   isPresident?: boolean;
+  defaultSenderName?: string;
+  defaultSenderAddress?: string;
+  defaultSenderPhone?: string;
   onStartWizard: () => void;
 }) {
   const [showPrintModal, setShowPrintModal] = React.useState(false);
+  const cutoffDate = resolveRegisteredCutoffDate(
+    settings.end_date,
+    eligibilityConfig.min_registered_years,
+    eligibilityConfig.registered_before_date
+  );
 
   if (!isOpen && myAssessment?.status !== 'Submitted') {
     return (
@@ -163,7 +190,7 @@ export function AssessmentEligibilityView({
         </div>
         <h2 className="text-xl font-bold text-slate-900">อยู่นอกช่วงเวลาเปิดรับสมัคร</h2>
         <p className="mt-2 text-sm text-slate-600">
-          รอบการประเมินประจำปี {settings.target_year} เปิดรับตั้งแต่วันที่{' '}
+          รอบการประกวดประจำปี {settings.target_year} เปิดรับตั้งแต่วันที่{' '}
           <strong>{formatThaiDate(settings.start_date, true)}</strong> ถึง{' '}
           <strong>{formatThaiDate(settings.end_date, true)}</strong>
         </p>
@@ -177,12 +204,21 @@ export function AssessmentEligibilityView({
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
           <Lock className="h-8 w-8" aria-hidden="true" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900">ศูนย์ของท่านยังไม่ผ่านเกณฑ์เข้าร่วมในปีนี้</h2>
+        <h2 className="text-xl font-bold text-slate-900">ศูนย์ของท่านยังไม่ผ่านคุณสมบัติเข้าร่วมในปี {settings.target_year}</h2>
         <p className="mt-2 text-sm text-slate-600">
-          ผลการประเมินมาตรฐานในปี {checkedYear}:{' '}
-          <strong>{gradeRecord ? `${gradeRecord.grade} (${gradeRecord.score} คะแนน)` : 'ไม่พบประวัติระดับ A'}</strong>
+          ผลการประเมินมาตรฐานปี {checkedYear}:{' '}
+          <strong>{gradeRecord ? `${gradeRecord.grade} (${gradeRecord.score} คะแนน)` : 'ยังไม่ได้รับอนุมัติสิทธิ์ระดับดีเด่น A'}</strong>
         </p>
-        <p className="mt-1 text-xs text-slate-500">เกณฑ์ขั้นต่ำคือต้องได้ระดับดีเด่น A หรือคะแนนตั้งแต่ 81 คะแนนขึ้นไป</p>
+        {!establishedOk && (
+          <p className="mt-1 text-xs font-semibold text-amber-800">
+            • {cutoffDate
+              ? `ศูนย์ต้องขึ้นทะเบียนไม่เกินวันที่ ${formatThaiDate(cutoffDate, true)} และเปิดดำเนินการอยู่`
+              : `ระยะเวลาขึ้นทะเบียนยังไม่ครบ ${eligibilityConfig.min_registered_years} ปี นับถึงวันปิดรับสมัคร (${formatThaiDate(settings.end_date, true)})`}
+          </p>
+        )}
+        <p className="mt-1 text-xs text-slate-500">
+          คุณสมบัติ: {cutoffDate ? `ขึ้นทะเบียนไม่เกินวันที่ ${formatThaiDate(cutoffDate, true)}` : `ขึ้นทะเบียนไม่น้อยกว่า ${eligibilityConfig.min_registered_years} ปี`} และมีผลประเมินปี {checkedYear} ระดับดีเด่น A ({eligibilityConfig.min_score} คะแนนขึ้นไป)
+        </p>
       </div>
     );
   }
@@ -193,9 +229,9 @@ export function AssessmentEligibilityView({
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
           <Award className="h-9 w-9" aria-hidden="true" />
         </div>
-        <h2 className="text-2xl font-bold text-amber-950">ขอแสดงความยินดี! ศูนย์ของท่านผ่านเกณฑ์เข้าร่วมประกวด</h2>
+        <h2 className="text-2xl font-bold text-amber-950">ขอแสดงความยินดี! ศูนย์ของท่านผ่านคุณสมบัติเข้าร่วมประกวดปี {settings.target_year}</h2>
         <p className="mt-1 text-sm text-amber-900">
-          ผลการประเมินปี {checkedYear}: <strong>{gradeRecord?.grade || 'ระดับดีเด่น A'}</strong>{' '}
+          ผลประเมินมาตรฐานปี {checkedYear}: <strong>{gradeRecord?.grade || 'ระดับดีเด่น A'}</strong>{' '}
           {gradeRecord?.score ? `(${gradeRecord.score} คะแนน)` : ''}
         </p>
       </div>
@@ -208,25 +244,25 @@ export function AssessmentEligibilityView({
 
       <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
         {settings.regulation_link && (
-          <a href={settings.regulation_link} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100 sm:w-auto">
+          <a href={settings.regulation_link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100 sm:w-auto">
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             <span>อ่านหลักเกณฑ์และดาวน์โหลดเอกสาร</span>
           </a>
         )}
-        <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
+        <button type="button" onClick={onStartWizard} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
           <FileSignature className="h-4 w-4" aria-hidden="true" />
           <span>
             {!isPresident
-              ? 'ดูแบบประเมินตนเอง 16 ข้อ (ดูอย่างเดียว)'
+              ? 'ดูแบบประเมินตนเอง (ดูอย่างเดียว)'
               : myAssessment?.status === 'Submitted'
                 ? `ดูแบบประเมินที่ส่งแล้ว (${myAssessment.total_score}/100)`
                 : myAssessment?.status === 'Draft'
                   ? `ยื่นออนไลน์: ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
-                  : 'ยื่นออนไลน์ (ทำแบบประเมินตนเอง 16 ข้อ)'}
+                  : 'ยื่นออนไลน์ (ทำแบบประเมินตนเอง)'}
           </span>
         </button>
         {isPresident && (
-          <button type="button" onClick={() => setShowPrintModal(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 sm:w-auto">
+          <button type="button" onClick={() => setShowPrintModal(true)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 sm:w-auto">
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>ยื่นเป็นรูปเล่ม (พิมพ์ที่อยู่ & แบบประเมิน)</span>
           </button>
@@ -235,6 +271,11 @@ export function AssessmentEligibilityView({
       {showPrintModal && (
         <AssessmentPrintModal
           targetYear={settings.target_year}
+          endDate={settings.end_date}
+          criteriaSections={criteriaSections}
+          defaultSenderName={defaultSenderName}
+          defaultSenderAddress={defaultSenderAddress}
+          defaultSenderPhone={defaultSenderPhone}
           onClose={() => setShowPrintModal(false)}
         />
       )}
