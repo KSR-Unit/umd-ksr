@@ -149,6 +149,7 @@ export function AssessmentCriterionCard({
 
 export function AssessmentEligibilityView({
   isOpen,
+  roundStatusCode,
   isEligible,
   establishedOk,
   checkedYear,
@@ -164,6 +165,7 @@ export function AssessmentEligibilityView({
   onStartWizard,
 }: {
   isOpen: boolean;
+  roundStatusCode?: 'closed' | 'paused' | 'unscheduled' | 'upcoming' | 'open' | 'reviewing';
   isEligible: boolean;
   establishedOk: boolean;
   checkedYear: string;
@@ -186,22 +188,33 @@ export function AssessmentEligibilityView({
   );
 
   if (!isOpen && myAssessment?.status !== 'Submitted') {
+    const isPaused = roundStatusCode === 'paused';
+    const isClosed = roundStatusCode === 'closed';
     return (
       <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
           <CalendarX className="h-8 w-8" aria-hidden="true" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900">อยู่นอกช่วงเวลาเปิดรับสมัคร</h2>
+        <h2 className="text-xl font-bold text-slate-900">
+          {isPaused ? 'อยู่ระหว่างพักรับสมัครชั่วคราว' : isClosed ? `ปิดรอบการประกวดปี ${settings.target_year} แล้ว` : 'อยู่นอกช่วงเวลาเปิดรับสมัคร'}
+        </h2>
         <p className="mt-2 text-sm text-slate-600">
-          รอบการประกวดประจำปี {settings.target_year} เปิดรับตั้งแต่วันที่{' '}
-          <strong>{formatThaiDate(settings.start_date, true)}</strong> ถึง{' '}
-          <strong>{formatThaiDate(settings.end_date, true)}</strong>
+          {isPaused ? (
+            <>ผู้ดูแลระบบพักการเปิดรับสมัครรอบปี {settings.target_year} ชั่วคราว กรุณารอประกาศเปิดรับสมัครอีกครั้ง</>
+          ) : (
+            <>
+              รอบการประกวดประจำปี {settings.target_year} เปิดรับตั้งแต่วันที่{' '}
+              <strong>{formatThaiDate(settings.start_date, true)}</strong> ถึง{' '}
+              <strong>{formatThaiDate(settings.end_date, true)}</strong>
+            </>
+          )}
         </p>
       </div>
     );
   }
 
   if (!isEligible && myAssessment?.status !== 'Submitted') {
+    const gradeText = eligibilityConfig.min_grade === 'all' ? 'ตามเกณฑ์คะแนนขั้นต่ำ' : `ระดับ ${eligibilityConfig.min_grade} ขึ้นไป`;
     return (
       <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
@@ -210,7 +223,7 @@ export function AssessmentEligibilityView({
         <h2 className="text-xl font-bold text-slate-900">ศูนย์ของท่านยังไม่ผ่านคุณสมบัติเข้าร่วมในปี {settings.target_year}</h2>
         <p className="mt-2 text-sm text-slate-600">
           ผลการประเมินมาตรฐานปี {checkedYear}:{' '}
-          <strong>{gradeRecord ? `${gradeRecord.grade} (${gradeRecord.score} คะแนน)` : 'ยังไม่ได้รับอนุมัติสิทธิ์ระดับดีเด่น A'}</strong>
+          <strong>{gradeRecord ? `${gradeRecord.grade} (${gradeRecord.score} คะแนน)` : 'ยังไม่ได้รับอนุมัติสิทธิ์เข้าร่วมประกวด'}</strong>
         </p>
         {!establishedOk && (
           <p className="mt-1 text-xs font-semibold text-amber-800">
@@ -220,7 +233,7 @@ export function AssessmentEligibilityView({
           </p>
         )}
         <p className="mt-1 text-xs text-slate-500">
-          คุณสมบัติ: {cutoffDate ? `ขึ้นทะเบียนไม่เกินวันที่ ${formatThaiDate(cutoffDate, true)}` : `ขึ้นทะเบียนไม่น้อยกว่า ${eligibilityConfig.min_registered_years} ปี`} และมีผลประเมินปี {checkedYear} ระดับดีเด่น A ({eligibilityConfig.min_score} คะแนนขึ้นไป)
+          คุณสมบัติ: {cutoffDate ? `ขึ้นทะเบียนไม่เกินวันที่ ${formatThaiDate(cutoffDate, true)}` : `ขึ้นทะเบียนไม่น้อยกว่า ${eligibilityConfig.min_registered_years} ปี`} และมีผลประเมินปี {checkedYear} {gradeText} ({eligibilityConfig.min_score} คะแนนขึ้นไป)
         </p>
       </div>
     );
