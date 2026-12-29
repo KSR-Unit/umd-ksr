@@ -264,6 +264,7 @@ export function AssessmentAdminPanel({
           round={selectedRound}
           locked={locked}
           onSave={(patch) => updateSelectedRound(patch, `บันทึกวันรับสมัครและประกาศปี ${selectedRound.year} สำเร็จ`)}
+          onResumeAuto={() => updateSelectedRound({ status: 'open' }, `เปิดใช้สถานะอัตโนมัติตามวันที่สำหรับปี ${selectedRound.year} แล้ว`)}
         />
       )}
 

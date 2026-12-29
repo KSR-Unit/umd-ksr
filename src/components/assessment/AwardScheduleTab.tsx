@@ -23,6 +23,7 @@ export function AwardScheduleTab({
   round,
   locked,
   onSave,
+  onResumeAuto,
 }: {
   round: AwardRoundRecord;
   locked: boolean;
@@ -33,6 +34,7 @@ export function AwardScheduleTab({
     regulation_link: string;
     eligibility_config: AwardEligibilityConfig;
   }) => Promise<void>;
+  onResumeAuto?: () => Promise<void>;
 }) {
   const initialElig = resolveAwardEligibility(round.eligibility_config, round.year);
   const savedFolderUrl = initialElig.drive_folder_url || DEFAULT_AWARD_DRIVE_FOLDER_URL;
@@ -114,6 +116,23 @@ export function AwardScheduleTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      {round.status === 'draft' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-bold">รอบปี {round.year} อยู่ในสถานะ “พักรับสมัครชั่วคราว”</p>
+              <p>แม้จะตั้งวันเปิดรับสมัครเป็นวันนี้ ศูนย์จะยังไม่สามารถกดยื่นใบสมัครได้จนกว่าจะเปิดใช้โหมดอัตโนมัติตามวันที่</p>
+            </div>
+          </div>
+          {onResumeAuto && (
+            <button type="button" onClick={onResumeAuto} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
+              <CheckCircle2 className="h-4 w-4" /><span>เปิดรับสมัครตามวันที่ทันที</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-950">
         <div className="flex items-start gap-2">
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />

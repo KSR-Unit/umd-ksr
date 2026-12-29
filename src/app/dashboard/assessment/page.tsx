@@ -292,6 +292,7 @@ export default function AssessmentPage() {
       ) : (
         <AssessmentEligibilityView
           isOpen={isOpen}
+          roundStatusCode={roundAutoStatus.code}
           isEligible={isEligible}
           establishedOk={establishedOk}
           checkedYear={displayEvalYear}
