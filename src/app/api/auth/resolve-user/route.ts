@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
 
 export async function POST(request: Request) {
   try {
@@ -22,22 +23,36 @@ export async function POST(request: Request) {
         return NextResponse.json({ email: data.email, status: data.status || 'เปิด' });
       }
 
-      const { data: member } = await sbAdmin
+      const { data: members } = await sbAdmin
         .from('mediation_center_committees')
-        .select('auth_user_id')
+        .select('auth_user_id, term_status')
         .ilike('email', raw)
         .not('auth_user_id', 'is', null)
-        .limit(1)
-        .maybeSingle();
+        .neq('term_status', 'deleted')
+        .limit(20);
 
-      if (member?.auth_user_id) {
-        const { data: prof } = await sbAdmin
+      const rows = members || [];
+      if (rows.length > 0) {
+        const authIds = Array.from(new Set(rows.map((r) => String(r.auth_user_id))));
+        const { data: profs } = await sbAdmin
           .from('app_user_profiles')
-          .select('email, status')
-          .eq('id', member.auth_user_id)
-          .maybeSingle();
-        if (prof?.email) {
-          return NextResponse.json({ email: prof.email, status: prof.status || 'เปิด' });
+          .select('id, email, status')
+          .in('id', authIds);
+        const profMap = new Map((profs || []).map((p) => [String(p.id), p]));
+
+        // เลือกบัญชีของคณะทำงานที่ยังดำรงตำแหน่งและเปิดใช้งานก่อนเสมอ
+        for (const r of rows) {
+          if (r.term_status === 'expired') continue;
+          const prof = profMap.get(String(r.auth_user_id));
+          if (prof?.email && prof.status === 'เปิด') {
+            return NextResponse.json({ email: prof.email, status: prof.status });
+          }
+        }
+        for (const r of rows) {
+          const prof = profMap.get(String(r.auth_user_id));
+          if (prof?.email) {
+            return NextResponse.json({ email: prof.email, status: prof.status || 'ปิด' });
+          }
         }
       }
 
@@ -47,10 +62,11 @@ export async function POST(request: Request) {
       });
     }
 
+    const safeRaw = sanitizePostgrestTerm(raw);
     const { data, error } = await sbAdmin
       .from('app_user_profiles')
       .select('email, status')
-      .or(`unit_code.ilike.${raw},email.ilike.${raw}@%`)
+      .or(`unit_code.ilike.${safeRaw},email.ilike.${safeRaw}@%`)
       .limit(1)
       .maybeSingle();
 
