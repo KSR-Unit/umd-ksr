@@ -78,7 +78,7 @@ img, video {
 /* Native Modal Dialog Scroll Containment */
 dialog:modal {
   overscroll-behavior: contain;
-  overflow: hidden;
+  overflow: clip;
 }
 dialog::backdrop {
   overflow: hidden;
