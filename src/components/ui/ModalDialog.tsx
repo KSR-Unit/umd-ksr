@@ -91,7 +91,7 @@ export function ModalDialog({
         }
         pressedOutsideRef.current = false;
       }}
-      className={`m-auto max-h-[88dvh] w-[calc(100%-1.25rem)] ${maxWidthClass} overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl open:flex open:flex-col backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs`}
+      className={`m-auto max-h-[88dvh] w-[calc(100%-1.25rem)] ${maxWidthClass} overflow-clip rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl open:flex open:flex-col backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs`}
     >
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-5 py-4">
         <div className="min-w-0">

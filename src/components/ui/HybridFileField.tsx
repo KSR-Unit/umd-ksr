@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useId } from 'react';
+import React, { useState, useRef } from 'react';
 import { Upload, Link2, ExternalLink, Loader2, Trash2, Sparkles, AlertTriangle, Eye, Clock, RotateCcw } from 'lucide-react';
 import { uploadHybridFile, validateHybridFile } from '@/utils/hybridStorage';
 import { useFeedback } from './ToastProvider';
@@ -51,7 +51,7 @@ export function HybridFileField({
   const activeMode = externalMode ?? mode;
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const inputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useFeedback();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,12 +195,14 @@ export function HybridFileField({
 
       {!disabled && activeMode === 'upload' && !(compact && !deferred && value && value.startsWith('http')) && (
         <div>
-          <label
-            htmlFor={inputId}
+          <button
+            type="button"
+            disabled={uploading || scanningCert}
+            onClick={() => fileInputRef.current?.click()}
             className={
               compact
-                ? 'flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-blue-300 bg-blue-50/50 px-3 py-2 text-center hover:border-blue-500 hover:bg-blue-50'
-                : 'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-4 text-center hover:border-blue-400 hover:bg-blue-50/40'
+                ? 'flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-blue-300 bg-blue-50/50 px-3 py-2 text-center hover:border-blue-500 hover:bg-blue-50 disabled:opacity-60'
+                : 'flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-4 text-center hover:border-blue-400 hover:bg-blue-50/40 disabled:opacity-60'
             }
           >
             {uploading || scanningCert ? (
@@ -230,14 +232,16 @@ export function HybridFileField({
                 </span>
               </>
             )}
-          </label>
+          </button>
           <input
-            id={inputId}
+            ref={fileInputRef}
             type="file"
+            tabIndex={-1}
+            aria-hidden="true"
             accept="image/*,.pdf,application/pdf"
             onChange={handleFileChange}
             disabled={uploading || scanningCert}
-            className="sr-only"
+            className="hidden"
           />
           {onCertificateScan && !scanningCert && (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-indigo-700">
