@@ -89,17 +89,20 @@ export function AssessmentAdminPanel({
   const activeYear = selectedRound?.year || settings.target_year || '2570';
 
   const loadRoundSubmissions = useCallback(async () => {
-    const [{ data: subs }, { count: grCount }] = await Promise.all([
+    const [{ data: subs, error: subErr }, { count: grCount }] = await Promise.all([
       supabase
         .from('mediation_self_assessments')
-        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, returned_at, admin_feedback, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles(name, province)')
+        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, returned_at, admin_feedback, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles!mediation_self_assessments_user_id_fkey(name, province)')
         .eq('year', activeYear)
         .order('updated_at', { ascending: false }),
       supabase.from('mediation_center_grades').select('id', { count: 'exact', head: true }).eq('year', activeYear),
     ]);
+    if (subErr) {
+      toast(`โหลดรายชื่อศูนย์ที่สมัครไม่สำเร็จ: ${subErr.message}`, 'error');
+    }
     setSubmissions(subs || []);
     setApprovedCount(grCount || 0);
-  }, [activeYear]);
+  }, [activeYear, toast]);
 
   useEffect(() => {
     if (activeYear) loadRoundSubmissions();
