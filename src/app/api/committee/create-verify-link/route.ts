@@ -39,6 +39,12 @@ export async function POST(req: Request) {
     if (!targetMember) {
       return NextResponse.json({ error: 'ไม่พบข้อมูลคณะทำงานในระบบ' }, { status: 404 });
     }
+    if (targetMember.term_status === 'expired') {
+      return NextResponse.json(
+        { error: 'คณะทำงานรายนี้พ้นวาระแล้ว ไม่สามารถสร้างลิงก์ยืนยันตัวตนได้' },
+        { status: 409 }
+      );
+    }
 
     let targetCenterCode = '';
     let targetProvince = targetMember.province || '';

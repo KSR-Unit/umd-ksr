@@ -35,6 +35,9 @@ export async function GET(req: Request) {
     .maybeSingle();
 
   if (!m) return NextResponse.json({ error: 'ไม่พบลิงก์นี้หรือลิงก์ถูกยกเลิกแล้ว' }, { status: 404 });
+  if (m.term_status === 'expired') {
+    return NextResponse.json({ error: 'รายชื่อคณะทำงานนี้พ้นวาระแล้ว ไม่สามารถเปิดใช้งานบัญชีได้' }, { status: 410 });
+  }
   if (m.verify_token_used_at) {
     return NextResponse.json({ used: true, error: 'ลิงก์นี้ถูกใช้งานยืนยันข้อมูลเรียบร้อยแล้ว' }, { status: 410 });
   }
@@ -99,6 +102,9 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (!m) return NextResponse.json({ error: 'ลิงก์ไม่ถูกต้อง' }, { status: 404 });
+    if (m.term_status === 'expired') {
+      return NextResponse.json({ error: 'รายชื่อคณะทำงานนี้พ้นวาระแล้ว ไม่สามารถเปิดใช้งานบัญชีได้' }, { status: 410 });
+    }
     if (m.verify_token_used_at) {
       return NextResponse.json({ error: 'ลิงก์นี้ถูกใช้งานไปแล้ว' }, { status: 410 });
     }
@@ -168,17 +174,21 @@ export async function POST(req: Request) {
     }
 
     // หาก auth_user_id เดิมผูกอยู่กับบัญชีกลางของศูนย์ (unit_code ไม่ขึ้นต้นด้วย CM-) ให้สร้างบัญชีส่วนตัวใหม่แทน
+    // หากเป็นบัญชีส่วนตัว CM- เดิมที่เคยถูกปิด (พ้นวาระแล้วกลับมาดำรงตำแหน่งใหม่) ให้เปิดใช้งานคืนและออกรหัสผ่านใหม่ให้
     let authUserId = m.auth_user_id;
     let legacySharedAuthIdToClose: string | null = null;
+    let existingPersonalStatus: string | null = null;
     if (authUserId) {
       const { data: linkedProf } = await admin
         .from('app_user_profiles')
-        .select('id, unit_code')
+        .select('id, unit_code, status')
         .eq('id', authUserId)
         .maybeSingle();
       if (!linkedProf || !String(linkedProf.unit_code || '').startsWith('CM-')) {
         legacySharedAuthIdToClose = authUserId;
         authUserId = null;
+      } else {
+        existingPersonalStatus = linkedProf.status || null;
       }
     }
 
@@ -245,6 +255,36 @@ export async function POST(req: Request) {
         if (profErr) {
           return NextResponse.json({ error: `บันทึกโปรไฟล์ไม่สำเร็จ: ${profErr.message}` }, { status: 500 });
         }
+      }
+    } else {
+      // กรณีมีบัญชีส่วนตัว CM- เดิมอยู่แล้ว: อัปเดตข้อมูลให้เป็นปัจจุบัน และเปิดสถานะคืนหากเคยถูกปิด
+      if (existingPersonalStatus === 'ปิด') {
+        initialPassword = generateTempPassword();
+        const { error: resetErr } = await admin.auth.admin.updateUserById(authUserId, {
+          password: initialPassword,
+          email_confirm: true,
+        });
+        if (resetErr) {
+          return NextResponse.json({ error: `เปิดใช้งานบัญชีเดิมคืนไม่สำเร็จ: ${resetErr.message}` }, { status: 500 });
+        }
+      }
+      const { error: reopenErr } = await admin
+        .from('app_user_profiles')
+        .update({
+          center_code: centerCode,
+          legacy_center_key: legacyRowkey,
+          name: centerName || centerCode,
+          province,
+          district,
+          subdistrict,
+          phone: cleanPhone,
+          status: 'เปิด',
+          pdpa_accepted_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', authUserId);
+      if (reopenErr) {
+        return NextResponse.json({ error: `อัปเดตโปรไฟล์ไม่สำเร็จ: ${reopenErr.message}` }, { status: 500 });
       }
     }
 

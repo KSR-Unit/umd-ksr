@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, AlertTriangle, Building2 } from 'lucide-react';
+import { RefreshCw, ShieldCheck, Building2, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useFeedback } from '@/components/ui/ToastProvider';
 
@@ -17,6 +17,7 @@ export function PermissionsAndSyncPanel() {
   const [rows, setRows] = useState<AuthorizedStaffRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncingMsg, setSyncingMsg] = useState<string | null>(null);
+  const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
 
   useEffect(() => {
     supabase
@@ -35,25 +36,27 @@ export function PermissionsAndSyncPanel() {
       );
   }, []);
 
-  const handleAdvancedSheetSync = async () => {
-    const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
+  const handleTrainingSync = async () => {
+    if (!isTraining) return;
     const ok = await confirm({
-      title: 'ยืนยันการซิงค์ข้อมูลจาก Google Sheets',
-      message: 'การซิงค์จาก Google Sheets ใช้สำหรับช่วงเปลี่ยนผ่านเท่านั้น และอาจเขียนทับข้อมูลศูนย์หรือคณะทำงานที่เพิ่งแก้ไขบนเว็บ ต้องการดำเนินการต่อใช่หรือไม่?',
-      confirmLabel: 'ยืนยันสั่งซิงค์',
+      title: 'ยืนยันการดึงข้อมูลล่าสุดเข้าห้องฝึกอบรม',
+      message: 'ระบบจะดึงข้อมูลทะเบียนศูนย์ล่าสุดจากระบบจริงมาวางในห้องฝึกอบรม (ไม่กระทบฐานข้อมูลจริง) ต้องการดำเนินการต่อใช่หรือไม่?',
+      confirmLabel: 'ยืนยันดึงข้อมูล',
     });
     if (!ok) return;
 
-    const endpoint = isTraining ? '/api/staff-centers/sync-training' : '/api/staff-centers/sync-sheets';
-    setSyncingMsg('กำลังส่งคำสั่งซิงค์ข้อมูลเบื้องหลัง (ประมาณ 1–2 นาที)...');
+    setSyncingMsg('กำลังส่งคำสั่งซิงค์ข้อมูลเข้าห้องฝึกอบรม (ประมาณ 1–2 นาที)...');
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/staff-centers/sync-training', {
         method: 'POST',
         headers: { Authorization: `Bearer ${sess.session?.access_token || ''}` },
       });
       const json = await res.json();
-      if (!res.ok) { toast(json.error || 'ส่งคำสั่งซิงค์ไม่สำเร็จ', 'error'); return; }
+      if (!res.ok) {
+        toast(json.error || 'ส่งคำสั่งซิงค์ไม่สำเร็จ', 'error');
+        return;
+      }
       for (let i = 0; i < 36; i++) {
         await new Promise((r) => setTimeout(r, 5000));
         const stRes = await fetch('/api/staff-centers/sync-status', {
@@ -61,7 +64,7 @@ export function PermissionsAndSyncPanel() {
         });
         const st = await stRes.json();
         if (st.status === 'completed') {
-          if (st.conclusion === 'success') toast('ซิงค์ข้อมูลเสร็จสมบูรณ์แล้ว');
+          if (st.conclusion === 'success') toast('ซิงค์ข้อมูลห้องฝึกอบรมเสร็จสมบูรณ์แล้ว');
           else toast(`ซิงค์ไม่สำเร็จ (${st.conclusion || 'error'})`, 'error');
           return;
         }
@@ -106,26 +109,38 @@ export function PermissionsAndSyncPanel() {
         )}
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
-        <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+      {isTraining ? (
+        <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+          <div className="flex items-start gap-2.5">
+            <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <div>
+              <h3 className="text-sm font-bold text-amber-950">เครื่องมือห้องฝึกอบรม: ซิงค์ข้อมูลล่าสุดจากระบบจริง</h3>
+              <p className="mt-0.5 text-xs text-amber-900">
+                ใช้สำหรับคัดลอกข้อมูลทะเบียนศูนย์ล่าสุดจากระบบจริงเข้ามาทดลองใช้งานในห้องฝึกอบรมเท่านั้น
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={Boolean(syncingMsg)}
+            onClick={handleTrainingSync}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncingMsg ? 'animate-spin' : ''}`} />
+            <span>{syncingMsg || 'ดึงข้อมูลล่าสุดเข้าห้องฝึกอบรม'}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5">
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
           <div>
-            <h3 className="text-sm font-bold text-amber-950">เครื่องมือช่วงเปลี่ยนผ่าน: ซิงค์ข้อมูลจาก Google Sheets</h3>
-            <p className="mt-0.5 text-xs text-amber-900">
-              ใช้เฉพาะช่วงเปลี่ยนผ่านก่อนยกเลิกการเชื่อม Google Sheets ทั้งหมด เพื่อป้องกันการเขียนทับข้อมูลที่เจ้าหน้าที่บันทึกบนเว็บ
+            <h3 className="text-sm font-bold text-emerald-950">ตัดการเชื่อมต่อจาก Google Sheets ถาวรแล้ว</h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-emerald-900">
+              ระบบทะเบียนศูนย์ใช้ฐานข้อมูลกลาง UMD เป็นแหล่งข้อมูลหลักเพียงแห่งเดียว และปิดคำสั่งซิงค์จาก Google Sheets ถาวร เพื่อป้องกันการเขียนทับข้อมูลที่เจ้าหน้าที่บันทึกบนเว็บ
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          disabled={Boolean(syncingMsg)}
-          onClick={handleAdvancedSheetSync}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 disabled:opacity-60"
-        >
-          <RefreshCw className={`h-4 w-4 ${syncingMsg ? 'animate-spin' : ''}`} />
-          <span>{syncingMsg || 'สั่งซิงค์ข้อมูลจาก Google Sheets'}</span>
-        </button>
-      </div>
+      )}
     </div>
   );
 }

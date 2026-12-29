@@ -87,7 +87,7 @@ export default function StaffCentersSettingsPage() {
             { key: 'quota', label: '2. โควตา & เกณฑ์ตัดเกรด' },
             { key: 'domains', label: '3. ตัวชี้วัดประเมิน' },
             { key: 'documents', label: '4. ผู้ลงนามประกาศ/คำสั่ง & วาระ' },
-            { key: 'permissions', label: '5. ผู้มีสิทธิ์จาก All KSR & ซิงค์ชีตเดิม' },
+            { key: 'permissions', label: '5. ผู้มีสิทธิ์จาก All KSR' },
             { key: 'audit', label: '6. ประวัติการแก้ไขระบบ' },
             ...(isSuperAdminProfile(profile)
               ? [{ key: 'policy' as const, label: '7. นโยบายความปลอดภัย (ผู้ดูแลระบบสูงสุด)' }]
