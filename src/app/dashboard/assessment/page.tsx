@@ -72,6 +72,8 @@ export default function AssessmentPage() {
     total_score: number;
     criteria: Record<string, CriterionAnswer>;
     declaration: AwardDeclarationData;
+    return_deadline: string | null;
+    admin_feedback: string | null;
   } | null>(null);
 
   const loadData = useCallback(async () => {
@@ -121,7 +123,7 @@ export default function AssessmentPage() {
           ? supabase.from('mediation_center_grades').select('grade, score, year').in('unit_code', candidateCodes).in('year', gradeYears).order('year', { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null }),
         candidateCodes.length > 0
-          ? supabase.from('mediation_self_assessments').select('status, total_score, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name').in('unit_code', candidateCodes).eq('year', targetYear).limit(1).maybeSingle()
+          ? supabase.from('mediation_self_assessments').select('status, total_score, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, admin_feedback').in('unit_code', candidateCodes).eq('year', targetYear).limit(1).maybeSingle()
           : Promise.resolve({ data: null }),
         centerLookupQuery,
         profile.role === 'user' ? supabase.rpc('get_my_center_committees') : Promise.resolve({ data: [] }),
@@ -188,6 +190,8 @@ export default function AssessmentPage() {
                 continuation_note: String(sa.continuation_note || ''),
                 certified_by_name: String(sa.certified_by_name || presName),
               },
+              return_deadline: sa.return_deadline ? String(sa.return_deadline).slice(0, 10) : null,
+              admin_feedback: sa.admin_feedback ? String(sa.admin_feedback) : null,
             }
           : null
       );
@@ -206,7 +210,11 @@ export default function AssessmentPage() {
   if (!profile) return null;
 
   const roundAutoStatus = computeAutoRoundStatus(activeRoundMeta.status, settings.start_date, settings.end_date);
-  const isOpen = roundAutoStatus.isAcceptingApplications;
+  const todayBangkokIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+  const isReturnedDraft = myAssessment?.status === 'Draft' && Boolean(myAssessment.return_deadline);
+  const isWithinReturnWindow = isReturnedDraft && todayBangkokIso <= String(myAssessment?.return_deadline || '');
+  const isReturnOverdue = isReturnedDraft && !isWithinReturnWindow;
+  const isOpen = roundAutoStatus.isAcceptingApplications || isWithinReturnWindow;
 
   const isGradeQualified =
     Boolean(gradeRecord) &&
@@ -246,6 +254,7 @@ export default function AssessmentPage() {
         certified_by_name: declaration.certified_by_name.trim() || null,
         certified_at: submitFinal ? nowIso : null,
         submitted_by: submitFinal ? profile.id : null,
+        ...(submitFinal ? { return_deadline: null } : {}),
         updated_at: nowIso,
       },
       { onConflict: 'unit_code,year' }
@@ -301,6 +310,9 @@ export default function AssessmentPage() {
           settings={settings}
           gradeRecord={gradeRecord}
           myAssessment={myAssessment}
+          returnDeadline={myAssessment?.return_deadline || null}
+          adminFeedback={myAssessment?.admin_feedback || null}
+          isReturnOverdue={isReturnOverdue}
           isPresident={isPresident}
           defaultSenderName={centerMeta.name}
           defaultSenderAddress={centerMeta.address}

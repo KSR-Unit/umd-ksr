@@ -4,8 +4,9 @@
  * 1) doGet: แสดงผลระบบใหม่บน https://umd-ksr.vercel.app เต็มหน้าจอ
  * 2) doPost:
  *    - action = 'checkFolder': ตรวจสอบลิงก์โฟลเดอร์ปลายทางและสิทธิ์เขียนจากหน้าตั้งค่า UMD
- *    - default: รับไฟล์จากระบบใหม่ไปจัดเก็บลง Google Drive โฟลเดอร์ที่กำหนดอัตโนมัติ (ใช้พื้นที่ Supabase 0 KB)
- *      รองรับทั้งโฟลเดอร์ชั้นเดียว (subFolder) และโฟลเดอร์ซ้อนหลายชั้นภาษาไทย (subFolders)
+ *    - action = 'trashByPrefix': ย้ายไฟล์เดิมของข้อย่อยที่ระบุลงถังขยะ Google Drive (กรณีศูนย์ลบไฟล์เดิมแล้วกดบันทึก)
+ *    - default: รับไฟล์จากระบบใหม่ไปจัดเก็บลง Google Drive อัตโนมัติ รองรับโฟลเดอร์ซ้อนภาษาไทย (subFolders)
+ *      และหากส่ง replacePrefix มาด้วย จะย้ายไฟล์เดิมของข้อเดียวกันในโฟลเดอร์ศูนย์นั้นลงถังขยะก่อนสร้างไฟล์ใหม่
  */
 
 var DEFAULT_DRIVE_FOLDER_ID = '1wVwbI4I_5-90dycLVKANvqfjz4AZtK4I';
@@ -40,6 +41,13 @@ function doPost(e) {
       return handleCheckFolder(rootFolderId);
     }
 
+    if (payload.action === 'trashByPrefix') {
+      var rootForTrash = DriveApp.getFolderById(rootFolderId);
+      var existingFolder = findExistingNestedFolders(rootForTrash, payload.subFolders || []);
+      var trashed = existingFolder ? trashFilesByPrefix(existingFolder, payload.replacePrefix) : 0;
+      return jsonResponse({ ok: true, trashedCount: trashed });
+    }
+
     if (!payload.base64 || !payload.fileName) {
       return jsonResponse({ ok: false, error: 'Missing file payload' });
     }
@@ -50,6 +58,11 @@ function doPost(e) {
       targetFolder = getOrCreateNestedFolders(rootFolder, payload.subFolders);
     } else {
       targetFolder = getOrCreateSubFolder(rootFolder, payload.subFolder || 'general');
+    }
+
+    var trashedOld = 0;
+    if (payload.replacePrefix) {
+      trashedOld = trashFilesByPrefix(targetFolder, payload.replacePrefix);
     }
 
     var cleanFileName = sanitizeDriveName(payload.fileName, 140) || ('file_' + Date.now());
@@ -68,6 +81,7 @@ function doPost(e) {
       fileId: file.getId(),
       folderName: targetFolder.getName(),
       fileName: cleanFileName,
+      trashedOld: trashedOld,
       url: 'https://drive.google.com/file/d/' + file.getId() + '/view',
     });
   } catch (err) {
@@ -105,7 +119,7 @@ function handleCheckFolder(folderId) {
       permission: permLabel,
       error: canWrite
         ? undefined
-        : 'พบบัญชีโฟลเดอร์ "' + folderName + '" แต่บัญชีสคริปต์ (' + scriptEmail + ') มีสิทธิ์เพียงอ่าน กรุณาแชร์สิทธิ์ผู้แก้ไข (Editor) ให้บัญชีนี้ก่อน',
+        : 'พบโฟลเดอร์ "' + folderName + '" แต่บัญชีสคริปต์ (' + scriptEmail + ') มีสิทธิ์เพียงอ่าน กรุณาแชร์สิทธิ์ผู้แก้ไข (Editor) ให้บัญชีนี้ก่อน',
     });
   } catch (err) {
     return jsonResponse({
@@ -142,6 +156,38 @@ function getOrCreateNestedFolders(rootFolder, folderNames) {
     current = getOrCreateSubFolder(current, segment);
   }
   return current;
+}
+
+function findExistingNestedFolders(rootFolder, folderNames) {
+  var current = rootFolder;
+  if (!Array.isArray(folderNames) || folderNames.length === 0) return null;
+  for (var i = 0; i < folderNames.length; i++) {
+    var segment = sanitizeDriveName(folderNames[i], 120);
+    if (!segment) continue;
+    var iter = current.getFoldersByName(segment);
+    if (!iter.hasNext()) return null;
+    current = iter.next();
+  }
+  return current;
+}
+
+function trashFilesByPrefix(folder, rawPrefix) {
+  var prefix = sanitizeDriveName(rawPrefix, 60);
+  if (!prefix) return 0;
+  var count = 0;
+  var files = folder.getFiles();
+  while (files.hasNext()) {
+    var f = files.next();
+    try {
+      if (String(f.getName() || '').indexOf(prefix) === 0) {
+        f.setTrashed(true);
+        count++;
+      }
+    } catch (e) {
+      // ข้ามไฟล์ที่ลบไม่ได้
+    }
+  }
+  return count;
 }
 
 function jsonResponse(obj) {

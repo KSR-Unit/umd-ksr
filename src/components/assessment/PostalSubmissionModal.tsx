@@ -258,9 +258,8 @@ export function PostalSubmissionModal({
             <span>ศูนย์นี้เคยได้รับรางวัลองค์กรต้นแบบฯ มาก่อน (ข้อ 2.5)</span>
           </label>
           {form.previously_awarded && (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <input type="text" placeholder="ปีที่เคยได้ เช่น 2568" value={form.previous_award_year} onChange={(e) => setForm((p) => ({ ...p, previous_award_year: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" />
-              <input type="text" placeholder="สรุปผลงานต่อยอดใหม่" value={form.continuation_note} onChange={(e) => setForm((p) => ({ ...p, continuation_note: e.target.value }))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:col-span-2" />
+            <div className="max-w-xs">
+              <input type="text" placeholder="ปี พ.ศ. ที่เคยได้รับรางวัล เช่น 2568" value={form.previous_award_year} onChange={(e) => setForm((p) => ({ ...p, previous_award_year: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" />
             </div>
           )}
         </div>

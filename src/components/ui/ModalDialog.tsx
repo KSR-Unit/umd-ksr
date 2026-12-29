@@ -9,6 +9,7 @@ interface ModalDialogProps {
   title: string;
   subtitle?: string;
   headerActions?: React.ReactNode;
+  footer?: React.ReactNode;
   maxWidthClass?: string;
   closeOnBackdrop?: boolean;
   children: React.ReactNode;
@@ -26,6 +27,7 @@ export function ModalDialog({
   title,
   subtitle,
   headerActions,
+  footer,
   maxWidthClass = 'max-w-2xl',
   closeOnBackdrop = false,
   children,
@@ -75,13 +77,17 @@ export function ModalDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       {...(closeOnBackdrop ? ({ closedby: 'any' } as Record<string, string>) : {})}
       onPointerDown={(e) => {
         if (closeOnBackdrop) pressedOutsideRef.current = isPointerOutside(e);
       }}
       onPointerUp={(e) => {
         if (closeOnBackdrop && pressedOutsideRef.current && isPointerOutside(e)) {
-          dialogRef.current?.close();
+          onClose();
         }
         pressedOutsideRef.current = false;
       }}
@@ -99,7 +105,7 @@ export function ModalDialog({
             {headerActions}
             <button
               type="button"
-              onClick={() => dialogRef.current?.close()}
+              onClick={onClose}
               aria-label="ปิดหน้าต่าง"
               className="icon-button flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800"
             >
@@ -109,6 +115,11 @@ export function ModalDialog({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        {footer && (
+          <div className="shrink-0 rounded-b-2xl border-t border-slate-200 bg-white px-5 py-3.5">
+            {footer}
+          </div>
+        )}
       </div>
     </dialog>
   );

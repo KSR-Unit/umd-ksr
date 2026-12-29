@@ -92,7 +92,7 @@ export function AssessmentAdminPanel({
     const [{ data: subs }, { count: grCount }] = await Promise.all([
       supabase
         .from('mediation_self_assessments')
-        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles(name, province)')
+        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, returned_at, admin_feedback, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles(name, province)')
         .eq('year', activeYear)
         .order('updated_at', { ascending: false }),
       supabase.from('mediation_center_grades').select('id', { count: 'exact', head: true }).eq('year', activeYear),
@@ -150,16 +150,22 @@ export function AssessmentAdminPanel({
     }
   };
 
-  const handleReturnForEdit = async (sub: any) => {
-    const ok = await confirm({
-      title: 'ส่งกลับแก้ไขแบบประเมิน',
-      message: `ต้องการส่งแบบประเมินของ [${sub.unit_code}] กลับไปเป็นฉบับร่างเพื่อให้ประธานศูนย์แก้ไขใช่หรือไม่?`,
-      confirmLabel: 'ส่งกลับแก้ไข',
-    });
-    if (!ok) return;
-    const { error } = await supabase.from('mediation_self_assessments').update({ status: 'Draft', updated_at: new Date().toISOString() }).eq('id', sub.id);
-    if (error) { toast(error.message, 'error'); return; }
-    toast('ส่งกลับให้ศูนย์แก้ไขเรียบร้อยแล้ว');
+  const handleReturnForEdit = async (sub: any, payload: { returnDeadline: string; feedback: string }) => {
+    const { data: sess } = await supabase.auth.getSession();
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from('mediation_self_assessments')
+      .update({
+        status: 'Draft',
+        return_deadline: payload.returnDeadline,
+        admin_feedback: payload.feedback,
+        returned_at: nowIso,
+        returned_by: sess.session?.user?.id || null,
+        updated_at: nowIso,
+      })
+      .eq('id', sub.id);
+    if (error) { toast(error.message, 'error'); throw error; }
+    toast(`ส่งกลับให้ [${sub.unit_code}] แก้ไขได้ถึงวันที่ ${payload.returnDeadline} เรียบร้อยแล้ว`);
     loadRoundSubmissions();
   };
 
@@ -295,6 +301,7 @@ export function AssessmentAdminPanel({
       {selectedRound && stepTab === 'submissions' && (
         <AwardSubmissionsTab
           targetYear={activeYear}
+          roundEndDate={roundEndDate}
           submissions={submissions}
           totalCriteriaCount={totalCriteriaCount}
           totalCriteriaMax={totalCriteriaMax}

@@ -29,6 +29,8 @@ export function AwardConsentStep({
 }: AwardConsentStepProps) {
   const passStage1 = totalScore >= stage1PassScore;
   const formattedScore = Number.isInteger(totalScore) ? String(totalScore) : totalScore.toFixed(2);
+  const checkedConsentCount = consentItems.filter((c) => Boolean(declaration.consents[c.id])).length;
+  const allConsentsChecked = consentItems.length > 0 && checkedConsentCount === consentItems.length;
 
   const toggleConsent = (id: string) => {
     if (readOnly) return;
@@ -86,50 +88,45 @@ export function AwardConsentStep({
                 : 'border-slate-200 bg-slate-50 text-slate-600'
             }`}
           >
-            เคยได้รับรางวัลองค์กรต้นแบบฯ มาแล้ว (ต้องแสดงผลงานต่อยอดใหม่)
+            เคยได้รับรางวัลองค์กรต้นแบบฯ มาแล้ว
           </button>
         </div>
 
         {declaration.previously_awarded && (
-          <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
-            <div className="space-y-1">
-              <label htmlFor="prev-award-yr" className="block text-xs font-bold text-slate-700">
-                ปี พ.ศ. ที่เคยได้รับรางวัล <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="prev-award-yr"
-                type="text"
-                maxLength={20}
-                disabled={readOnly}
-                placeholder="เช่น 2568"
-                value={declaration.previous_award_year}
-                onChange={(e) => onChange({ previous_award_year: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base disabled:bg-slate-100"
-              />
-            </div>
-            <div className="space-y-1 sm:col-span-2">
-              <label htmlFor="prev-award-cont" className="block text-xs font-bold text-slate-700">
-                สรุปการพัฒนาต่อยอดผลงานใหม่ (ไม่ซ้ำเรื่องเดิมปีก่อน) <span className="text-red-600">*</span>
-              </label>
-              <textarea
-                id="prev-award-cont"
-                rows={2}
-                disabled={readOnly}
-                placeholder="ระบุแนวทางพัฒนาต่อยอดและผลลัพธ์เชิงรูปธรรมที่เพิ่มขึ้นจากปีก่อนหน้า..."
-                value={declaration.continuation_note}
-                onChange={(e) => onChange({ continuation_note: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-base disabled:bg-slate-100"
-              />
-            </div>
+          <div className="max-w-xs space-y-1 pt-1">
+            <label htmlFor="prev-award-yr" className="block text-xs font-bold text-slate-700">
+              ปี พ.ศ. ที่เคยได้รับรางวัล <span className="text-red-600">*</span>
+            </label>
+            <input
+              id="prev-award-yr"
+              type="text"
+              maxLength={20}
+              disabled={readOnly}
+              placeholder="เช่น 2568"
+              value={declaration.previous_award_year}
+              onChange={(e) => onChange({ previous_award_year: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base disabled:bg-slate-100"
+            />
           </div>
         )}
       </div>
 
       {/* ข้อ 2.1, 2.2, 2.4, 2.6 คำรับรองและการให้ความยินยอม */}
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-blue-600" aria-hidden="true" />
-          <span>คำรับรองและการให้ความยินยอมตามหลักเกณฑ์</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <ShieldCheck className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            <span>คำรับรองและการให้ความยินยอมตามหลักเกณฑ์</span>
+          </div>
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+              allConsentsChecked
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-amber-200 bg-amber-50 text-amber-900'
+            }`}
+          >
+            รับรองแล้ว {checkedConsentCount} / {consentItems.length} ข้อ (ต้องครบทุกข้อ)
+          </span>
         </div>
 
         <div className="space-y-1">
@@ -166,7 +163,7 @@ export function AwardConsentStep({
                 />
                 <span>
                   <strong className="text-blue-800">[ข้อ {item.clause}]</strong> {item.label}
-                  {item.required && <span className="ml-1 text-red-600">*</span>}
+                  <span className="ml-1 text-red-600">*</span>
                 </span>
               </label>
             );

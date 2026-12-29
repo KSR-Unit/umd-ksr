@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Save, Send, Loader2, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, Send, Loader2, Lock, CheckCircle2 } from 'lucide-react';
 import {
   AWARD_CRITERIA_SECTIONS,
   AWARD_TOPIC_TITLES,
@@ -15,6 +15,8 @@ import { ModalDialog } from '@/components/ui/ModalDialog';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { AssessmentCriterionCard, type CriterionAnswer } from './AssessmentSubViews';
 import { AwardConsentStep } from './AwardConsentStep';
+import { AwardUploadProgressModal, type AwardUploadTaskItem } from './AwardUploadProgressModal';
+import { trashAwardDriveItem, uploadHybridFileWithProgress } from '@/utils/hybridStorage';
 
 export type { CriterionAnswer };
 
@@ -45,6 +47,10 @@ const EMPTY_DECL: AwardDeclarationData = {
   certified_by_name: '',
 };
 
+function formatShortDimensionLabel(title: string): string {
+  return title.replace(/^มิติที่\s*\d+\s*/, '').replace(/\s*\([^)]*คะแนน\)\s*$/, '').trim() || title;
+}
+
 export function AssessmentWizardModal({
   open,
   onClose,
@@ -62,7 +68,14 @@ export function AssessmentWizardModal({
   const [topicIdx, setTopicIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, CriterionAnswer>>(initialCriteria);
   const [declaration, setDeclaration] = useState<AwardDeclarationData>(initialDeclaration || EMPTY_DECL);
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File>>({});
+  const [pendingRemovals, setPendingRemovals] = useState<Record<string, boolean>>({});
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [progressModeLabel, setProgressModeLabel] = useState('บันทึกฉบับร่าง');
+  const [uploadTasks, setUploadTasks] = useState<AwardUploadTaskItem[]>([]);
+  const [dbSaveState, setDbSaveState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
   const { toast, confirm } = useFeedback();
 
   const prevOpenRef = React.useRef(false);
@@ -72,11 +85,17 @@ export function AssessmentWizardModal({
       setTopicIdx(0);
       setAnswers(initialCriteria || {});
       setDeclaration(initialDeclaration || EMPTY_DECL);
+      setPendingFiles({});
+      setPendingRemovals({});
+      setDirty(false);
+      setProgressOpen(false);
+      setUploadTasks([]);
+      setDbSaveState('idle');
     }
     prevOpenRef.current = open;
   }, [open, initialCriteria, initialDeclaration]);
 
-  const totalSteps = criteriaSections.length + 1; // +1 step สำหรับคำรับรองและส่งใบสมัคร
+  const totalSteps = criteriaSections.length + 1;
   const isConsentStep = stepIdx === criteriaSections.length;
   const currentSection = criteriaSections[stepIdx];
   const allIds = React.useMemo(() => flattenCriteriaIds(criteriaSections), [criteriaSections]);
@@ -113,22 +132,157 @@ export function AssessmentWizardModal({
     const val = answers[id]?.score;
     return val !== null && val !== undefined && String(val) !== '';
   }).length;
+  const checkedConsentCount = consentItems.filter((c) => Boolean(declaration.consents[c.id])).length;
+  const allConsentsChecked = consentItems.length > 0 && checkedConsentCount === consentItems.length;
+
+  const pendingUploadCount = Object.keys(pendingFiles).length;
+  const pendingRemoveCount = Object.keys(pendingRemovals).filter((id) => pendingRemovals[id] && !pendingFiles[id]).length;
 
   const updateItem = (id: string, patch: Partial<CriterionAnswer>) => {
+    setDirty(true);
     setAnswers((prev) => ({
       ...prev,
       [id]: { score: prev[id]?.score ?? null, desc: prev[id]?.desc ?? '', file_url: prev[id]?.file_url ?? '', ...patch },
     }));
   };
 
-  const handleSaveDraft = async () => {
+  const setPendingFileFor = (id: string, file: File | null) => {
+    setDirty(true);
+    setPendingFiles((prev) => {
+      const next = { ...prev };
+      if (file) next[id] = file;
+      else delete next[id];
+      return next;
+    });
+    if (file) {
+      setPendingRemovals((prev) => { const n = { ...prev }; delete n[id]; return n; });
+    }
+  };
+
+  const setPendingRemoveFor = (id: string, remove: boolean) => {
+    setDirty(true);
+    setPendingRemovals((prev) => {
+      const next = { ...prev };
+      if (remove) next[id] = true;
+      else delete next[id];
+      return next;
+    });
+  };
+
+  const handleRequestClose = async () => {
+    if (saving || progressOpen) return;
+    if (!readOnly && (dirty || pendingUploadCount > 0 || pendingRemoveCount > 0)) {
+      const ok = await confirm({
+        title: 'ยังไม่ได้บันทึกการแก้ไข',
+        message:
+          pendingUploadCount > 0
+            ? `มีไฟล์ที่เลือกไว้ ${pendingUploadCount} รายการซึ่งยังไม่ได้อัปโหลด หากปิดตอนนี้ระบบจะยกเลิกการเปลี่ยนแปลงทั้งหมด (ไฟล์เดิมบน Google Drive จะไม่ถูกแก้ไข) ต้องการปิดใช่หรือไม่?`
+            : 'มีการแก้ไขข้อมูลที่ยังไม่ได้บันทึก หากปิดหน้าต่างตอนนี้การแก้ไขจะถูกยกเลิก ต้องการปิดใช่หรือไม่?',
+        confirmLabel: 'ปิดโดยไม่บันทึก',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+
+  const executeCommit = async (submitFinal: boolean) => {
+    const uploadEntries = Object.entries(pendingFiles);
+    const deleteIds = Object.keys(pendingRemovals).filter(
+      (id) => pendingRemovals[id] && !pendingFiles[id] && Boolean(answers[id]?.file_url)
+    );
+    const initialTasks: AwardUploadTaskItem[] = [
+      ...uploadEntries.map(([id, file]) => ({
+        id,
+        itemLabel: id.replace(/_/g, '.'),
+        fileName: file.name,
+        kind: 'upload' as const,
+        progress: 0,
+        status: 'queued' as const,
+      })),
+      ...deleteIds.map((id) => ({
+        id: `del_${id}`,
+        itemLabel: id.replace(/_/g, '.'),
+        fileName: '',
+        kind: 'delete' as const,
+        progress: 0,
+        status: 'queued' as const,
+      })),
+    ];
+
     setSaving(true);
+    const workingAnswers: Record<string, CriterionAnswer> = { ...answers };
+
+    if (initialTasks.length > 0) {
+      setProgressModeLabel(submitFinal ? 'ส่งแบบประเมิน' : 'บันทึกฉบับร่าง');
+      setUploadTasks(initialTasks);
+      setDbSaveState('idle');
+      setProgressOpen(true);
+    }
+
+    const patchTask = (taskId: string, patch: Partial<AwardUploadTaskItem>) => {
+      setUploadTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)));
+    };
+
     try {
-      await onSaveAssessment(answers, totalScore, declaration, false);
+      for (const [id, file] of uploadEntries) {
+        patchTask(id, { status: 'running', progress: 3 });
+        try {
+          const folderPrefix = `award_${targetYear}_${id}`;
+          const { publicUrl } = await uploadHybridFileWithProgress(file, folderPrefix, userId, (pct) => {
+            patchTask(id, { progress: pct });
+          });
+          workingAnswers[id] = {
+            score: workingAnswers[id]?.score ?? null,
+            desc: workingAnswers[id]?.desc ?? '',
+            file_url: publicUrl,
+          };
+          setAnswers((prev) => ({ ...prev, [id]: workingAnswers[id] }));
+          setPendingFiles((prev) => { const n = { ...prev }; delete n[id]; return n; });
+          setPendingRemovals((prev) => { const n = { ...prev }; delete n[id]; return n; });
+          patchTask(id, { status: 'done', progress: 100 });
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'อัปโหลดไฟล์ไม่สำเร็จ';
+          patchTask(id, { status: 'error', errorMsg: msg });
+          toast(`อัปโหลดข้อ ${id.replace(/_/g, '.')} ไม่สำเร็จ: ${msg}`, 'error');
+          return;
+        }
+      }
+
+      for (const id of deleteIds) {
+        const taskId = `del_${id}`;
+        patchTask(taskId, { status: 'running', progress: 40 });
+        const folderPrefix = `award_${targetYear}_${id}`;
+        await trashAwardDriveItem(folderPrefix);
+        workingAnswers[id] = {
+          score: workingAnswers[id]?.score ?? null,
+          desc: workingAnswers[id]?.desc ?? '',
+          file_url: '',
+        };
+        setAnswers((prev) => ({ ...prev, [id]: workingAnswers[id] }));
+        setPendingRemovals((prev) => { const n = { ...prev }; delete n[id]; return n; });
+        patchTask(taskId, { status: 'done', progress: 100 });
+      }
+
+      setDbSaveState('saving');
+      await onSaveAssessment(workingAnswers, totalScore, declaration, submitFinal);
+      setDbSaveState('done');
+      setDirty(false);
+
+      if (initialTasks.length > 0) {
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      setProgressOpen(false);
       onClose();
+    } catch {
+      setDbSaveState('error');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveDraft = async () => {
+    await executeCommit(false);
   };
 
   const handleFinalSubmit = async () => {
@@ -140,37 +294,71 @@ export function AssessmentWizardModal({
       toast('กรุณาระบุชื่อ-สกุล ประธานคณะทำงานบริหารประจำศูนย์ฯ ผู้รับรองข้อมูล (ข้อ 2.1)', 'error');
       return;
     }
-    if (declaration.previously_awarded && (!declaration.previous_award_year.trim() || !declaration.continuation_note.trim())) {
-      toast('กรุณาระบุปี พ.ศ. ที่เคยได้รับรางวัลและสรุปผลงานพัฒนาต่อยอดใหม่ (ข้อ 2.5)', 'error');
+    if (declaration.previously_awarded && !declaration.previous_award_year.trim()) {
+      toast('กรุณาระบุปี พ.ศ. ที่เคยได้รับรางวัล (ข้อ 2.5)', 'error');
       return;
     }
-    const missingConsent = consentItems.find((c) => c.required && !declaration.consents[c.id]);
+    const missingConsent = consentItems.find((c) => !declaration.consents[c.id]);
     if (missingConsent) {
-      toast(`กรุณากดยอมรับคำรับรองข้อ ${missingConsent.clause} ก่อนยืนยันส่งใบสมัคร`, 'error');
+      toast(`กรุณากดยอมรับคำรับรองให้ครบทุกข้อ (ยังขาดข้อ ${missingConsent.clause})`, 'error');
       return;
     }
     const ok = await confirm({
       title: 'ยืนยันการส่งแบบประเมินองค์กรต้นแบบ',
-      message: `คะแนนประเมินตนเองรวม ${totalScore}/${maxTotalScore} คะแนน รับรองโดย ${declaration.certified_by_name.trim()} เมื่อกดส่งแล้วจะไม่สามารถแก้ไขได้จนกว่าเจ้าหน้าที่ส่งกลับ`,
+      message: `คะแนนประเมินตนเองรวม ${totalScore}/${maxTotalScore} คะแนน รับรองโดย ${declaration.certified_by_name.trim()}${pendingUploadCount > 0 ? ` (พร้อมอัปโหลดหลักฐาน ${pendingUploadCount} ไฟล์)` : ''} เมื่อกดส่งแล้วจะไม่สามารถแก้ไขได้จนกว่าเจ้าหน้าที่ส่งกลับ`,
       confirmLabel: 'ยืนยันส่งใบสมัคร',
     });
     if (!ok) return;
 
-    setSaving(true);
-    try {
-      await onSaveAssessment(answers, totalScore, declaration, true);
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+    await executeCommit(true);
   };
+
+  const footerBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex gap-2">
+        <button type="button" disabled={stepIdx === 0} onClick={() => { setStepIdx((i) => Math.max(0, i - 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span>ส่วนก่อนหน้า</span>
+        </button>
+        {stepIdx < totalSteps - 1 && (
+          <button type="button" onClick={() => { setStepIdx((i) => Math.min(totalSteps - 1, i + 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800">
+            <span>ส่วนถัดไป</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {!readOnly && (
+        <div className="flex flex-wrap items-center gap-2">
+          {pendingUploadCount > 0 && (
+            <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-800">
+              รออัปโหลด {pendingUploadCount} ไฟล์
+            </span>
+          )}
+          <button type="button" disabled={saving} onClick={handleSaveDraft} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}<span>บันทึกฉบับร่าง</span>
+          </button>
+          {isConsentStep && (
+            <button
+              type="button"
+              disabled={saving || !allConsentsChecked}
+              title={!allConsentsChecked ? 'กรุณาติ๊กคำรับรองให้ครบทุกข้อก่อนส่งแบบประเมิน' : undefined}
+              onClick={handleFinalSubmit}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" /><span>ส่งแบบประเมิน</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <ModalDialog
       open={open}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={`แบบประเมินตนเององค์กรต้นแบบ ประจำปี ${targetYear}`}
       maxWidthClass="max-w-4xl"
+      footer={footerBar}
       headerActions={
         <div className="hidden items-center gap-2 text-xs font-bold sm:flex">
           <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">กรอกแล้ว {completedCount} / {allIds.length} ข้อ</span>
@@ -181,116 +369,147 @@ export function AssessmentWizardModal({
       }
     >
       <div className="space-y-4">
-        <div>
-          <nav aria-label="ขั้นตอนการประเมิน" className="min-w-0 flex-1">
-            <ol className="flex items-end gap-1 overflow-x-auto">
-              {criteriaSections.map((sec, idx) => (
-                <li key={sec.step} className="shrink-0">
+        {/* แถบเลือกมิติแบบการ์ดห่อบรรทัดอัตโนมัติ (ไม่ล้นขอบทั้งมือถือและคอมพิวเตอร์) */}
+        <nav aria-label="ขั้นตอนการประเมิน">
+          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {criteriaSections.map((sec, idx) => {
+              const secDone = sec.items.filter((it) => { const v = answers[it.id]?.score; return v !== null && v !== undefined && String(v) !== ''; }).length;
+              const secMax = sec.items.reduce((s, it) => s + it.maxScore, 0);
+              const active = idx === stepIdx;
+              const allDone = secDone === sec.items.length && sec.items.length > 0;
+              return (
+                <li key={sec.step}>
                   <button
                     type="button"
-                    aria-current={idx === stepIdx ? 'step' : undefined}
+                    aria-current={active ? 'step' : undefined}
                     onClick={() => { setStepIdx(idx); setTopicIdx(0); }}
-                    className={`whitespace-nowrap rounded-t-xl border px-3.5 py-2 text-xs font-bold transition ${idx === stepIdx ? 'relative z-10 -mb-px border-slate-300 border-t-2 border-t-blue-600 border-b-white bg-white text-blue-700' : 'border-slate-300 bg-slate-200/80 text-slate-700 hover:bg-slate-200'}`}
+                    className={`flex h-full w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition ${
+                      active
+                        ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                        : allDone
+                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:border-emerald-300'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
                   >
-                    {sec.title}
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
+                      <span>มิติที่ {sec.step}</span>
+                      <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20 text-white' : allDone ? 'bg-emerald-100 text-emerald-800' : 'bg-white text-slate-600'}`}>
+                        {secDone}/{sec.items.length} ข้อ • {secMax} คะแนน
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold leading-snug">{formatShortDimensionLabel(sec.title)}</span>
                   </button>
                 </li>
-              ))}
-              <li className="shrink-0">
-                <button
-                  type="button"
-                  aria-current={isConsentStep ? 'step' : undefined}
-                  onClick={() => setStepIdx(criteriaSections.length)}
-                  className={`whitespace-nowrap rounded-t-xl border px-3.5 py-2 text-xs font-bold transition ${isConsentStep ? 'relative z-10 -mb-px border-slate-300 border-t-2 border-t-emerald-600 border-b-white bg-white text-emerald-700' : 'border-slate-300 bg-slate-200/80 text-slate-700 hover:bg-slate-200'}`}
-                >
-                  คำรับรองและส่งใบสมัคร
-                </button>
-              </li>
-            </ol>
-          </nav>
+              );
+            })}
+            <li>
+              <button
+                type="button"
+                aria-current={isConsentStep ? 'step' : undefined}
+                onClick={() => setStepIdx(criteriaSections.length)}
+                className={`flex h-full w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition ${
+                  isConsentStep
+                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                    : allConsentsChecked
+                      ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:border-emerald-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
+                  <span>ขั้นสุดท้าย</span>
+                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${isConsentStep ? 'bg-white/20 text-white' : allConsentsChecked ? 'bg-emerald-100 text-emerald-800' : 'bg-white text-slate-600'}`}>
+                    {checkedConsentCount}/{consentItems.length} ข้อ
+                  </span>
+                </div>
+                <span className="text-xs font-bold leading-snug">คำรับรองและส่งใบสมัคร</span>
+              </button>
+            </li>
+          </ol>
+        </nav>
 
-          <div className="rounded-b-2xl rounded-tr-2xl border border-slate-300 bg-white p-3.5 shadow-xs">
-            {readOnly && (
-              <div className="mb-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
-                <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-                <span>โหมดแสดงข้อมูลเพื่อตรวจสอบ (ไม่สามารถแก้ไขได้)</span>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+          {readOnly && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+              <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+              <span>โหมดแสดงข้อมูลเพื่อตรวจสอบ (ไม่สามารถแก้ไขได้)</span>
+            </div>
+          )}
+
+          {isConsentStep ? (
+            <AwardConsentStep
+              totalScore={totalScore}
+              maxTotalScore={maxTotalScore}
+              stage1PassScore={stage1PassScore}
+              completedCount={completedCount}
+              totalItemsCount={allIds.length}
+              consentItems={consentItems}
+              declaration={declaration}
+              readOnly={readOnly}
+              onChange={(patch) => { setDirty(true); setDeclaration((prev) => ({ ...prev, ...patch })); }}
+            />
+          ) : (
+            <div className="space-y-4">
+              {/* การ์ดเลือกหัวข้อย่อยแบบห่อบรรทัดสมบูรณ์ อ่านครบไม่ล้นแท็บ */}
+              <div className={`grid grid-cols-1 gap-2 ${topicGroups.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                {topicGroups.map((tg, tIdx) => {
+                  const doneInTopic = tg.items.filter((it) => { const v = answers[it.id]?.score; return v !== null && v !== undefined && String(v) !== ''; }).length;
+                  const topicLabel = AWARD_TOPIC_TITLES[tg.grp] || `หัวข้อ ${tg.grp}`;
+                  const active = tIdx === topicIdx;
+                  const topicComplete = doneInTopic === tg.items.length && tg.items.length > 0;
+                  return (
+                    <button
+                      key={tg.grp}
+                      type="button"
+                      onClick={() => setTopicIdx(tIdx)}
+                      className={`flex flex-col justify-between gap-1.5 rounded-xl border p-3 text-left transition ${
+                        active
+                          ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-800'}`}>
+                          {topicComplete && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
+                          <span>หัวข้อที่ {tg.grp} • {tg.maxPts} คะแนน</span>
+                        </span>
+                        <span className={`text-[11px] font-bold ${active ? 'text-indigo-100' : topicComplete ? 'text-emerald-700' : 'text-slate-500'}`}>
+                          ทำแล้ว {doneInTopic}/{tg.items.length} ข้อ
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold leading-relaxed">{topicLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
 
-            {isConsentStep ? (
-              <AwardConsentStep
-                totalScore={totalScore}
-                maxTotalScore={maxTotalScore}
-                stage1PassScore={stage1PassScore}
-                completedCount={completedCount}
-                totalItemsCount={allIds.length}
-                consentItems={consentItems}
-                declaration={declaration}
-                readOnly={readOnly}
-                onChange={(patch) => setDeclaration((prev) => ({ ...prev, ...patch }))}
-              />
-            ) : (
-              <>
-                <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-2.5">
-                  {topicGroups.map((tg, tIdx) => {
-                    const doneInTopic = tg.items.filter((it) => { const v = answers[it.id]?.score; return v !== null && v !== undefined && String(v) !== ''; }).length;
-                    const topicLabel = AWARD_TOPIC_TITLES[tg.grp] || `หัวข้อ ${tg.grp}`;
-                    return (
-                      <button
-                        key={tg.grp}
-                        type="button"
-                        onClick={() => setTopicIdx(tIdx)}
-                        className={`whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition ${tIdx === topicIdx ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
-                      >
-                        {topicLabel} ({tg.maxPts} คะแนน) • {doneInTopic}/{tg.items.length}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-4 space-y-4">
-                  {(activeTopic?.items || []).map((item) => (
-                    <AssessmentCriterionCard
-                      key={item.id}
-                      item={item}
-                      ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
-                      readOnly={readOnly}
-                      userId={userId}
-                      targetYear={targetYear}
-                      onUpdate={(patch) => updateItem(item.id, patch)}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white/95 pb-1 pt-3 backdrop-blur-xs">
-          <div className="flex gap-2">
-            <button type="button" disabled={stepIdx === 0} onClick={() => { setStepIdx((i) => Math.max(0, i - 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span>ส่วนก่อนหน้า</span>
-            </button>
-            {stepIdx < totalSteps - 1 && (
-              <button type="button" onClick={() => { setStepIdx((i) => Math.min(totalSteps - 1, i + 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">
-                <span>ส่วนถัดไป</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          {!readOnly && (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={saving} onClick={handleSaveDraft} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100">
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}<span>บันทึกฉบับร่าง</span>
-              </button>
-              {isConsentStep && (
-                <button type="button" disabled={saving} onClick={handleFinalSubmit} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700">
-                  <Send className="h-4 w-4" aria-hidden="true" /><span>ส่งแบบประเมิน</span>
-                </button>
-              )}
+              <div className="space-y-4">
+                {(activeTopic?.items || []).map((item) => (
+                  <AssessmentCriterionCard
+                    key={item.id}
+                    item={item}
+                    ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
+                    readOnly={readOnly}
+                    userId={userId}
+                    targetYear={targetYear}
+                    pendingFile={pendingFiles[item.id] || null}
+                    pendingRemoved={Boolean(pendingRemovals[item.id])}
+                    onPendingFileChange={(f) => setPendingFileFor(item.id, f)}
+                    onMarkRemoveExisting={(rm) => setPendingRemoveFor(item.id, rm)}
+                    onUpdate={(patch) => updateItem(item.id, patch)}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </div>
       </div>
+      <AwardUploadProgressModal
+        open={progressOpen}
+        modeLabel={progressModeLabel}
+        tasks={uploadTasks}
+        dbState={dbSaveState}
+        onCloseError={() => setProgressOpen(false)}
+      />
     </ModalDialog>
   );
 }
