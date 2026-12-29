@@ -255,6 +255,7 @@ export function AssessmentWizardModal({
                       ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
                       readOnly={readOnly}
                       userId={userId}
+                      targetYear={targetYear}
                       onUpdate={(patch) => updateItem(item.id, patch)}
                     />
                   ))}

@@ -24,16 +24,19 @@ export function AssessmentCriterionCard({
   ans,
   readOnly,
   userId,
+  targetYear,
   onUpdate,
 }: {
   item: AwardCriterionItem;
   ans: CriterionAnswer;
   readOnly: boolean;
   userId: string;
+  targetYear?: string;
   onUpdate: (patch: Partial<CriterionAnswer>) => void;
 }) {
   const scoreOptions = getAllowedScoreOptions(item);
   const [fileMode, setFileMode] = React.useState<'upload' | 'cloud'>('upload');
+  const folderPrefix = targetYear ? `award_${targetYear}_${item.id}` : `award_${item.id}`;
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -103,7 +106,7 @@ export function AssessmentCriterionCard({
                 label={`หลักฐานข้อ ${item.id.replace('_', '.')}`}
                 value={ans.file_url || ''}
                 onChange={(url) => onUpdate({ file_url: url })}
-                folderPrefix={`award_${item.id}`}
+                folderPrefix={folderPrefix}
                 userId={userId}
                 disabled={readOnly}
                 externalMode={fileMode}
@@ -138,7 +141,7 @@ export function AssessmentCriterionCard({
         </p>
       )}
       {readOnly && ans.file_url && (
-        <HybridFileField label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`} value={ans.file_url} onChange={() => {}} folderPrefix={`award_${item.id}`} userId={userId} disabled compact />
+        <HybridFileField label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`} value={ans.file_url} onChange={() => {}} folderPrefix={folderPrefix} userId={userId} disabled compact />
       )}
     </div>
   );
