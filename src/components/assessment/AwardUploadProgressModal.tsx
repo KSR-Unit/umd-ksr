@@ -111,7 +111,11 @@ export function AwardUploadProgressModal({
                     ข้อ {task.itemLabel}
                   </span>
                   <span className="truncate font-semibold text-slate-800">
-                    {task.kind === 'delete' ? 'ย้ายไฟล์เดิมลงถังขยะ Google Drive' : task.fileName}
+                    {task.kind === 'delete'
+                      ? task.status === 'done'
+                        ? 'ลบไฟล์เดิมเรียบร้อยแล้ว'
+                        : 'กำลังดำเนินการลบไฟล์เดิม...'
+                      : task.fileName}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 font-bold">

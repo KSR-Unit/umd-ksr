@@ -134,6 +134,19 @@ export function AssessmentWizardModal({
   }).length;
   const checkedConsentCount = consentItems.filter((c) => Boolean(declaration.consents[c.id])).length;
   const allConsentsChecked = consentItems.length > 0 && checkedConsentCount === consentItems.length;
+  const allScoresCompleted = allIds.length > 0 && completedCount === allIds.length;
+  const presidentFilled = declaration.certified_by_name.trim().length > 0;
+  const prevYearValid = !declaration.previously_awarded || declaration.previous_award_year.trim().length > 0;
+  const canFinalSubmit = allScoresCompleted && allConsentsChecked && presidentFilled && prevYearValid;
+  const submitBlockerReason = !allScoresCompleted
+    ? `กรุณาเลือกคะแนนประเมินตนเองให้ครบทุกข้อก่อนส่ง (กรอกแล้ว ${completedCount}/${allIds.length} ข้อ)`
+    : !presidentFilled
+      ? 'กรุณาระบุชื่อ-สกุล ประธานคณะทำงานผู้ลงนามรับรอง (ข้อ 2.1)'
+      : !prevYearValid
+        ? 'กรุณาระบุปี พ.ศ. ที่เคยได้รับรางวัล (ข้อ 2.5)'
+        : !allConsentsChecked
+          ? `กรุณาติ๊กยอมรับคำรับรองให้ครบทุกข้อ (${checkedConsentCount}/${consentItems.length} ข้อ)`
+          : '';
 
   const pendingUploadCount = Object.keys(pendingFiles).length;
   const pendingRemoveCount = Object.keys(pendingRemovals).filter((id) => pendingRemovals[id] && !pendingFiles[id]).length;
@@ -339,8 +352,8 @@ export function AssessmentWizardModal({
           {isConsentStep && (
             <button
               type="button"
-              disabled={saving || !allConsentsChecked}
-              title={!allConsentsChecked ? 'กรุณาติ๊กคำรับรองให้ครบทุกข้อก่อนส่งแบบประเมิน' : undefined}
+              disabled={saving || !canFinalSubmit}
+              title={!canFinalSubmit ? submitBlockerReason : undefined}
               onClick={handleFinalSubmit}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -348,6 +361,9 @@ export function AssessmentWizardModal({
             </button>
           )}
         </div>
+      )}
+      {isConsentStep && !readOnly && !canFinalSubmit && submitBlockerReason && (
+        <p className="w-full text-right text-[11px] font-semibold text-amber-800">{submitBlockerReason}</p>
       )}
     </div>
   );
