@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ระบบบริหารข้อมูลการดำเนินงานศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</title>
   <style>
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
@@ -15,20 +16,79 @@
       background-color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    iframe {
-      display: block;
+    .shell {
+      display: flex;
+      flex-direction: column;
       width: 100%;
       height: 100%;
       height: 100dvh;
+    }
+    .bridge-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+    .bridge-bar.hidden { display: none; }
+    .bridge-text { flex: 1; min-width: 0; }
+    .bridge-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .bridge-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 12px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .bridge-close {
+      min-width: 36px;
+      min-height: 36px;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px;
+      background: transparent;
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    iframe {
+      display: block;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
       border: 0;
     }
   </style>
 </head>
 <body>
-  <iframe
-    src="https://umd-ksr.vercel.app"
-    title="ระบบบริหารข้อมูลการดำเนินงานศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน"
-    allow="microphone; camera; clipboard-write; fullscreen"
-  ></iframe>
+  <div class="shell">
+    <div id="bridgeBar" class="bridge-bar">
+      <div class="bridge-text">
+        ระบบย้ายไปใช้งานที่ <strong>umd-ksr.vercel.app</strong> แล้ว — หากเข้าผ่าน LINE หรือ iPhone แนะนำกดเปิดเต็มหน้าจอ
+      </div>
+      <div class="bridge-actions">
+        <a class="bridge-btn" href="https://umd-ksr.vercel.app" target="_top" rel="noopener noreferrer">
+          ไปที่ umd-ksr.vercel.app เต็มจอ ↗
+        </a>
+        <button type="button" class="bridge-close" aria-label="ซ่อนแถบแจ้งเตือน" onclick="document.getElementById('bridgeBar').classList.add('hidden')">×</button>
+      </div>
+    </div>
+    <iframe
+      src="https://umd-ksr.vercel.app"
+      title="ระบบบริหารข้อมูลการดำเนินงานศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน"
+      allow="microphone; camera; clipboard-write; fullscreen"
+    ></iframe>
+  </div>
 </body>
 </html>
