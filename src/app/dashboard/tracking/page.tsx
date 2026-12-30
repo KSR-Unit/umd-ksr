@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, RefreshCw, CheckCircle2, AlertTriangle, Clock, Download } from 'lucide-react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 import { fetchCenterTrackingList } from '@/services/trackingService';
 import type { CenterTrackingItem } from '@/types/domain';
 import { THAI_MONTHS } from '@/utils/formatters';
@@ -106,8 +107,20 @@ export default function TrackingPage() {
         district: districtFilter,
         status: statusFilter,
       });
-      const res = await fetch(`/api/tracking/export-centers?${params.toString()}`);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) {
+        toast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error');
+        return;
+      }
+      const res = await fetch(`/api/tracking/export-centers?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
       const json = await res.json();
+      if (!res.ok) {
+        toast(json.error || 'ส่งออกข้อมูลไม่สำเร็จ', 'error');
+        return;
+      }
       const exportRows: any[] = json.rows || [];
       const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { isTrainingEnv } from '@/utils/env';
 import { isValidThaiCitizenId } from '@/utils/thaiValidators';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 /**
  * รีเซ็ตรหัสผ่านสำหรับบัญชีระดับศูนย์ (role = 'user' เท่านั้น)
@@ -9,6 +10,10 @@ import { isValidThaiCitizenId } from '@/utils/thaiValidators';
  */
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const ipLimit = checkRateLimit('reset-password-ip', ip, 8, 15 * 60 * 1000);
+    if (!ipLimit.allowed) return ipLimit.response;
+
     const { username, chairmanNationalId, newPassword } = await request.json();
     if (!username || !chairmanNationalId || !newPassword) {
       return NextResponse.json({ error: 'กรุณากรอกข้อมูลให้ครบทุกช่อง' }, { status: 400 });
