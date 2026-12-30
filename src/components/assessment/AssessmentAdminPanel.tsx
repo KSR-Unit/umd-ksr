@@ -21,6 +21,8 @@ import { AwardEligibleCentersTab } from './AwardEligibleCentersTab';
 import { AwardSubmissionsTab } from './AwardSubmissionsTab';
 import { AwardAssessorsTab } from './AwardAssessorsTab';
 import { AwardResultsTab } from './AwardResultsTab';
+import { AwardStaffScreeningModal } from './AwardStaffScreeningModal';
+import { AwardStage1PrintModal } from './AwardStage1PrintModal';
 import type { AwardRoundRecord } from './AwardRoundsPanel';
 
 export interface AwardSettingsState {
@@ -53,6 +55,8 @@ export function AssessmentAdminPanel({
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [approvedCount, setApprovedCount] = useState(0);
   const [inspectRow, setInspectRow] = useState<any | null>(null);
+  const [screeningRow, setScreeningRow] = useState<any | null>(null);
+  const [printRow, setPrintRow] = useState<any | null>(null);
 
   const callRoundsApi = useCallback(async (method: 'GET' | 'POST', body?: Record<string, any>) => {
     const { data: sess } = await supabase.auth.getSession();
@@ -92,7 +96,7 @@ export function AssessmentAdminPanel({
     const [{ data: subs, error: subErr }, { count: grCount }] = await Promise.all([
       supabase
         .from('mediation_self_assessments')
-        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, returned_at, admin_feedback, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles!mediation_self_assessments_user_id_fkey(name, province)')
+        .select('id, user_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_attachment_url, criteria, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, return_deadline, returned_at, admin_feedback, staff_screening, staff_screened_score, staff_screening_status, staff_screening_summary, staff_screened_by_name, staff_screened_at, stage1_resolution, stage1_resolution_status, stage1_meeting_no, stage1_meeting_date, stage1_meeting_note, stage1_resolved_by_name, stage1_resolved_at, stage1_resolution_history, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, updated_at, app_user_profiles!mediation_self_assessments_user_id_fkey(name, province)')
         .eq('year', activeYear)
         .order('updated_at', { ascending: false }),
       supabase.from('mediation_center_grades').select('id', { count: 'exact', head: true }).eq('year', activeYear),
@@ -312,12 +316,20 @@ export function AssessmentAdminPanel({
           locked={locked}
           onReturnForEdit={handleReturnForEdit}
           onInspect={setInspectRow}
+          onOpenScreening={setScreeningRow}
+          onOpenPrint={setPrintRow}
           onRefresh={loadRoundSubmissions}
         />
       )}
 
       {selectedRound && stepTab === 'assessors' && (
-        <AwardAssessorsTab targetYear={activeYear} locked={locked} />
+        <AwardAssessorsTab
+          targetYear={activeYear}
+          stage1Criteria={stage1Criteria}
+          passScore={passScore}
+          locked={locked}
+          onRefreshSubmissions={loadRoundSubmissions}
+        />
       )}
 
       {selectedRound && stepTab === 'results' && (
@@ -342,6 +354,26 @@ export function AssessmentAdminPanel({
           initialCriteria={(inspectRow.criteria as Record<string, CriterionAnswer>) || {}}
           initialDeclaration={inspectDeclaration}
           onSaveAssessment={async () => {}}
+        />
+      )}
+
+      {screeningRow && (
+        <AwardStaffScreeningModal
+          submission={screeningRow}
+          criteriaSections={stage1Criteria}
+          passScore={passScore}
+          readOnly={locked}
+          onClose={() => setScreeningRow(null)}
+          onSaved={loadRoundSubmissions}
+        />
+      )}
+
+      {printRow && (
+        <AwardStage1PrintModal
+          submission={printRow}
+          criteriaSections={stage1Criteria}
+          passScore={passScore}
+          onClose={() => setPrintRow(null)}
         />
       )}
     </div>

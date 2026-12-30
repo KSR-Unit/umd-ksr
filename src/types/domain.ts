@@ -29,6 +29,18 @@ export function canUserManageRegistry(profile: UserProfile | null | undefined): 
   return false;
 }
 
+export function canUserManageAward(profile: UserProfile | null | undefined): boolean {
+  if (!profile || profile.status === 'ปิด' || profile.role !== 'admin') return false;
+  const grp = String(profile.central_group || '').trim();
+  return (
+    !grp ||
+    grp.includes('กองส่งเสริมการระงับข้อพิพาท') ||
+    grp.includes('กลุ่มงานพัฒนา') ||
+    grp.includes('พัฒนาระบบ') ||
+    String(profile.unit_code || '').toUpperCase() === 'ADMIN'
+  );
+}
+
 export function isSuperAdminProfile(profile: UserProfile | null | undefined): boolean {
   if (!profile || profile.role !== 'admin') return false;
   const email = (profile.email || '').trim().toLowerCase();

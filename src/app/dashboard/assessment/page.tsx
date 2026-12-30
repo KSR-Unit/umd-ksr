@@ -12,6 +12,7 @@ import { useFeedback } from '@/components/ui/ToastProvider';
 import { isActiveRegisteredCenter, isCenterEstablishedAtLeastYears } from '@/lib/centerEligibility';
 import { computeAutoRoundStatus } from '@/lib/awardRoundStatus';
 import { formatThaiArea } from '@/utils/formatThaiArea';
+import { canUserManageAward } from '@/types/domain';
 import {
   AWARD_CRITERIA_SECTIONS,
   DEFAULT_AWARD_CONSENTS_2570,
@@ -200,12 +201,18 @@ export default function AssessmentPage() {
     }
   }, [profile]);
 
+  const canManageAward = canUserManageAward(profile);
+
   useEffect(() => {
     const savedMode = typeof window !== 'undefined' ? sessionStorage.getItem('assessment_view_mode') : null;
-    if (savedMode === 'user' || savedMode === 'admin') setViewMode(savedMode);
-    else if (profile?.role === 'admin') setViewMode('admin');
+    if (canManageAward) {
+      if (savedMode === 'user' || savedMode === 'admin') setViewMode(savedMode);
+      else setViewMode('admin');
+    } else {
+      setViewMode('user');
+    }
     loadData();
-  }, [profile, loadData]);
+  }, [profile, canManageAward, loadData]);
 
   if (!profile) return null;
 
@@ -281,7 +288,7 @@ export default function AssessmentPage() {
           <p className="text-sm text-slate-600">ระบบคัดกรองสิทธิ์และประเมินตนเองด้านสิทธิมนุษยชนของศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</p>
         </div>
 
-        {profile.role === 'admin' && (
+        {canManageAward && (
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
             <button type="button" onClick={() => { setViewMode('admin'); sessionStorage.setItem('assessment_view_mode', 'admin'); }} className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'admin' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>แผงจัดการผู้ดูแลระบบ</button>
             <button type="button" onClick={() => { setViewMode('user'); sessionStorage.setItem('assessment_view_mode', 'user'); }} className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-bold ${viewMode === 'user' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>มุมมองของศูนย์</button>
@@ -291,7 +298,7 @@ export default function AssessmentPage() {
 
       {loading ? (
         <RlpdLoadingIndicator message="กำลังโหลดข้อมูลการประเมินศูนย์ต้นแบบ..." />
-      ) : viewMode === 'admin' && profile.role === 'admin' ? (
+      ) : viewMode === 'admin' && canManageAward ? (
         <AssessmentAdminPanel settings={settings} onSettingsSaved={loadData} />
       ) : profile.role === 'subadmin' || Boolean(profile.central_group) ? (
         <AssessmentProvinceView

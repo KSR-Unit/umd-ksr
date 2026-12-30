@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { requireAwardManager } from '@/lib/serverAuthGuard';
 import { getRoleBucket } from '@/config/centerStandards';
 import { isActiveRegisteredCenter } from '@/lib/centerEligibility';
 
@@ -26,7 +26,7 @@ async function fetchAllPages<T>(makePage: (from: number, to: number) => PromiseL
 }
 
 export async function GET(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   const url = new URL(req.url);

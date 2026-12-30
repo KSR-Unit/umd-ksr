@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { requireAwardManager } from '@/lib/serverAuthGuard';
 import { AWARD_CRITERIA_SECTIONS, DEFAULT_AWARD_CONSENTS_2570, DEFAULT_AWARD_ELIGIBILITY_2570 } from '@/config/awardCriteria';
 import { AWARD_STAGE2_CRITERIA_SECTIONS, DEFAULT_AWARD_TIERS_2570 } from '@/config/awardStage2Criteria';
 
@@ -19,7 +19,7 @@ async function syncLegacyAwardSettings(admin: any, round: any) {
 }
 
 export async function GET(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   const [{ data: rounds, error }, { data: subs }] = await Promise.all([
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   try {

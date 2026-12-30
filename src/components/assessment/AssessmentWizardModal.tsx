@@ -51,6 +51,21 @@ function formatShortDimensionLabel(title: string): string {
   return title.replace(/^มิติที่\s*\d+\s*/, '').replace(/\s*\([^)]*คะแนน\)\s*$/, '').trim() || title;
 }
 
+function groupSectionTopics(section?: AwardCriteriaSection) {
+  if (!section) return [];
+  const map = new Map<string, typeof section.items>();
+  section.items.forEach((item) => {
+    const grp = item.id.split('_')[0] || '1';
+    if (!map.has(grp)) map.set(grp, []);
+    map.get(grp)!.push(item);
+  });
+  return Array.from(map.entries()).map(([grp, items]) => ({
+    grp,
+    maxPts: items.reduce((s, x) => s + x.maxScore, 0),
+    items,
+  }));
+}
+
 export function AssessmentWizardModal({
   open,
   onClose,
@@ -79,6 +94,10 @@ export function AssessmentWizardModal({
   const { toast, confirm } = useFeedback();
 
   const prevOpenRef = React.useRef(false);
+  const topAnchorRef = React.useRef<HTMLDivElement>(null);
+  const scrollToTop = () => {
+    requestAnimationFrame(() => topAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   React.useEffect(() => {
     if (open && !prevOpenRef.current) {
       setStepIdx(0);
@@ -104,20 +123,44 @@ export function AssessmentWizardModal({
     [criteriaSections]
   );
 
-  const topicGroups = React.useMemo(() => {
-    if (!currentSection) return [];
-    const map = new Map<string, typeof currentSection.items>();
-    currentSection.items.forEach((item) => {
-      const grp = item.id.split('_')[0] || '1';
-      if (!map.has(grp)) map.set(grp, []);
-      map.get(grp)!.push(item);
-    });
-    return Array.from(map.entries()).map(([grp, items]) => ({
-      grp,
-      maxPts: items.reduce((s, x) => s + x.maxScore, 0),
-      items,
-    }));
-  }, [currentSection]);
+  const topicGroups = React.useMemo(() => groupSectionTopics(currentSection), [currentSection]);
+
+  const isFirstPage = stepIdx === 0 && topicIdx === 0;
+  const isLastPage = isConsentStep;
+
+  const handleGoPrev = () => {
+    if (!isConsentStep && topicIdx > 0) {
+      setTopicIdx((t) => t - 1);
+      scrollToTop();
+      return;
+    }
+    if (stepIdx > 0) {
+      const prevStep = stepIdx - 1;
+      const prevGroups = groupSectionTopics(criteriaSections[prevStep]);
+      setStepIdx(prevStep);
+      setTopicIdx(Math.max(0, prevGroups.length - 1));
+      scrollToTop();
+    }
+  };
+
+  const handleGoNext = () => {
+    if (!isConsentStep && topicIdx < topicGroups.length - 1) {
+      setTopicIdx((t) => t + 1);
+      scrollToTop();
+      return;
+    }
+    if (stepIdx < totalSteps - 1) {
+      setStepIdx((i) => i + 1);
+      setTopicIdx(0);
+      scrollToTop();
+    }
+  };
+
+  const nextButtonLabel = !isConsentStep && topicIdx < topicGroups.length - 1
+    ? `หัวข้อถัดไป (หัวข้อที่ ${topicGroups[topicIdx + 1].grp})`
+    : stepIdx + 1 < criteriaSections.length
+      ? `มิติถัดไป (มิติที่ ${criteriaSections[stepIdx + 1].step})`
+      : 'ขั้นสุดท้าย: คำรับรอง';
 
   const activeTopic = topicGroups[topicIdx] || topicGroups[0];
   const totalScore = Number(
@@ -329,12 +372,12 @@ export function AssessmentWizardModal({
   const footerBar = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex gap-2">
-        <button type="button" disabled={stepIdx === 0} onClick={() => { setStepIdx((i) => Math.max(0, i - 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span>ส่วนก่อนหน้า</span>
+        <button type="button" disabled={isFirstPage} onClick={handleGoPrev} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span>ก่อนหน้า</span>
         </button>
-        {stepIdx < totalSteps - 1 && (
-          <button type="button" onClick={() => { setStepIdx((i) => Math.min(totalSteps - 1, i + 1)); setTopicIdx(0); }} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800">
-            <span>ส่วนถัดไป</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
+        {!isLastPage && (
+          <button type="button" onClick={handleGoNext} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800">
+            <span>{nextButtonLabel}</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -384,7 +427,7 @@ export function AssessmentWizardModal({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div ref={topAnchorRef} className="space-y-4">
         {/* แถบเลือกมิติแบบการ์ดห่อบรรทัดอัตโนมัติ (ไม่ล้นขอบทั้งมือถือและคอมพิวเตอร์) */}
         <nav aria-label="ขั้นตอนการประเมิน">
           <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">

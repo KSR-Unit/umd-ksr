@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       assignment_id?: string;
       conflict_declared?: boolean;
-      criteria_scores?: Record<string, { score: number | null; comment?: string }>;
+      criteria_scores?: Record<string, { score: number | null; comment?: string; stance?: 'agree_staff' | 'disagree' }>;
       strengths?: string;
       recommendations?: string;
       evidence_url?: string;

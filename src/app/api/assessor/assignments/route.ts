@@ -47,7 +47,9 @@ export async function GET(req: Request) {
   if (assessmentIds.length > 0) {
     const { data: subs } = await admin
       .from('mediation_self_assessments')
-      .select('id, unit_code, year, total_score, criteria, submission_channel, postal_tracking_no, postal_received_date, postal_attachment_url, previously_awarded, previous_award_year, continuation_note, certified_by_name, stage1_avg_score')
+      .select(
+        'id, unit_code, year, total_score, criteria, submission_channel, postal_tracking_no, postal_received_date, postal_attachment_url, previously_awarded, previous_award_year, continuation_note, certified_by_name, stage1_avg_score, staff_screening, staff_screened_score, staff_screening_status, staff_screening_summary, staff_screened_by_name, staff_screened_at'
+      )
       .in('id', assessmentIds);
 
     const codes = Array.from(new Set((subs || []).map((s) => s.unit_code).filter(Boolean)));

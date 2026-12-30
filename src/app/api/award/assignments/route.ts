@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { requireAwardManager } from '@/lib/serverAuthGuard';
 import { recalculateAssessmentAwardScores } from '@/lib/assessorAuth';
 
 export async function GET(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   const { searchParams } = new URL(req.url);
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const [subsRes, assignRes, revRes, assRes] = await Promise.all([
     auth.admin
       .from('mediation_self_assessments')
-      .select('id, user_id, center_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_received_date, postal_attachment_url, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, public_disclosure_approved, complaint_note, updated_at')
+      .select('id, user_id, center_id, unit_code, year, status, total_score, submission_channel, postal_tracking_no, postal_received_date, postal_attachment_url, consents, previously_awarded, previous_award_year, continuation_note, certified_by_name, staff_screening_status, staff_screened_score, stage1_resolution_status, stage1_meeting_no, stage1_meeting_date, stage1_avg_score, stage1_passed, stage2_avg_score, final_award_tier, public_disclosure_approved, complaint_note, updated_at')
       .eq('year', year)
       .order('updated_at', { ascending: false }),
     auth.admin
@@ -71,7 +71,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   try {

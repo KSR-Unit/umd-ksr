@@ -31,11 +31,16 @@ export interface AssessorAssignmentItem {
     continuation_note: string | null;
     certified_by_name: string | null;
     stage1_avg_score: number | null;
+    staff_screening?: Record<string, { score: number | null; passed_rubrics?: number[]; evidence_note?: string }> | null;
+    staff_screened_score?: number | null;
+    staff_screening_status?: string | null;
+    staff_screening_summary?: string | null;
+    staff_screened_by_name?: string | null;
   };
   my_review: {
     id: string;
     conflict_declared: boolean;
-    criteria_scores: Record<string, { score: number | null; comment?: string }>;
+    criteria_scores: Record<string, { score: number | null; comment?: string; stance?: 'agree_staff' | 'disagree' }>;
     total_score: number;
     strengths: string | null;
     recommendations: string | null;
@@ -103,6 +108,11 @@ export function AssessorCenterList({
                     <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700">
                       ประเมินตนเอง {sub.total_score}/100
                     </span>
+                    {item.stage === 'stage1_doc' && sub.staff_screened_score !== null && sub.staff_screened_score !== undefined && (
+                      <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-indigo-800">
+                        เจ้าหน้าที่กลั่นกรอง {sub.staff_screened_score}/100
+                      </span>
+                    )}
                     {sub.submission_channel !== 'online' && (
                       <span className="rounded-lg bg-purple-50 px-2 py-0.5 text-purple-800">
                         {sub.submission_channel === 'postal' ? 'ส่งไปรษณีย์' : 'ยื่นด้วยตนเอง'}

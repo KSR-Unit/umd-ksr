@@ -41,6 +41,25 @@ export function isRegistryManagerProfile(profile: Pick<CallerProfile, 'role' | '
   );
 }
 
+/**
+ * สิทธิ์จัดการประกวดองค์กรต้นแบบ (อกตบ.) กลั่นกรองเบื้องต้น และบันทึกมติคณะอนุกรรมการ
+ * เฉพาะผู้ดูแลระบบส่วนกลาง (Super Admin / กองส่งเสริมการระงับข้อพิพาท)
+ * และกลุ่มงานพัฒนาและส่งเสริมระบบมาตรฐานการไกล่เกลี่ยข้อพิพาท เท่านั้น
+ */
+export function isAwardManagerProfile(
+  profile: Pick<CallerProfile, 'role' | 'status' | 'central_group' | 'unit_code'> | null | undefined
+): boolean {
+  if (!profile || profile.status === 'ปิด' || profile.role !== 'admin') return false;
+  const grp = String(profile.central_group || '').trim();
+  return (
+    !grp ||
+    grp.includes('กองส่งเสริมการระงับข้อพิพาท') ||
+    grp.includes('กลุ่มงานพัฒนา') ||
+    grp.includes('พัฒนาระบบ') ||
+    String(profile.unit_code || '').toUpperCase() === 'ADMIN'
+  );
+}
+
 export function canAccessProvince(profile: Pick<CallerProfile, 'role' | 'province'>, targetProvince?: string | null): boolean {
   if (profile.role === 'admin') return true;
   if (!targetProvince) return true;
@@ -112,6 +131,21 @@ export async function requireRegistryStaff(
   if (opts?.adminOnly && auth.profile.role !== 'admin') {
     return {
       response: NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบส่วนกลางเท่านั้น' }, { status: 403 }),
+    };
+  }
+  return auth;
+}
+
+export async function requireAwardManager(req: Request): Promise<AuthGuardSuccess | AuthGuardFailure> {
+  const auth = await requireAuthenticatedUser(req);
+  if ('response' in auth) return auth;
+
+  if (!isAwardManagerProfile(auth.profile)) {
+    return {
+      response: NextResponse.json(
+        { error: 'สงวนสิทธิ์เฉพาะผู้ดูแลระบบส่วนกลางและกลุ่มงานพัฒนาและส่งเสริมระบบมาตรฐานฯ เท่านั้น' },
+        { status: 403 }
+      ),
     };
   }
   return auth;
