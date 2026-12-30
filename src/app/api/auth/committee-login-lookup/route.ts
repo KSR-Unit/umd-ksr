@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 /**
  * แปลงเบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก เป็น Email สำหรับเข้าสู่ระบบของคณะทำงาน
@@ -8,6 +9,10 @@ import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
  */
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit('committee-lookup-ip', ip, 20, 10 * 60 * 1000);
+    if (!ipLimit.allowed) return ipLimit.response;
+
     const { identifier } = await req.json();
     const digits = String(identifier || '').replace(/\D/g, '');
     if (digits.length !== 10 && digits.length !== 13) {

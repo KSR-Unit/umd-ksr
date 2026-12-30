@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { sanitizePostgrestTerm } from '@/lib/serverAuthGuard';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const ipLimit = checkRateLimit('resolve-user-ip', ip, 25, 10 * 60 * 1000);
+    if (!ipLimit.allowed) return ipLimit.response;
+
     const { identifier } = (await request.json()) as { identifier?: string };
     const raw = (identifier || '').trim();
     if (!raw) {

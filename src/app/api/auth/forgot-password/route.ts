@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { isValidThaiCitizenId } from '@/utils/thaiValidators';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 /**
  * รีเซ็ตรหัสผ่านด้วยตนเองสำหรับคณะทำงานระดับศูนย์ (role = 'user' เท่านั้น)
@@ -10,6 +11,10 @@ import { isValidThaiCitizenId } from '@/utils/thaiValidators';
  */
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit('forgot-password-ip', ip, 8, 15 * 60 * 1000);
+    if (!ipLimit.allowed) return ipLimit.response;
+
     const { phone, identifier, citizenId, newPassword } = await req.json();
     let rawIden = String(phone || identifier || '').trim();
     let rawCid = String(citizenId || '').trim();

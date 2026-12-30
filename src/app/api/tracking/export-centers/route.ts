@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuthenticatedUser } from '@/lib/serverAuthGuard';
 import { isTrainingEnv } from '@/utils/env';
 
 const DEMO_UNIT_CODE = 'ศกช.กท 000000';
@@ -10,16 +10,28 @@ const DEMO_UNIT_CODE = 'ศกช.กท 000000';
  */
 export async function GET(req: Request) {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) return NextResponse.json({ rows: [] });
+    const auth = await requireAuthenticatedUser(req);
+    if ('response' in auth) return auth.response;
+    const { admin, profile } = auth;
+
+    if (profile.role !== 'admin' && profile.role !== 'subadmin') {
+      return NextResponse.json({ error: 'สงวนสิทธิ์เฉพาะเจ้าหน้าที่เท่านั้น' }, { status: 403 });
+    }
 
     const { searchParams } = new URL(req.url);
     const month = parseInt(searchParams.get('month') || '', 10);
     const yearBE = parseInt(searchParams.get('year') || '', 10);
-    const provinceFilter = (searchParams.get('province') || '').trim();
+    // บังคับขอบเขตจังหวัดฝั่งเซิร์ฟเวอร์สำหรับเจ้าหน้าที่จังหวัด (ห้ามส่งออกจังหวัดอื่น)
+    const provinceFilter =
+      profile.role === 'subadmin'
+        ? String(profile.province || '').trim()
+        : (searchParams.get('province') || '').trim();
     const districtFilter = (searchParams.get('district') || '').trim();
     const statusFilter = (searchParams.get('status') || 'all').trim();
+
+    if (profile.role === 'subadmin' && !provinceFilter) {
+      return NextResponse.json({ error: 'ไม่พบข้อมูลจังหวัดที่รับผิดชอบในบัญชีผู้ใช้' }, { status: 403 });
+    }
 
     if (!month || !yearBE || month < 1 || month > 12) {
       return NextResponse.json({ rows: [] });
@@ -29,8 +41,6 @@ export async function GET(req: Request) {
     const startDt = `${yearCE}-${String(month).padStart(2, '0')}-01`;
     const lastDay = new Date(yearCE, month, 0).getDate();
     const endDt = `${yearCE}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-
-    const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
     const fetchAll = async (build: (from: number, to: number) => any) => {
       const all: any[] = [];
@@ -140,8 +150,8 @@ export async function GET(req: Request) {
       });
     }
 
-    return NextResponse.json({ rows: out });
+    return NextResponse.json({ rows: out }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
-    return NextResponse.json({ rows: [] });
+    return NextResponse.json({ error: 'ส่งออกข้อมูลติดตามไม่สำเร็จ' }, { status: 500 });
   }
 }
