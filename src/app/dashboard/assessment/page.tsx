@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -44,6 +44,7 @@ export default function AssessmentPage() {
 
   const [viewMode, setViewMode] = useState<'user' | 'admin'>('user');
   const [loading, setLoading] = useState(true);
+  const hasLoadedOnceRef = useRef(false);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const [settings, setSettings] = useState<AwardSettingsState>({
@@ -79,7 +80,7 @@ export default function AssessmentPage() {
 
   const loadData = useCallback(async () => {
     if (!profile) return;
-    setLoading(true);
+    if (!hasLoadedOnceRef.current) setLoading(true);
     try {
       const { data: st } = await supabase
         .from('mediation_award_settings')
@@ -197,13 +198,16 @@ export default function AssessmentPage() {
           : null
       );
     } finally {
+      hasLoadedOnceRef.current = true;
       setLoading(false);
     }
   }, [profile]);
 
   const canManageAward = canUserManageAward(profile);
+  const profileId = profile?.id || '';
 
   useEffect(() => {
+    if (!profileId) return;
     const savedMode = typeof window !== 'undefined' ? sessionStorage.getItem('assessment_view_mode') : null;
     if (canManageAward) {
       if (savedMode === 'user' || savedMode === 'admin') setViewMode(savedMode);
@@ -212,7 +216,8 @@ export default function AssessmentPage() {
       setViewMode('user');
     }
     loadData();
-  }, [profile, canManageAward, loadData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, canManageAward]);
 
   if (!profile) return null;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
@@ -47,6 +47,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const loadedUserIdRef = useRef<string | null>(null);
+  const loadingProfileRef = useRef<Promise<void> | null>(null);
+
+  const commitProfile = useCallback((next: UserProfile | null) => {
+    setProfile((prev) => {
+      if (prev === next) return prev;
+      if (prev && next && JSON.stringify(prev) === JSON.stringify(next)) return prev;
+      return next;
+    });
+  }, []);
 
   const loadProfile = useCallback(async (uid: string, accessToken?: string) => {
     setProfileError(null);
@@ -57,12 +67,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle();
 
     if (!error && data) {
-      setProfile(data as UserProfile);
+      loadedUserIdRef.current = uid;
+      commitProfile(data as UserProfile);
       return;
     }
 
     if (error && error.code === 'PGRST205') {
-      setProfile(null);
+      loadedUserIdRef.current = null;
+      commitProfile(null);
       setProfileError('ยังไม่ได้สร้างตารางของระบบ UMD ในฐานข้อมูลฝึกอบรมนี้ กรุณารันไฟล์ SQL ตั้งค่าครั้งแรก');
       return;
     }
@@ -75,20 +87,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         const json = await res.json();
         if (res.ok && json.profile) {
-          setProfile(json.profile as UserProfile);
+          loadedUserIdRef.current = uid;
+          commitProfile(json.profile as UserProfile);
           return;
         }
         setProfileError(json.error || 'ยังไม่พบข้อมูลโปรไฟล์ในฐานข้อมูลฝึกอบรม');
       } catch {
         setProfileError('ไม่สามารถซิงก์โปรไฟล์ห้องฝึกอบรมได้');
       }
-      setProfile(null);
+      loadedUserIdRef.current = null;
+      commitProfile(null);
       return;
     }
 
-    setProfile(null);
+    loadedUserIdRef.current = null;
+    commitProfile(null);
     setProfileError(error?.message || 'ไม่พบข้อมูลโปรไฟล์ผู้ใช้งานในระบบ');
-  }, []);
+  }, [commitProfile]);
 
   const refreshProfile = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -100,36 +115,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const ensureProfileForUser = async (currentUser: User | null, accessToken?: string) => {
       if (!active) return;
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        await loadProfile(currentUser.id, session?.access_token);
+      setUser((prev) => (prev?.id === currentUser?.id ? prev : currentUser));
+      if (!currentUser) {
+        loadedUserIdRef.current = null;
+        commitProfile(null);
+        setProfileError(null);
+        if (active) setLoading(false);
+        return;
       }
+      // หากโหลดโปรไฟล์ของผู้ใช้คนเดิมเรียบร้อยแล้ว (เช่น สลับแท็บเบราว์เซอร์แล้วกลับมา หรือ Token Refresh)
+      // ไม่ต้องยิง Query ซ้ำและไม่เปลี่ยน object reference เพื่อไม่ให้หน้าหรือ Modal ที่เปิดอยู่รีโหลดใหม่
+      if (loadedUserIdRef.current === currentUser.id) {
+        if (active) setLoading(false);
+        return;
+      }
+      if (!loadingProfileRef.current) {
+        loadingProfileRef.current = loadProfile(currentUser.id, accessToken).finally(() => {
+          loadingProfileRef.current = null;
+        });
+      }
+      await loadingProfileRef.current;
       if (active) setLoading(false);
+    };
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      await ensureProfileForUser(session?.user ?? null, session?.access_token);
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!active) return;
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        await loadProfile(currentUser.id, session?.access_token);
-      } else {
-        setProfile(null);
-        setProfileError(null);
+      if (event === 'TOKEN_REFRESHED' && session?.user && loadedUserIdRef.current === session.user.id) {
+        return;
       }
-      if (active) setLoading(false);
+      await ensureProfileForUser(session?.user ?? null, session?.access_token);
     });
 
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [loadProfile, commitProfile]);
 
   const signOut = useCallback(async () => {
     try {
@@ -138,10 +167,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     await supabase.auth.signOut();
+    loadedUserIdRef.current = null;
     setUser(null);
-    setProfile(null);
+    commitProfile(null);
     setProfileError(null);
-  }, []);
+  }, [commitProfile]);
 
   const { effectiveProfile, trainingSim } = useTrainingViewSim(profile);
 
