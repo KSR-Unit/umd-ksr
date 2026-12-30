@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Award, ExternalLink, Loader2, Save, Send, ShieldCheck } from 'lucide-react';
+import { Award, Check, CheckCheck, ExternalLink, Loader2, Save, Scale, Send, ShieldCheck } from 'lucide-react';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { getAllowedScoreOptions, type AwardCriteriaSection } from '@/config/awardCriteria';
 import { computeAwardTier, type AwardTierRule } from '@/config/awardStage2Criteria';
@@ -27,12 +27,14 @@ export function AssessorReviewModal({
   const rev = item.my_review;
 
   const [conflictDeclared, setConflictDeclared] = useState(Boolean(rev?.conflict_declared));
-  const [scores, setScores] = useState<Record<string, { score: number | null; comment?: string }>>(rev?.criteria_scores || {});
+  const [scores, setScores] = useState<Record<string, { score: number | null; comment?: string; stance?: 'agree_staff' | 'disagree' }>>(rev?.criteria_scores || {});
   const [strengths, setStrengths] = useState(rev?.strengths || '');
   const [recommendations, setRecommendations] = useState(rev?.recommendations || '');
   const [evidenceUrl, setEvidenceUrl] = useState(rev?.evidence_url || '');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const staffScreening = !isStage2 ? item.submission.staff_screening || {} : {};
+  const hasStaffScreening = !isStage2 && Object.values(staffScreening).some((s) => s?.score !== null && s?.score !== undefined);
 
   const allIds = useMemo(() => criteriaSections.flatMap((s) => s.items.map((i) => i.id)), [criteriaSections]);
   const completedCount = allIds.filter((id) => scores[id]?.score !== null && scores[id]?.score !== undefined).length;
@@ -45,8 +47,29 @@ export function AssessorReviewModal({
       .toFixed(2)
   );
 
-  const setItemPatch = (id: string, patch: { score?: number | null; comment?: string }) => {
-    setScores((prev) => ({ ...prev, [id]: { score: prev[id]?.score ?? null, comment: prev[id]?.comment ?? '', ...patch } }));
+  const setItemPatch = (id: string, patch: { score?: number | null; comment?: string; stance?: 'agree_staff' | 'disagree' }) => {
+    setScores((prev) => ({
+      ...prev,
+      [id]: { score: prev[id]?.score ?? null, comment: prev[id]?.comment ?? '', stance: prev[id]?.stance, ...patch },
+    }));
+  };
+
+  const agreeAllWithStaff = () => {
+    if (!conflictDeclared) {
+      setErrorMsg('กรุณากดยืนยันคำรับรองว่าไม่มีส่วนได้เสียก่อนให้คะแนน');
+      return;
+    }
+    setScores((prev) => {
+      const next = { ...prev };
+      for (const id of allIds) {
+        const stScore = staffScreening[id]?.score;
+        if (stScore !== null && stScore !== undefined) {
+          next[id] = { ...(next[id] || {}), score: Number(stScore), stance: 'agree_staff' };
+        }
+      }
+      return next;
+    });
+    setErrorMsg('');
   };
 
   const handleSave = async (submitFinal: boolean) => {
@@ -119,8 +142,24 @@ export function AssessorReviewModal({
           <p className="text-sm font-bold text-slate-900">{item.submission.center_name}</p>
           <p className="mt-0.5 text-slate-600">
             ผู้รับรอง: {item.submission.certified_by_name || '-'} • คะแนนประเมินตนเอง: <strong>{item.submission.total_score}/100</strong>
-            {item.submission.stage1_avg_score !== null && isStage2 ? ` • คะแนนขั้นที่ 1 เฉลี่ย: ${item.submission.stage1_avg_score}/100` : ''}
+            {!isStage2 && item.submission.staff_screened_score !== null && item.submission.staff_screened_score !== undefined
+              ? ` • เจ้าหน้าที่กลั่นกรองเบื้องต้น: ${item.submission.staff_screened_score}/100`
+              : ''}
+            {item.submission.stage1_avg_score !== null && isStage2 ? ` • คะแนนขั้นที่ 1: ${item.submission.stage1_avg_score}/100` : ''}
           </p>
+          {!isStage2 && item.submission.staff_screening_summary && (
+            <div className="mt-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-indigo-950">
+              <strong>สรุปผลการกลั่นกรองเบื้องต้นของเจ้าหน้าที่ ({item.submission.staff_screened_by_name || 'เจ้าหน้าที่'}):</strong> {item.submission.staff_screening_summary}
+            </div>
+          )}
+          {!readOnly && hasStaffScreening && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2">
+              <span className="text-emerald-950">ท่านสามารถกดเห็นด้วยตามผลกลั่นกรองเจ้าหน้าที่ทั้งหมด แล้วปรับแก้เฉพาะข้อที่เห็นต่างได้</span>
+              <button type="button" onClick={agreeAllWithStaff} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700">
+                <CheckCheck className="h-3.5 w-3.5" /><span>เห็นด้วยตามเจ้าหน้าที่ทั้งหมด</span>
+              </button>
+            </div>
+          )}
           {item.submission.postal_attachment_url && (
             <a href={item.submission.postal_attachment_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 font-bold text-white hover:bg-blue-700">
               <ExternalLink className="h-3.5 w-3.5" /><span>เปิดไฟล์สแกนรูปเล่มเอกสารประกอบการสมัคร</span>
@@ -187,6 +226,48 @@ export function AssessorReviewModal({
                       </div>
                     )}
 
+                    {!isStage2 && staffScreening[it.id] && (
+                      <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-indigo-900">
+                            ผลกลั่นกรองเบื้องต้นของเจ้าหน้าที่: {staffScreening[it.id].score ?? '-'} / {it.maxScore} คะแนน
+                          </span>
+                          {!readOnly && staffScreening[it.id].score !== null && staffScreening[it.id].score !== undefined && (
+                            <div className="flex gap-1.5">
+                              <button
+                                type="button"
+                                disabled={!conflictDeclared}
+                                onClick={() => setItemPatch(it.id, { score: Number(staffScreening[it.id].score), stance: 'agree_staff' })}
+                                className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold disabled:opacity-40 ${
+                                  myEntry.stance === 'agree_staff' ? 'bg-emerald-600 text-white' : 'border border-emerald-300 bg-white text-emerald-800'
+                                }`}
+                              >
+                                <Check className="h-3 w-3" /><span>เห็นด้วยตามเจ้าหน้าที่</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!conflictDeclared}
+                                onClick={() => setItemPatch(it.id, { stance: 'disagree' })}
+                                className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold disabled:opacity-40 ${
+                                  myEntry.stance === 'disagree' ? 'bg-amber-600 text-white' : 'border border-amber-300 bg-white text-amber-900'
+                                }`}
+                              >
+                                <Scale className="h-3 w-3" /><span>เห็นต่าง (เสนอปรับคะแนน)</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {staffScreening[it.id].passed_rubrics && staffScreening[it.id].passed_rubrics!.length > 0 && it.rubric && (
+                          <ul className="space-y-0.5 text-[11px] text-emerald-800">
+                            {staffScreening[it.id].passed_rubrics!.map((idx) =>
+                              it.rubric?.[idx] ? <li key={idx}>✓ {it.rubric[idx]}</li> : null
+                            )}
+                          </ul>
+                        )}
+                        <p className="whitespace-pre-line text-slate-700">{staffScreening[it.id].evidence_note || '(ไม่มีหมายเหตุเพิ่มเติม)'}</p>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                       <div className="sm:col-span-4">
                         <label className="mb-1 block font-bold text-slate-700">คะแนนอนุกรรมการ</label>
@@ -212,7 +293,17 @@ export function AssessorReviewModal({
                           <select
                             disabled={readOnly || !conflictDeclared}
                             value={myEntry.score === null || myEntry.score === undefined ? '' : String(myEntry.score)}
-                            onChange={(e) => setItemPatch(it.id, { score: e.target.value === '' ? null : Number(e.target.value) })}
+                            onChange={(e) => {
+                              const nextScore = e.target.value === '' ? null : Number(e.target.value);
+                              const stScore = staffScreening[it.id]?.score;
+                              const nextStance =
+                                nextScore !== null && stScore !== null && stScore !== undefined
+                                  ? Number(nextScore) === Number(stScore)
+                                    ? 'agree_staff'
+                                    : 'disagree'
+                                  : myEntry.stance;
+                              setItemPatch(it.id, { score: nextScore, stance: nextStance });
+                            }}
                             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-bold text-blue-700 disabled:bg-slate-100"
                           >
                             <option value="">-- เลือกคะแนน --</option>

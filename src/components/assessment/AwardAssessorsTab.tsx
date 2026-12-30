@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardList, Copy, KeyRound, Loader2, MapPin, ShieldOff, Trash2, UserPlus, Users, Video, X } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Copy, Gavel, KeyRound, Loader2, MapPin, ShieldOff, Trash2, UserPlus, Users, Video, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatThaiDate } from '@/utils/formatters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
+import { AWARD_CRITERIA_SECTIONS, type AwardCriteriaSection } from '@/config/awardCriteria';
+import { AwardStage1MeetingTab } from './AwardStage1MeetingTab';
 
 interface AssessorRow {
   id: string;
@@ -21,9 +23,21 @@ interface AssessorRow {
   submitted_count: number;
 }
 
-export function AwardAssessorsTab({ targetYear, locked = false }: { targetYear: string; locked?: boolean }) {
+export function AwardAssessorsTab({
+  targetYear,
+  stage1Criteria = AWARD_CRITERIA_SECTIONS,
+  passScore = 65,
+  locked = false,
+  onRefreshSubmissions,
+}: {
+  targetYear: string;
+  stage1Criteria?: AwardCriteriaSection[];
+  passScore?: number;
+  locked?: boolean;
+  onRefreshSubmissions?: () => void;
+}) {
   const { toast, confirm } = useFeedback();
-  const [innerTab, setInnerTab] = useState<'registry' | 'stage1_doc' | 'stage2_site_visit'>('registry');
+  const [innerTab, setInnerTab] = useState<'meeting_stage1' | 'registry' | 'stage1_doc' | 'stage2_site_visit'>('meeting_stage1');
   const [assessors, setAssessors] = useState<AssessorRow[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -179,7 +193,7 @@ export function AwardAssessorsTab({ targetYear, locked = false }: { targetYear: 
         <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 px-4 py-3 text-xs text-indigo-950">
           {isS2
             ? 'ขั้นที่ 2 ตรวจผลงานเชิงประจักษ์ (Site Visit Review 4 ด้าน 100 คะแนน): แสดงเฉพาะศูนย์ที่ผ่านเกณฑ์ขั้นที่ 1 แล้ว — เลือกรูปแบบ Online หรือ Onsite พร้อมวันนัดหมายและมอบหมายอนุกรรมการ'
-            : 'ขั้นที่ 1 ตรวจเกณฑ์เอกสาร (16 ข้อ 100 คะแนน • ผ่าน 65+): มอบหมายศูนย์ที่สมัครเข้ามาให้คณะอนุกรรมการตรวจเอกสารผ่านลิงก์ /assessor'}
+            : 'ขั้นที่ 1 ส่งตรวจล่วงหน้าผ่านลิงก์ /assessor (ทางเลือกก่อนประชุม): อนุกรรมการสามารถเปิดดูผลกลั่นกรองของเจ้าหน้าที่และกด “เห็นด้วย / เห็นต่าง” ล่วงหน้า โดยข้อที่เห็นต่างจะเด้งแจ้งเตือนอัตโนมัติในแท็บ “5.1 ห้องประชุมลงมติขั้นที่ 1”'}
         </div>
 
         {!locked && (
@@ -202,7 +216,7 @@ export function AwardAssessorsTab({ targetYear, locked = false }: { targetYear: 
                 <p className="text-xs font-bold text-slate-700">1. เลือกอนุกรรมการ ({Object.values(selAssessors).filter(Boolean).length} ท่าน)</p>
                 <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
                   {activeAssessors.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-slate-400">กรุณาเพิ่มรายชื่อในแท็บ “5.1 ทะเบียนอนุกรรมการ” ก่อน</p>
+                    <p className="py-4 text-center text-xs text-slate-400">กรุณาเพิ่มรายชื่อในแท็บ “5.2 ทะเบียนอนุกรรมการ” ก่อน</p>
                   ) : activeAssessors.map((a) => (
                     <label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-50">
                       <input type="checkbox" checked={Boolean(selAssessors[a.id])} onChange={() => setSelAssessors((p) => ({ ...p, [a.id]: !p[a.id] }))} className="h-4 w-4 rounded" />
@@ -296,16 +310,32 @@ export function AwardAssessorsTab({ targetYear, locked = false }: { targetYear: 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setInnerTab('meeting_stage1')} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${innerTab === 'meeting_stage1' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+          <Gavel className="h-4 w-4" /><span>5.1 ห้องประชุมลงมติขั้นที่ 1 ({stage1Subs.length.toLocaleString('th-TH')} ศูนย์)</span>
+        </button>
         <button type="button" onClick={() => setInnerTab('registry')} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${innerTab === 'registry' ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
-          <Users className="h-4 w-4" /><span>5.1 ทะเบียนอนุกรรมการ ({assessors.length.toLocaleString('th-TH')} ท่าน)</span>
+          <Users className="h-4 w-4" /><span>5.2 ทะเบียนอนุกรรมการ ({assessors.length.toLocaleString('th-TH')} ท่าน)</span>
         </button>
         <button type="button" onClick={() => { setInnerTab('stage1_doc'); setSelSubs({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${innerTab === 'stage1_doc' ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
-          <ClipboardList className="h-4 w-4" /><span>5.2 ขั้นที่ 1: เกณฑ์เอกสาร ({stage1Subs.length.toLocaleString('th-TH')} ศูนย์)</span>
+          <ClipboardList className="h-4 w-4" /><span>5.3 ส่งตรวจล่วงหน้าขั้นที่ 1</span>
         </button>
-        <button type="button" onClick={() => { setInnerTab('stage2_site_visit'); setSelSubs({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${innerTab === 'stage2_site_visit' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
-          <MapPin className="h-4 w-4" /><span>5.3 ขั้นที่ 2: Site Visit Review ({stage2Subs.length.toLocaleString('th-TH')} ศูนย์ผ่านขั้น 1)</span>
+        <button type="button" onClick={() => { setInnerTab('stage2_site_visit'); setSelSubs({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${innerTab === 'stage2_site_visit' ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+          <MapPin className="h-4 w-4" /><span>5.4 ขั้นที่ 2: Site Visit Review ({stage2Subs.length.toLocaleString('th-TH')} ศูนย์ผ่านขั้น 1)</span>
         </button>
       </div>
+
+      {innerTab === 'meeting_stage1' && (
+        <AwardStage1MeetingTab
+          targetYear={targetYear}
+          criteriaSections={stage1Criteria}
+          passScore={passScore}
+          locked={locked}
+          onResolvedChange={() => {
+            loadAll();
+            onRefreshSubmissions?.();
+          }}
+        />
+      )}
 
       {innerTab === 'registry' && (
         <div className="space-y-4">

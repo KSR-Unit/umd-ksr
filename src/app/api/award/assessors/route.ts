@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { requireAwardManager } from '@/lib/serverAuthGuard';
 import { generateInviteToken, generateSixDigitPin, hashPin } from '@/lib/assessorAuth';
 
 export async function GET(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   const { searchParams } = new URL(req.url);
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   try {

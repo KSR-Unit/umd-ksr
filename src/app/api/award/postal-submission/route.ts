@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireRegistryStaff } from '@/lib/serverAuthGuard';
+import { requireAwardManager } from '@/lib/serverAuthGuard';
 
 /**
  * บันทึกใบสมัคร อกตบ. แทนศูนย์ (กรณีศูนย์ส่งเป็นรูปเล่มทางไปรษณีย์ หรือยื่นด้วยตนเองตามข้อ 3.2/3.3)
  * เพื่อให้เข้าสู่คิวตรวจของคณะอนุกรรมการในระบบเดียวกันได้ครบ 100%
  */
 export async function POST(req: Request) {
-  const auth = await requireRegistryStaff(req, { adminOnly: true });
+  const auth = await requireAwardManager(req);
   if ('response' in auth) return auth.response;
 
   try {

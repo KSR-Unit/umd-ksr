@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, CalendarClock, Eye, Mail, RotateCcw, Search } from 'lucide-react';
+import { Award, CalendarClock, ClipboardCheck, Eye, Mail, Printer, RotateCcw, Search } from 'lucide-react';
 import { formatThaiDate } from '@/utils/formatters';
 import { formatThaiArea } from '@/utils/formatThaiArea';
 import { PostalSubmissionModal } from './PostalSubmissionModal';
@@ -24,6 +24,8 @@ export function AwardSubmissionsTab({
   locked,
   onReturnForEdit,
   onInspect,
+  onOpenScreening,
+  onOpenPrint,
   onRefresh,
 }: {
   targetYear: string;
@@ -35,22 +37,26 @@ export function AwardSubmissionsTab({
   locked: boolean;
   onReturnForEdit: (sub: any, payload: { returnDeadline: string; feedback: string }) => Promise<void>;
   onInspect: (sub: any) => void;
+  onOpenScreening?: (sub: any) => void;
+  onOpenPrint?: (sub: any) => void;
   onRefresh: () => void;
 }) {
   const [postalModalOpen, setPostalModalOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<any | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'draft' | 'returned'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'pending_screen' | 'draft' | 'returned'>('all');
   const [channelFilter, setChannelFilter] = useState<'all' | 'online' | 'paper'>('all');
   const [search, setSearch] = useState('');
 
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
 
   const submittedCount = submissions.filter((s) => s.status === 'Submitted').length;
+  const pendingScreenCount = submissions.filter((s) => s.status === 'Submitted' && s.staff_screening_status !== 'completed').length;
   const returnedCount = submissions.filter((s) => s.status === 'Draft' && Boolean(s.return_deadline)).length;
   const draftOnlyCount = submissions.filter((s) => s.status !== 'Submitted' && !s.return_deadline).length;
 
   const filtered = submissions.filter((s) => {
     if (statusFilter === 'submitted' && s.status !== 'Submitted') return false;
+    if (statusFilter === 'pending_screen' && !(s.status === 'Submitted' && s.staff_screening_status !== 'completed')) return false;
     if (statusFilter === 'returned' && !(s.status === 'Draft' && Boolean(s.return_deadline))) return false;
     if (statusFilter === 'draft' && !(s.status !== 'Submitted' && !s.return_deadline)) return false;
     if (channelFilter === 'online' && s.submission_channel && s.submission_channel !== 'online') return false;
@@ -71,6 +77,7 @@ export function AwardSubmissionsTab({
             {[
               { id: 'all', label: `ทั้งหมด (${submissions.length.toLocaleString('th-TH')})` },
               { id: 'submitted', label: `ส่งแล้ว (${submittedCount.toLocaleString('th-TH')})` },
+              { id: 'pending_screen', label: `รอกลั่นกรอง (${pendingScreenCount.toLocaleString('th-TH')})` },
               { id: 'draft', label: `กำลังทำฉบับร่าง (${draftOnlyCount.toLocaleString('th-TH')})` },
               { id: 'returned', label: `ส่งกลับแก้ไข (${returnedCount.toLocaleString('th-TH')})` },
             ].map((btn) => (
@@ -163,6 +170,26 @@ export function AwardSubmissionsTab({
                       <CalendarClock className="h-3 w-3" />ส่งคืนภายใน {formatThaiDate(retDeadline, true)}
                     </span>
                   )}
+                  {sub.status === 'Submitted' && (
+                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                      sub.staff_screening_status === 'completed'
+                        ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                        : sub.staff_screening_status === 'in_progress'
+                        ? 'border-sky-200 bg-sky-50 text-sky-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
+                    }`}>
+                      {sub.staff_screening_status === 'completed'
+                        ? `กลั่นกรองแล้ว ${Number.isInteger(Number(sub.staff_screened_score)) ? sub.staff_screened_score : Number(sub.staff_screened_score).toFixed(2)}/${totalCriteriaMax}`
+                        : sub.staff_screening_status === 'in_progress'
+                        ? `กำลังกลั่นกรอง (${sub.staff_screened_score ?? 0})`
+                        : 'รอเจ้าหน้าที่กลั่นกรอง'}
+                    </span>
+                  )}
+                  {sub.stage1_resolution_status === 'resolved' && (
+                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${sub.stage1_passed ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
+                      มติขั้นที่ 1: {sub.stage1_avg_score ?? '-'}/{totalCriteriaMax} ({sub.stage1_passed ? 'ผ่าน' : 'ไม่ผ่าน'})
+                    </span>
+                  )}
                   {sub.previously_awarded && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-bold text-purple-800">
                       <Award className="h-3 w-3" />เคยได้รับรางวัลปี {sub.previous_award_year || '-'}
@@ -182,13 +209,24 @@ export function AwardSubmissionsTab({
                 )}
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {sub.status === 'Submitted' && onOpenScreening && (
+                  <button type="button" onClick={() => onOpenScreening(sub)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700">
+                    <ClipboardCheck className="h-4 w-4" />
+                    <span>{sub.staff_screening_status === 'completed' ? 'แก้ไขผลกลั่นกรอง' : 'กลั่นกรองเบื้องต้น'}</span>
+                  </button>
+                )}
+                {sub.status === 'Submitted' && onOpenPrint && (
+                  <button type="button" onClick={() => onOpenPrint(sub)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                    <Printer className="h-4 w-4" /><span>พิมพ์สรุป</span>
+                  </button>
+                )}
                 {!locked && isOnline && (sub.status === 'Submitted' || isReturned) && (
                   <button type="button" onClick={() => setReturnTarget(sub)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100">
                     <RotateCcw className="h-3.5 w-3.5" /><span>{isReturned ? 'ขยายวันส่งแก้ไข' : 'ส่งกลับแก้ไข'}</span>
                   </button>
                 )}
-                <button type="button" onClick={() => onInspect(sub)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">
-                  <Eye className="h-4 w-4" /><span>เปิดตรวจ {totalCriteriaCount} ข้อ</span>
+                <button type="button" onClick={() => onInspect(sub)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">
+                  <Eye className="h-4 w-4" /><span>ดูคำตอบศูนย์</span>
                 </button>
               </div>
             </div>

@@ -105,7 +105,7 @@ export async function recalculateAssessmentAwardScores(
 ): Promise<void> {
   const { data: sa } = await admin
     .from('mediation_self_assessments')
-    .select('id, year, round_id')
+    .select('id, year, round_id, stage1_resolution_status, stage1_avg_score, stage1_passed')
     .eq('id', assessmentId)
     .maybeSingle();
   if (!sa) return;
@@ -127,7 +127,13 @@ export async function recalculateAssessmentAwardScores(
   const s1Scores = (reviews || []).filter((r) => r.stage === 'stage1_doc').map((r) => Number(r.total_score) || 0);
   const s2Scores = (reviews || []).filter((r) => r.stage === 'stage2_site_visit').map((r) => Number(r.total_score) || 0);
 
-  const stage1Avg = s1Scores.length > 0 ? Number((s1Scores.reduce((a, b) => a + b, 0) / s1Scores.length).toFixed(2)) : null;
+  // หากขั้นที่ 1 รับรองมติที่ประชุมแล้ว ให้ยึดคะแนนมติที่ประชุมเป็นหลัก (ไม่ให้คะแนนล่วงหน้ารายคนมาเขียนทับ)
+  const isStage1Resolved = sa.stage1_resolution_status === 'resolved';
+  const stage1Avg = isStage1Resolved
+    ? (sa.stage1_avg_score !== null ? Number(sa.stage1_avg_score) : null)
+    : s1Scores.length > 0
+      ? Number((s1Scores.reduce((a, b) => a + b, 0) / s1Scores.length).toFixed(2))
+      : null;
   const stage1Passed = stage1Avg !== null ? stage1Avg >= elig.stage1_pass_score : null;
   const stage2Avg = s2Scores.length > 0 ? Number((s2Scores.reduce((a, b) => a + b, 0) / s2Scores.length).toFixed(2)) : null;
   const finalTier = stage2Avg !== null ? computeAwardTier(stage2Avg, tiers) : null;
