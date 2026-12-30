@@ -81,7 +81,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} method="POST" className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="login-identifier" className="block text-sm font-semibold text-slate-800">
-              อีเมล หรือ รหัสผู้ใช้งานศูนย์ <span className="text-red-600" aria-hidden="true">*</span>
+              อีเมล เบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก <span className="text-red-600" aria-hidden="true">*</span>
             </label>
             <input
               id="login-identifier"
@@ -93,7 +93,7 @@ export default function LoginPage() {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="next"
-              placeholder="เช่น U-0003, เบอร์มือถือ 10 หลัก, หรือเลขบัตร 13 หลัก"
+              placeholder="อีเมลกลางศูนย์ / เบอร์มือถือ / เลขบัตร 13 หลัก"
               value={identifier}
               onChange={(e) => {
                 setIdentifier(e.target.value);
@@ -123,7 +123,7 @@ export default function LoginPage() {
                 required
                 autoComplete="current-password"
                 enterKeyHint="done"
-                placeholder="กรอกรหัสผ่านเดิมของศูนย์"
+                placeholder="กรอกรหัสผ่าน"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -166,8 +166,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-500">
-          ใช้รหัสศูนย์ (เช่น U-0003) และรหัสผ่านเดิมในการเข้าใช้งาน
+        <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
+          เข้าใช้งานครั้งแรกด้วยอีเมลกลางและรหัสผ่านเดิมของศูนย์ จากนั้นให้ประธานส่งลิงก์ยืนยันตัวตนเพื่อเปิดบัญชีส่วนตัวให้ครบทุกคน
         </p>
       </div>
     </main>
